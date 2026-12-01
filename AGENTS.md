@@ -1,5 +1,7 @@
 # Smart rebalancing and routing of shared scooters
 
+At the start of every agent session and every time you read this file, fetch the latest `origin/main` and fast-forward local `main` to it before proceeding, while staying on the current branch.
+
 Write project artifacts in English, including code comments, UI text, handoffs, and changelog entries. Reply to the project owner in Russian. The five-person team's December 1, 2026 guide describes proposed interfaces, algorithms, package structure, and UI. Check implementation status in the current code and tests.
 
 ## Choose a task
