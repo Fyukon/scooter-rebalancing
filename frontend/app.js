@@ -116,9 +116,9 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
     get("deadline").textContent = `Deadline ${time(data.scenario.deadline_min)}`;
     const drops = data.plan.routes.flatMap(route => route.stops).filter(stop => stop.action === "dropoff");
     const goal = drops.reduce((sum, stop) => sum + stop.quantity, 0);
-    const destinations = [...new Set(drops.map(stop => zoneName(stop.zone_id)))].join(", ");
+    const destinations = new Set(drops.map(stop => stop.zone_id)).size;
     get("mission").textContent = drops.length
-      ? `Deliver ${goal} scooters to ${destinations} within ${data.scenario.deadline_min} minutes.`
+      ? `Deliver ${goal} scooters to ${destinations} ${destinations === 1 ? "station" : "stations"} within ${data.scenario.deadline_min} minutes.`
       : "Follow the assigned vans and their stops.";
     seek(minute);
   } catch (error) {
@@ -226,6 +226,13 @@ function renderSnapshot() {
   );
   const actual = history.filter((event) => event.van_id === view.selectedVan);
   const failed = actual.some((event) => event.kind === "unreachable" || event.kind === "invalid");
+  const frame = currentFrame();
+  const delivered = history.reduce((sum, event) => sum + (event.kind === "dropoff" ? event.quantity : 0), 0);
+  get("fleet-delivered").textContent = delivered;
+  get("fleet-onboard").textContent = Object.values(frame.vans).reduce((sum, van) => sum + van.load, 0);
+  get("fleet-shortage").textContent = Object.entries(view.data.scenario.zones).reduce(
+    (sum, [id, zone]) => sum + Math.max(0, zone.target - frame.stocks[id]), 0,
+  );
   renderUpdate(history);
   renderFleet(failed);
   renderEvents(history);

@@ -196,29 +196,29 @@ h3 { font-size: 14px; font-weight: 750; letter-spacing: -.013em; }
 
 /* The map and its controls form one instrument, with dispatch context alongside it. */
 :root {
-  --paper: #eff3f2; --card: #ffffff; --ink: #172f39; --quiet: #465e68;
+  --paper: #f3f5ef; --card: #fff; --ink: #152e2b; --quiet: #4a605b;
   --line: #cdd9d7; --route: #ffe297; --traveled: #79dcc5; --rust: #923e32;
 }
 .shell { max-width: 1380px; }
-.topbar { background: #102b34; }
+.topbar { background: transparent; color: var(--ink); border-bottom: 1px solid var(--line); }
+.topbar-label { color: var(--quiet); border-color: var(--line); }
 .topbar-inner { height: 54px; }
-.brand-icon { background: #ace3c7; }
+.brand-icon { background: #c3ec82; }
 .dispatch { padding-top: 21px; }
-.intro h1 { font-size: clamp(32px, 3.6vw, 48px); }
+.intro h1 { font-size: clamp(32px, 3.4vw, 48px); letter-spacing: -.06em; }
 .intro p { margin-top: 5px; font-size: 16px; }
 .run-settings { margin-block: 15px; }
 .segment { background: #e4ebe9; border-color: #cbd6d3; }
 .segment button { min-height: 36px; }
 .segment button[aria-pressed=true] { background: #193b44; color: white; }
-.network { overflow: hidden; }
+.network { overflow: hidden; align-self: start; }
 .map {
   isolation: isolate; height: clamp(320px, 28vw, 390px); border: none;
-  background-size: auto;
-  background-color: #203d47;
-  background-image: linear-gradient(112deg, transparent 75%, #34576380 75.3%, #34576380 79%, transparent 79.3%),
-    repeating-linear-gradient(31deg, transparent 0 55px, #42636a35 56px 58px, transparent 59px 100px),
-    repeating-linear-gradient(121deg, transparent 0 35px, #42636a35 36px 38px, transparent 39px 75px),
-    radial-gradient(ellipse at 68% 7%, #31594f 0%, transparent 45%);
+  background-color: #132d30;
+  background-image: linear-gradient(90deg, #90cfbd0d 1px, transparent 1px),
+    linear-gradient(#90cfbd0d 1px, transparent 1px),
+    radial-gradient(ellipse at 42% 25%, #285048, transparent 70%);
+  background-size: 32px 32px, 32px 32px, 100% 100%;
 }
 .legend { color: #eef6f4; background: #102a33f5; border-color: #49626a; font-size: 12px; }
 .legend-road.closed { color: #ff917e; }
@@ -265,3 +265,10 @@ h3 { font-size: 14px; font-weight: 750; letter-spacing: -.013em; }
 @media (max-width: 760px) {
   .map.city-map { min-height: 390px; }
 }
+
+.telemetry { display: grid; grid-template-columns: repeat(3, 1fr); background: #173331; color: #f2f7e9; padding: 12px 0; }
+.telemetry > div { padding: 0 clamp(12px, 2vw, 26px); border-inline-end: 1px solid #41605a; }
+.telemetry > div:last-child { border: 0; }
+.telemetry dt { color: #c1d6cb; font-size: 12px; }
+.telemetry dd { font: 650 24px/1.2 var(--mono); letter-spacing: -.06em; }
+.telemetry > div:first-child dd { color: #d0f29a; }
