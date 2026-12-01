@@ -8,6 +8,8 @@ const methods = [...document.querySelectorAll("[data-method]")];
 const epsilon = 1e-8;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let activeServices = {};
+let stockChanges = {};
+let closedAt = {};
 
 const view = {
   preset: "morning",
@@ -114,7 +116,7 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
     roadSelect.value = road;
     const nodeCount = Object.keys(data.scenario.graph.nodes).length;
     get("map").classList.toggle("city-map", nodeCount > 4);
-    get("network-summary").textContent = `${nodeCount} nodes · ${edges.length} directed roads · ${vans.length} ${vans.length === 1 ? "van" : "vans"} · ${Object.values(data.scenario.zones).reduce((sum, z) => sum + z.stock, 0)} scooters`;
+    get("network-summary").textContent = `${nodeCount} nodes · ${edges.length} roads · ${Object.values(data.scenario.zones).reduce((sum, z) => sum + z.stock, 0)} scooters`;
     get("replay-end").textContent = time(lastMinute());
     const drops = data.plan.routes.flatMap(route => route.stops).filter(stop => stop.action === "dropoff");
     const goal = drops.reduce((sum, stop) => sum + stop.quantity, 0);
@@ -229,9 +231,19 @@ function renderSnapshot() {
   const actual = history.filter((event) => event.van_id === view.selectedVan);
   const failed = actual.some((event) => event.kind === "unreachable" || event.kind === "invalid");
   activeServices = {};
+  stockChanges = {};
+  closedAt = {};
   for (const event of history) {
     if (event.kind === "service_start") activeServices[event.van_id] = event;
-    else if (event.kind === "pickup" || event.kind === "dropoff") delete activeServices[event.van_id];
+    else if (event.kind === "pickup" || event.kind === "dropoff") {
+      delete activeServices[event.van_id];
+      const id = view.data.scenario.zones[event.zone_id].node_id;
+      const previous = stockChanges[id];
+      const delta = event.kind === "pickup" ? -event.quantity : event.quantity;
+      stockChanges[id] = { minute: event.minute, delta: delta + (previous?.minute === event.minute ? previous.delta : 0) };
+    } else if (event.kind === "closure") {
+      for (const id of event.edge_ids) closedAt[id] = event.minute;
+    }
   }
   const frame = currentFrame();
   const delivered = history.reduce((sum, event) => sum + (event.kind === "dropoff" ? event.quantity : 0), 0);
@@ -264,7 +276,8 @@ function renderUpdate(history) {
       title = event.action === "pickup" ? "Loading scooters" : "Unloading scooters";
       detail = `${vanName(event.van_id)} is handling ${event.quantity} scooters at ${zoneName(event.zone_id)}.`;
     } else if (event.kind === "closure") {
-      const closed = event.edge_ids.map(id => nodeName(road[id].start) + " → " + nodeName(road[id].end));
+      const closures = history.filter(e => e.minute === event.minute && e.kind === "closure");
+      const closed = [...new Set(closures.flatMap(e => e.edge_ids))].map(id => nodeName(road[id].start) + " → " + nodeName(road[id].end));
       title = "Road closure reported";
       detail = closed.join(", ") + ".";
       if (van?.edge_id) detail += " The van can finish the road it already entered.";
@@ -316,12 +329,12 @@ function renderFleet(failed) {
   } else {
     const edge = scenario.graph.edges[van.edge_id];
     const route = plan.routes.find((item) => item.van_id === view.selectedVan);
-    const nextStop = route?.stops[van.next_stop_index];
+    const service = activeServices[view.selectedVan];
+    const nextStop = route?.stops[van.next_stop_index + (service ? 1 : 0)];
     const capacity = scenario.vans[view.selectedVan].capacity;
     const heading = node("div", "van-heading");
     const headingText = node("div");
-    const service = activeServices[view.selectedVan];
-    const location = service ? `${service.action === "pickup" ? "Loading" : "Unloading"} at ${zoneName(service.zone_id)}` : edge ? `${nodeName(edge.start)} → ${nodeName(edge.end)}` : `At ${nodeName(van.node_id)}`;
+    const location = service ? `${service.action === "pickup" ? "Loading" : "Unloading"} ${service.quantity} · ${zoneName(service.zone_id)}` : edge ? `${nodeName(edge.start)} → ${nodeName(edge.end)}` : `At ${nodeName(van.node_id)}`;
     headingText.append(node("h3", "", vanName(view.selectedVan)), node("p", "van-caption", location));
     heading.append(node("i", "vehicle-icon"), headingText);
     const load = node("div", "load");
@@ -335,7 +348,7 @@ function renderFleet(failed) {
     const stop = node("div", "next-stop");
     const stopLabel = nextStop
       ? `${actionName(nextStop.action)} ${nextStop.quantity} · ${zoneName(nextStop.zone_id)}`
-      : route?.stops.length ? "All stops served" : "No stops assigned";
+      : service ? "Final stop in progress" : route?.stops.length ? "All stops served" : "No stops assigned";
     stop.append(node("span", "", (failed || finished()) && nextStop ? "Unfinished" : "Next stop"), node("strong", "", stopLabel));
     panel.replaceChildren(heading, load, stop);
   }
@@ -463,7 +476,10 @@ function mapLayout(width, height) {
   const xMax = Math.max(...x);
   const yMin = Math.min(...y);
   const yMax = Math.max(...y);
-  const inset = Math.min(115, width * .22);
+  pen.font = "700 12px system-ui";
+  const outerLabels = nodes.filter(([, p]) => p.x === xMin || p.x === xMax);
+  const labelInset = Math.max(...outerLabels.map(([id]) => pen.measureText(nodeName(id)).width / 2)) + 12;
+  const inset = Math.min(width * .24, Math.max(labelInset, width * .105));
   const top = 66;
   const bottom = height - 93;
   const points = Object.fromEntries(nodes.map(([id, point]) => [id, {
@@ -522,46 +538,67 @@ function drawMap() {
   pen.stroke(layout.buildings);
 
   const frame = currentFrame();
+  const displayedMinute = reducedMotion.matches && view.playing ? frame.minute : view.minute;
   const vans = view.selectedVan ? [frame.vans[view.selectedVan]] : Object.values(frame.vans);
   const traveled = new Set(vans.flatMap((van) => van.traveled_edges));
   const upcoming = new Set(vans.flatMap((van) => [van.edge_id, ...van.remaining_edges]));
   for (const segment of layout.segments) {
     const color = frame.blocked_edges.includes(segment.id) ? "closed" : upcoming.has(segment.id) ? "upcoming" : traveled.has(segment.id) ? "traveled" : "open";
-    drawRoad(segment, color);
+    drawRoad(segment, color, displayedMinute);
   }
   const stationNodes = new Set(Object.values(view.data.scenario.zones).map((zone) => zone.node_id));
-  for (const [id, point] of Object.entries(layout.points)) drawNode(point, nodeName(id), stationNodes.has(id));
+  for (const [id, point] of Object.entries(layout.points)) {
+    drawNode(point, nodeName(id), stationNodes.has(id));
+    const change = stockChanges[id];
+    if (!change || change.delta === 0) continue;
+    const age = displayedMinute - change.minute;
+    if (age < 0 || age > .9) continue;
+    pen.save();
+    pen.globalAlpha = reducedMotion.matches ? 1 : Math.min(1, (1 - age) * 3);
+    const y = point.y - 20 - (reducedMotion.matches ? 0 : age * 10);
+    const x = point.x + 23;
+    pen.font = "bold 12px system-ui";
+    const text = change.delta > 0 ? "+" + change.delta : String(change.delta);
+    const width = pen.measureText(text).width + 10;
+    pen.fillStyle = change.delta > 0 ? "#b9edb7" : "#ffd691";
+    pen.beginPath();
+    pen.roundRect(x - width / 2, y - 9, width, 18, 8);
+    pen.fill();
+    pen.fillStyle = "#15342e";
+    pen.textAlign = "center"; pen.textBaseline = "middle";
+    pen.fillText(text, x, y);
+    pen.restore();
+  }
   const positions = new Map();
   for (const [id, van] of Object.entries(frame.vans)) {
     const line = layout.segments.find((segment) => segment.id === van.edge_id);
-    const displayedMinute = reducedMotion.matches && view.playing ? frame.minute : view.minute;
     const fraction = line ? Math.max(0, Math.min(1, (displayedMinute - van.entry_min) / (van.exit_min - van.entry_min))) : 0;
     const point = line ? pointOn(line, fraction) : layout.points[van.node_id];
     if (!point) continue;
     const key = `${Math.round(point.x / 16)},${Math.round(point.y / 16)}`;
     if (!positions.has(key)) positions.set(key, []);
-    positions.get(key).push({ point, id });
+    positions.get(key).push({ point, id, facingLeft: line && Math.cos(line.angle) < -.01 });
   }
   for (const group of positions.values()) {
     const spacing = 44;
     const span = (group.length - 1) * spacing;
     const left = Math.max(22, Math.min(group[0].point.x - span / 2, width - 22 - span));
-    group.forEach(({ point, id }, index) => {
+    group.forEach(({ point, id, facingLeft }, index) => {
       const service = activeServices[id];
       if (service) {
-        const progress = (view.minute - service.service_start_min) / (service.service_end_min - service.service_start_min);
+        const progress = (displayedMinute - service.service_start_min) / (service.service_end_min - service.service_start_min);
         pen.beginPath();
         pen.strokeStyle = "#9ee3c8";
         pen.lineWidth = 3;
         pen.arc(point.x, point.y, 13, -Math.PI / 2, (2 * progress - .5) * Math.PI);
         pen.stroke();
       }
-      drawVan(left + spacing * index, point.y - (service ? 19 : 8), id);
+      drawVan(left + spacing * index, point.y - (service ? 19 : 8), id, facingLeft);
     });
   }
 }
 
-function drawRoad(segment, state) {
+function drawRoad(segment, state, displayedMinute) {
   const { start, end, angle } = segment;
   const style = roads[state];
   pen.lineCap = "round";
@@ -589,6 +626,16 @@ function drawRoad(segment, state) {
   pen.translate(middle.x, middle.y);
   pen.lineWidth = 2;
   if (state === "closed") {
+    const age = displayedMinute - closedAt[segment.id];
+    if (age >= 0 && age < 1 && !reducedMotion.matches) {
+      pen.save();
+      pen.globalAlpha = 1 - age;
+      pen.strokeStyle = "#ffb294";
+      pen.beginPath();
+      pen.arc(0, 0, 11 + age * 13, 0, 2 * Math.PI);
+      pen.stroke();
+      pen.restore();
+    }
     pen.fillStyle = "#452a30";
     pen.beginPath();
     pen.arc(0, 0, 9.5, 0, Math.PI * 2);
@@ -645,7 +692,7 @@ function drawNode(point, label, station) {
   pen.fillText(label, point.x, point.y + 17 + size / 2, maxWidth);
 }
 
-function drawVan(x, y, id) {
+function drawVan(x, y, id, facingLeft) {
   pen.save();
   pen.translate(x, y);
   if (id === view.selectedVan) {
@@ -655,6 +702,8 @@ function drawVan(x, y, id) {
     pen.roundRect(-19, -20, 38, 22, 6);
     pen.stroke();
   }
+  pen.save();
+  if (facingLeft) pen.scale(-1, 1);
   pen.fillStyle = id === view.selectedVan ? "#ffcf70" : "#c2d4d7";
   pen.strokeStyle = "#152a33";
   pen.lineWidth = 2;
@@ -668,9 +717,10 @@ function drawVan(x, y, id) {
     pen.beginPath(); pen.arc(wheel, -3, 3, 0, Math.PI * 2); pen.fill();
     pen.strokeStyle = "#fff2c6"; pen.lineWidth = 1; pen.stroke();
   }
+  pen.restore();
   pen.font = "bold 11px system-ui";
   pen.textAlign = "center"; pen.fillStyle = "#fff4d4";
-  pen.fillText(vanName(id), 0, -22);
+  pen.fillText(vanName(id), 0, -28);
   pen.restore();
 }
 
@@ -723,14 +773,11 @@ canvas.addEventListener("pointermove", (event) => {
 });
 const narrowLayout = matchMedia("(max-width: 760px)");
 function placeUpdate() {
-  const panel = get("dispatch-update");
   const playback = document.querySelector(".playback");
   if (narrowLayout.matches) {
     get("map").before(playback);
-    get("van-tabs").before(panel);
   } else {
     document.querySelector(".telemetry").after(playback);
-    get("van-tabs").before(panel);
   }
 }
 narrowLayout.addEventListener("change", placeUpdate);

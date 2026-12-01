@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-01
 
+- **Showed transfers and closure changes during playback**. The map displays signed stock changes at service completion and a short incident ring at the affected edge. Paired service and next-stop details, widened the phone map, and grouped simultaneous road closures in dispatch updates. Verified JavaScript syntax and morning rendering at two viewport sizes.
+
 - **Animated road and service activity on the replay map**. Draw service progress at occupied stations and animate direction along the selected van’s upcoming road. The run timeline now spans recorded frames; the mobile play control precedes the map. Compared desktop and phone layouts in Chrome and checked JavaScript syntax.
 
 - **Added fleet telemetry to the dispatch map**. The replay now shows completed deliveries, vans’ current cargo and remaining station demand at the selected frame. Reshaped the map surface and header and allowed the timeline to reach its exact endpoint. Checked JavaScript syntax, diff whitespace, and default morning telemetry in desktop and mobile Chrome.
