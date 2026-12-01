@@ -5,9 +5,11 @@ from backend.dispatch import run_demo
 
 class CityExamples(unittest.TestCase):
     def test_city_runs(self):
-        for preset, fleet, stock, expected in [
-            ("morning", 3, 180, ("completed", 14, 31, 0)),
-            ("evening", 4, 192, ("partial", 16.5, None, 16)),
+        for preset, fleet, stock, expected, roads in [
+            ("morning", 3, 180, ("completed", 14, 31, 0),
+             {"v1": "AB BE EF FC CB BA AB BE EF FC", "v2": "GH HI", "v3": "EF"}),
+            ("evening", 4, 192, ("partial", 16.5, None, 16),
+             {"v1": "CB BA AB BC CB BA", "v2": "FI IH HG", "v3": "EF FE EH", "v4": "CF FE EH"}),
         ]:
             with self.subTest(preset=preset):
                 run = run_demo({"preset": preset})
@@ -16,7 +18,10 @@ class CityExamples(unittest.TestCase):
                 self.assertEqual((r["status"], r["distance_km"], r["makespan_min"],
                                   r["deficit_at_deadline"]), expected)
                 self.assertEqual(r["deadline_met"], preset == "morning")
-                stocks = r["frames"][-1]["stocks"]
+                final = r["frames"][-1]
+                for van_id, route in roads.items():
+                    self.assertEqual(final["vans"][van_id]["traveled_edges"], route.split())
+                stocks = final["stocks"]
                 for zone, data in run["scenario"]["zones"].items():
                     shortage = 16 if preset == "evening" and zone == "I" else 0
                     self.assertEqual(stocks[zone], data["target"] - shortage)

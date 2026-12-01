@@ -24,7 +24,7 @@ A* ranks frontier nodes by `g + h`. Here `g` is the accumulated cost from the st
 
 1. For a fixed traffic period, initialize the start cost to zero. Pop the lowest-priority-cost node, ignoring stale queue entries. For each open outgoing edge, relax its endpoint when the new accumulated cost improves its best known value. Save the incoming edge as its parent.
 2. On popping the destination, follow parents back to the start and reverse the edges. Return both km and minutes. An empty frontier means unreachable. Start equal to goal returns an empty path with zero cost.
-3. Choose units before searching. A fastest path sums minutes; a shortest path sums km. Use `h = 0` as a correct Dijkstra baseline with positive weights. A straight-line heuristic requires coordinates calibrated in km; for time, divide that lower-bound distance by a valid maximum speed in km/min. A screen layout alone supplies neither bound.
+3. Use minutes for both `g` and `h`. The demo computes `h` as the fewest open roads left (counted by reverse breadth-first search) times the minimum duration of an open road. For example, if at least three roads remain and no open road takes less than two minutes, the trip needs at least six more minutes. The estimate is zero at the goal. Kilometers break ties between equally fast paths; display coordinates do not affect the search.
 4. On a closure, preserve executed stops, cargo and the road already entered. At the next junction, rerun search for the next pending stop with the known closed edges removed. If no path exists, record the stranded load and unfinished stop. Never replay a pickup to restart a route.
 
 ## 4. Improve the stop sequence
