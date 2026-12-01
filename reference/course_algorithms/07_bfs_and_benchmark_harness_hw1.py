@@ -161,6 +161,11 @@ def main():
             elapsed = (time.perf_counter_ns() - start) / 1_000_000
             assert interactor.result == answer and not interactor.replies
             assert answer == exact, (map_id, variant, answer, exact)
+            if exact >= 0:
+                assert interactor.found and interactor.position == gate, (
+                    f"map {map_id}, variant {variant}: solver did not reach the gate "
+                    f"after finding Eleven (position {interactor.position}, gate {gate})"
+                )
             status = "solved" if exact >= 0 else "unsolvable"
             rows.append({"map_id": map_id, "seed": SEED, "variant": variant,
                          "sight_radius": variant, "eleven": f"{eleven[0]},{eleven[1]}",
@@ -186,10 +191,10 @@ def main():
         subset = [r for r in rows if r["variant"] == variant]
         vals = [float(r["runtime_ms"]) for r in subset]
         counts = {name: sum(r["outcome"] == name for r in subset)
-                  for name in ("solved", "unsolvable", "mismatch")}
+                  for name in ("solved", "unsolvable")}
         print(variant, counts, "mean", statistics.mean(vals), "median", statistics.median(vals),
               "mode", statistics.mode(vals), "pstdev", statistics.pstdev(vals),
-              "successes", counts["solved"], "failures", counts["unsolvable"] + counts["mismatch"])
+              "verified_answers", len(subset))
     print("unsolvable_maps", sum(r["outcome"] == "unsolvable" for r in rows if r["variant"] == 1))
     print("unsolvable_sample_ids", [x[0] for x in sample_maps])
 

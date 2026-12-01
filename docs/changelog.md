@@ -4,6 +4,8 @@ After completing a subtask, add an entry under the appropriate date. Put the new
 
 ## 2026-12-01
 
+- **PR 3 benchmark review.** The Assignment 1 reference benchmark now verifies gate arrival after finding Eleven for solvable maps and reports verified answers alongside the solvable and unsolvable counts for each variant. The CSV schema is unchanged. Preserved both branches' changelog entries when merging main. All 22 unit tests passed, and the full CLI benchmark verified 2,000 answers, including 83 unsolvable maps per variant.
+
 - **Merge main into city fleet scenarios.** Preserved the city scenario and course documentation entries. No runtime contract changed. All 19 unit tests passed and the hosted site built successfully.
 
 - **City scenario review.** Fixed route cost ties, validated road costs and endpoints, and preserved the reference planner contract for scenarios without IDs. The dispatch map distinguishes the selected van, lists directional travel times and reports service starts. Failed scenario requests can be retried. Regression checks cover providers and the final stocks of both city runs.
