@@ -4,6 +4,10 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-01
 
+- **Merge city fleet changelog guidance into main**: Kept the stricter contributor instructions from main and retained both branches' changelog entries. No runtime or data contract changed. All 22 unit tests passed and the hosted site built successfully.
+
+- **Made the changelog entry mandatory for every commit.** Replaced the closing handoff rule in `AGENTS.md` with a per-commit requirement: one entry, written in the same commit, opened with the commit subject in bold so `git log` and this file can be matched. Corrections get a new dated entry, and a merge conflict keeps both sides. Aligned the header of this file with that wording, since the two documents state the same rule. Consumers: every contributor and every agent working in this repository. Checked the wording of both files; no tests apply to a documentation-only change.
+
 - **Merge updated main into course references branch**: Integrated the commit-specific changelog rule and preserved all entries from both branches. The Assignment 1 benchmark and its test files are unchanged in this merge. Verified changelog preservation, the staged diff, and all 22 unit tests.
 
 - **PR 3 benchmark review.** The Assignment 1 reference benchmark now verifies gate arrival after finding Eleven for solvable maps and reports verified answers alongside the solvable and unsolvable counts for each variant. The CSV schema is unchanged. Preserved both branches' changelog entries when merging main. All 22 unit tests passed, and the full CLI benchmark verified 2,000 answers, including 83 unsolvable maps per variant.
