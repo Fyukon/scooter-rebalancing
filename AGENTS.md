@@ -38,7 +38,7 @@ Scooter riders move between neighborhoods during the working day. In the morning
 
 ## Shared data and prototype conventions
 
-The proposed stack uses Python functions in a single process, with Streamlit and Plotly for visualization. The algorithms can run independently of the UI. The names below define shared concepts. File layout is an implementation decision.
+The integration prototype uses Python functions in a single process and a browser dashboard served locally by server.py. See [README.md](README.md) to start the demo. The algorithms can run independently of the UI. The names below define shared concepts. File layout is an implementation decision.
 
 | Type | Contents and meaning |
 |---|---|

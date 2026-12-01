@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#162a3d">
+  <title>Relay | Scooter rebalancing dispatch</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/" aria-label="Relay dispatch home"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Relay</a>
+      <span class="topbar-label">Fleet operations</span>
+      <span class="simulation-label"><i></i>Local simulation</span>
+    </div>
+  </header>
+
+  <main class="shell dispatch">
+    <div class="intro">
+      <div>
+        <h1>Rebalancing dispatch</h1>
+        <p>Follow scooter deliveries and see how the fleet responds when a road closes.</p>
+      </div>
+      <button id="reset" class="button secondary reset" disabled><span aria-hidden="true">&#8634;</span> Reset run</button>
+    </div>
+
+    <div class="run-settings" aria-label="Run settings">
+      <div class="setting" role="group" aria-labelledby="preset-label">
+        <span class="setting-label" id="preset-label">Scenario</span>
+        <div class="segment">
+          <button data-preset="normal" aria-pressed="false" disabled>Normal</button>
+          <button data-preset="detour" aria-pressed="true" disabled>Detour</button>
+          <button data-preset="unreachable" aria-pressed="false" disabled>Unreachable</button>
+        </div>
+      </div>
+      <div class="setting plan-setting" role="group" aria-labelledby="method-label">
+        <span class="setting-label" id="method-label">Planning method</span>
+        <div class="segment">
+          <button data-method="baseline" aria-pressed="true" disabled>Baseline</button>
+          <button data-method="improved" aria-pressed="false" disabled>Improved</button>
+        </div>
+      </div>
+    </div>
+
+    <p id="notice" class="notice" role="alert" hidden></p>
+
+    <div class="grid deck">
+      <section class="panel network" aria-labelledby="network-title">
+        <header class="panel-head">
+          <div>
+            <h2 id="network-title">Road network</h2>
+            <p id="network-summary">Loading scenario…</p>
+          </div>
+          <span class="status-pill" id="run-state"><i></i><span>Loading</span></span>
+        </header>
+        <div class="map" id="map">
+          <canvas id="road-map" role="img" aria-label="Directed road network and van positions"></canvas>
+          <div class="legend" aria-label="Map legend">
+            <span><i class="legend-road open"></i>Open road</span>
+            <span><i class="legend-road upcoming"></i>Upcoming</span>
+            <span><i class="legend-road traveled"></i>Traveled</span>
+            <span><i class="legend-road closed">×</i>Closed</span>
+          </div>
+        </div>
+        <form class="road-control" id="road-control">
+          <label for="road-select">Road closure</label>
+          <select id="road-select" disabled><option value="">Select a directed road</option></select>
+          <button class="button closure" id="close-road" disabled>Close road</button>
+        </form>
+      </section>
+
+      <aside class="panel fleet" aria-labelledby="fleet-title">
+        <header class="panel-head"><h2 id="fleet-title">Fleet status</h2></header>
+        <div id="van-tabs" class="van-tabs" role="group" aria-label="Select a van" hidden></div>
+        <div id="van-status" class="van-status"><p class="empty">Waiting for the run.</p></div>
+        <section class="stock" aria-labelledby="stock-title">
+          <header><h3 id="stock-title">Station stocks</h3><span>Current / target</span></header>
+          <div id="stock-values"></div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="panel playback" aria-label="Simulation playback">
+      <div class="transport">
+        <button id="play" class="button primary play" disabled><i class="play-icon" aria-hidden="true"></i><span>Play</span></button>
+        <button id="previous" class="button secondary icon-button" aria-label="Previous event" title="Previous event" disabled><i class="skip-icon reverse" aria-hidden="true"></i></button>
+        <button id="next" class="button secondary icon-button" aria-label="Next event" title="Next event" disabled><i class="skip-icon" aria-hidden="true"></i></button>
+      </div>
+      <div class="elapsed"><strong id="clock">00:00</strong><span>Elapsed</span></div>
+      <div class="scrubber">
+        <input id="timeline" type="range" min="0" max="10" step="0.0166666667" value="0" aria-label="Simulation time" disabled>
+        <div class="timeline-labels"><span>Start</span><span id="deadline">Deadline</span></div>
+      </div>
+    </section>
+
+    <section class="panel outcome" aria-labelledby="outcome-title">
+      <header class="outcome-heading"><h2 id="outcome-title">Run outcome</h2><p id="outcome-hint">Available at the end of replay</p></header>
+      <dl class="metrics">
+        <div><dt>Distance traveled</dt><dd id="distance">—</dd></div>
+        <div><dt>Completion time</dt><dd id="makespan">—</dd></div>
+        <div><dt>Deadline</dt><dd id="deadline-status">—</dd></div>
+        <div><dt>Deficit at deadline</dt><dd id="deficit">—</dd></div>
+      </dl>
+    </section>
+
+    <div class="grid details">
+      <section class="panel" aria-labelledby="events-title">
+        <header class="panel-head"><div><h2 id="events-title">Event log</h2><p>Latest first</p></div><span class="event-count" id="event-count"></span></header>
+        <ol class="event-list" id="event-list"></ol>
+      </section>
+      <section class="panel" aria-labelledby="route-title">
+        <header class="panel-head"><div><h2 id="route-title">Route sheet</h2><p id="route-van">Selected van</p></div></header>
+        <div class="route-content" id="route-content"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
