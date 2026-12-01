@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-01
 
+- **Use course A* for demo routing**: The route provider estimates remaining travel time from open-road hop counts. Dispatch and simulation keep the same route contract and prefer fewer kilometers when travel times tie. Updated the routing guides and added regression coverage for search behavior, rounding and city routes. All 24 tests passed and the hosted site built successfully.
+
 - **Require agents to sync main before working**: Updated `AGENTS.md` to require fetching and fast-forwarding local `main` at session start and every time agents read the guide, while keeping the current branch checked out. All 22 unit tests passed.
 
 - **Unify development practices for project agents**: Added repository guides for Python, JavaScript, provider contracts, testing, debugging, review and publication. The six domain guides now point the five owners to the same field definitions and closure fixture. The walkthrough separates the optimizer's offline evaluation from the live result delivered to the dashboard. No runtime, test or configuration files changed. Checked local Markdown links and headings, ran all 22 tests with `python3 -m unittest -v`, and built the hosted site with `npm run build`. A direct dispatch check gave 2 km in 4 minutes offline versus 4 km in 7 minutes after the closure; browser playback was not exercised.

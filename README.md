@@ -10,7 +10,7 @@ Open http://127.0.0.1:8765. To use another port, pass `--port 8766`. Run the reg
 
 ## City-scale examples
 
-Use the Scenario selector to switch between city operations and the three guided examples. Select a van to follow its assigned stops and highlighted roads. The larger cases use fixed dispatch assignments, nonzero service times and Dijkstra routing on a nine-node, 24-edge city map.
+Use the Scenario selector to switch between city operations and the three guided examples. Select a van to follow its assigned stops and highlighted roads. The larger cases use fixed dispatch assignments, nonzero service times and A* routing on a nine-node, 24-edge city map.
 
 | Scenario | What to watch | Expected outcome |
 |---|---|---|
@@ -33,7 +33,7 @@ Choose One closure under Guided examples. Follow the van as it picks up eight sc
 
 The team selects only algorithms taught in Introduction to AI. This is stricter than the [revised Week 14 brief](skills/references/brief.md), which allows limited use of additional methods. Each proposal must name the problem it solves and cite the lecture, tutorial, lab or assignment that teaches the method. Methods without a course source stay outside the implementation plan, including as comparison solvers.
 
-For fastest paths between stops and rerouting after a closure, the team plans to use A* from [Lecture 6](docs/course-materials.md#lectures) and [Assignment 1](reference/course_algorithms/01_astar_online_replanning_hw1.py). A* is not implemented in the demo.
+The demo uses A* from [Lecture 6](docs/course-materials.md#lectures) and [Assignment 1](reference/course_algorithms/01_astar_online_replanning_hw1.py) for each road path, including detours. It minimizes travel time, then kilometers. Its [time estimate](skills/routing/SKILL.md) uses open-road connectivity, not the scale of the map drawing.
 
 ## Repository layout
 

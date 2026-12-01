@@ -1,4 +1,6 @@
 import unittest
+from heapq import heappop
+from unittest.mock import patch
 
 from backend.providers.city_examples import city_graph, city_plan, city_scenario
 from backend.providers.planner import build_plan
@@ -7,6 +9,27 @@ from backend.providers.scenario import load_scenario
 
 
 class ProviderTests(unittest.TestCase):
+    def test_goal_changes_which_branch_is_expanded(self):
+        # Both branches can reach both goals. Uniform-cost search expands A and B
+        # before either goal; no entry in this fixture is stale.
+        graph = {"nodes": {n: {} for n in "SABGH"}, "edges": {
+            pair: dict(start=pair[0], end=pair[1], minutes=1, km=1)
+            for pair in ("SA", "SB", "AG", "BH", "GH", "HG")
+        }}
+        for goal, via in (("G", "A"), ("H", "B")):
+            with self.subTest(goal=goal):
+                popped = []
+
+                def record_pop(queue):
+                    entry = heappop(queue)
+                    popped.append(entry[-1])
+                    return entry
+
+                with patch("backend.providers.routing.heappop", record_pop):
+                    route = find_path(graph, "S", goal, 0, [])
+                self.assertEqual(route["edges"], ["S" + via, via + goal])
+                self.assertEqual(popped, ["S", via, goal])
+
     def test_zero_route_requires_existing_node(self):
         graph = city_graph(True)
         self.assertEqual(find_path(graph, "?", "?", 0, None)["status"], "unreachable")
@@ -24,6 +47,20 @@ class ProviderTests(unittest.TestCase):
         route = find_path(city_graph(True), "G", "E", 0, None)
         self.assertEqual((route["edges"], route["total_minutes"], route["km"]),
                          (["GH", "HE"], 10, 2.5))
+
+    def test_time_tie_is_not_lost_to_heuristic_rounding(self):
+        # The direct road is timed to match the chain's edge-by-edge duration.
+        for first, step in ((0.25, 0.1), (2**53, 1.0)):
+            with self.subTest(first=first, step=step):
+                total = first + step + step
+                graph = {"nodes": {"S": {}, "X": {"x": "bad"}, "Y": None, "G": {}}, "edges": {
+                    pair: dict(start=pair[0], end=pair[1], minutes=minutes, km=km)
+                    for pair, minutes, km in (("GS", 1, 5), ("SG", total, 5), ("SX", first, 1),
+                                              ("XY", step, 1), ("YG", step, 1))
+                }}
+                route = find_path(graph, "S", "G", 0, [])
+                self.assertEqual((route["edges"], route["total_minutes"], route["km"]),
+                                 (["SX", "XY", "YG"], total, 3))
 
     def test_directed_costs_and_closures(self):
         graph = city_graph(True)

@@ -27,7 +27,7 @@ A van has at most one route; omitted vans are idle. Repeat visits are valid. Eac
 
 ## PathResult: owner 3 to planning, optimization and simulation
 
-[find_path(graph, start, end, departure_min, blocked_edges)](../../backend/providers/routing.py) takes **node** IDs and the IDs of roads closed at departure. The simulator calls it at a junction; the planner and optimizer receive the same callback for pricing future candidates. The current Dijkstra implementation uses fixed travel times per run and breaks equal-minute ties by km. A* is [planned](../routing/SKILL.md).
+[find_path(graph, start, end, departure_min, blocked_edges)](../../backend/providers/routing.py) takes **node** IDs and the IDs of roads closed at departure. The simulator calls it at a junction; the planner and optimizer receive the same callback for pricing future candidates. The [A* router](../routing/SKILL.md) uses fixed travel times per run and breaks equal-minute ties by km. Node IDs and road weights suffice for routing; coordinates are for display.
 
 - Success: `{"status":"ok","edges":["BD","DC"],"minutes":[2,3],"total_minutes":5,"km":3}`. Durations correspond one-to-one with contiguous, open, directed edges. A known node to itself succeeds with empty lists and zero totals.
 - No path or unknown endpoint in the request: `status="unreachable"`, empty `edges` and `minutes`, `total_minutes=None`, `km=0`. Malformed roads, such as a road referencing an undeclared node, can raise `ValueError`. A bad traversal returned to the simulator yields an `invalid` run; a genuinely unreachable stop leaves the van's cargo aboard.
