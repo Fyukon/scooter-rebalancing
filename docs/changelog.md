@@ -4,6 +4,8 @@ After completing a subtask, add an entry under the appropriate date. Put the new
 
 ## 2026-12-01
 
+- **Course guide.** Replaced slide pointers with direct explanations of dispatcher observations, graph expansion and local optima. Checked that the source catalog and worked cases remain available.
+
 - **Implementation readings.** Extracted the relevant course algorithms with page references, project adaptations and hand-checkable outcomes for all five roles. Checked the page references and the three closure fixture outcomes.
 
 - **Course references.** Indexed the lecture, tutorial and lab PDFs, included the Week 13 and 14 decks, and mapped four project decisions to course readings. Verified the catalog against the source inventory and checked its repository links.

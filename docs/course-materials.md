@@ -1,18 +1,18 @@
 # Introduction to AI course materials
 
-Start with [Week 14](course-materials/week-14.pdf) for the scooter assignment and [the hackathon brief](../skills/references/brief.md) for the team's summary. The sections below extract the course methods and show how to apply them through the [shared contracts](../skills/references/data-contracts.md). Page numbers refer to PDF pages.
+Each section describes a decision the dispatcher must make, the algorithm behind it and a worked check. Use the [shared contracts](../skills/references/data-contracts.md) for field names and units.
 
 ## 1. Build the scenario and define success
 
-**Week 14, pp. 21–25.** Rebalance 150–200 scooters with 2–5 vans of capacity 10 before the next demand period. The four periods are 07:00–10:00, 10:00–17:00, 17:00–22:00 and 22:00–07:00. Travel times depend on traffic. A road can close during execution. The optimization objective is total fleet distance subject to serving demand and respecting capacity. The reported completion time is the time the last van finishes. Charging is automatic.
+Rebalance 150–200 scooters with 2–5 vans of capacity 10 before the next demand period. The four periods are 07:00–10:00, 10:00–17:00, 17:00–22:00 and 22:00–07:00. Travel times depend on traffic. A road can close during execution. The optimization objective is total fleet distance subject to serving demand and respecting capacity. The reported completion time is the time the last van finishes. Charging is automatic.
 
-**Lab 2, pp. 2–4.** The PEAS exercise asks for a performance measure, environment, actuators and sensors. For our dispatcher these correspond to fulfilled demand, distance and completion time; the road graph, zones and vans; pickup, delivery and route decisions; and observations of stocks, van positions, loads and announced closures. The simulator can schedule a closure in advance, but the planner first observes it at its event time.
+Model the dispatcher as an agent using PEAS. Measure fulfilled demand, distance and completion time (performance). The graph, zones and vans form its environment. Its actions are pickup, delivery and route decisions (actuators). It observes stocks, van positions, loads and announced closures (sensors). The simulator can schedule a closure in advance, but the planner first observes it at its event time.
 
 **Project input.** Supply target stock per zone for the next period. For each zone compute `balance = initial_stock - target_stock`. A positive balance supplies scooters and a negative balance requests them. Store road length in km separately from travel time in minutes. Preserve direction on one-way roads.
 
 ## 2. Construct a feasible allocation before optimizing it
 
-**Lecture 5, pp. 31–36.** Greedy search repeatedly chooses the best available move under a local score. Its output gives us a baseline to compare against. It does not certify the minimum fleet distance.
+Greedy search repeatedly chooses the best available move under a local score. Its output gives us a baseline to compare against. It does not certify the minimum fleet distance.
 
 **Project adaptation.** For an empty van and a candidate source–destination pair, propose `q = min(unreserved_surplus, remaining_deficit, van_capacity)`. Skip zero quantities. Use the router to price both legs from the van's last planned location through the source to the destination. Include service time and discard candidates that miss the deadline. Among feasible candidates a simple score is added km per scooter delivered. Break ties by van and zone IDs for repeatability. Append the two stops, reserve the quantity, advance the van's projected location and clock, then repeat. If no candidate fits, return the partial plan and outstanding demand. Reservations belong to the planner. The simulator changes actual stocks only when the corresponding action executes.
 
@@ -20,7 +20,7 @@ Start with [Week 14](course-materials/week-14.pdf) for the scooter assignment an
 
 ## 3. Find road paths and respond to closures
 
-**Lecture 6, pp. 14–18 and 24; Lab 5, pp. 11–20 and 26–28.** A* ranks frontier nodes by `g + h`. Here `g` is the accumulated cost from the start and `h` estimates the remaining cost. The lab works through choosing the lowest estimated total, then repeats the search with obstacles. On our map the neighbors are the open outgoing roads.
+A* ranks frontier nodes by `g + h`. Here `g` is the accumulated cost from the start and `h` estimates the remaining cost. Expand the node with the smallest estimated total. Generate neighbors from open outgoing roads, so a newly closed edge drops out of the next search.
 
 1. For a fixed traffic period, initialize the start cost to zero. Pop the lowest-priority-cost node, ignoring stale queue entries. For each open outgoing edge, relax its endpoint when the new accumulated cost improves its best known value. Save the incoming edge as its parent.
 2. On popping the destination, follow parents back to the start and reverse the edges. Return both km and minutes. An empty frontier means unreachable. Start equal to goal returns an empty path with zero cost.
@@ -29,18 +29,18 @@ Start with [Week 14](course-materials/week-14.pdf) for the scooter assignment an
 
 ## 4. Improve the stop sequence
 
-**Lecture 5, pp. 37–39 and 54–55; Tutorial 6, pp. 3–13.** Hill climbing examines neighboring solutions, accepts an improvement and stops when the neighborhood offers none. The tutorial uses the traveling salesman problem to explain why this can stop at a local optimum. Its two alternatives are tabu search and simulated annealing.
+Hill climbing examines neighboring solutions, accepts an improvement and stops when the neighborhood offers none. For a van, a neighbor is another ordering of its pending stops. Every single reversal can make the current route longer even when several changes together would shorten it. Tabu search and simulated annealing can leave that local optimum.
 
 **Project adaptation.** Start with the feasible baseline. Reverse a contiguous segment of pending stops (2-opt), then route the modified sequence on the directed graph. Replay the plan against shared stocks, van capacity and the deadline. For example, reversing a pickup of eight and its matching delivery makes the first delivery impossible for an empty van. Reject that candidate before comparing km. Keep the best feasible plan and stop at a fixed evaluation budget or when no improving move remains. Include a return trip only if the scenario requires it.
 
-| Optional method | Implementation rule from Tutorial 6 | Benchmark control |
+| Optional method | How to select the next plan | Benchmark control |
 |---|---|---|
-| Tabu search, pp. 7–9 | Choose the best admissible feasible neighbor, even if it is worse than the current plan. Remember the inverse move for a fixed number of iterations. An aspiration rule may admit a tabu move that beats the best plan seen. | Record tenure and evaluation count. Return the best feasible plan seen. |
-| Simulated annealing, pp. 10–13 | For a feasible candidate let Δ be candidate km minus current km. Accept all improvements and accept a worse move with probability exp(−Δ/T). Reduce positive temperature T after each iteration. | Record the seed, temperature schedule and evaluation budget. Compare using the same baseline plan. |
+| Tabu search | Choose the best admissible feasible neighbor, even if it is worse than the current plan. Remember the inverse move for a fixed number of iterations. An aspiration rule may admit a tabu move that beats the best plan seen. | Record tenure and evaluation count. Return the best feasible plan seen. |
+| Simulated annealing | For a feasible candidate let Δ be candidate km minus current km. Accept all improvements and accept a worse move with probability exp(−Δ/T). Reduce positive temperature T after each iteration. | Record the seed, temperature schedule and evaluation budget. Compare using the same baseline plan. |
 
 ## 5. Verify the simulator and render its results
 
-**Week 14, pp. 23–24.** Produce an allocation, a route sheet for each van showing zones, road paths and times, and the fleet completion time for each benchmark. In the UI, draw the actual edges from the event log. At every pickup or delivery, total scooters in zones plus scooters aboard vans must remain constant in a rebalancing-only run. A partial run reports remaining demand at the deadline and has no full completion time.
+Produce an allocation, a route sheet for each van showing zones, road paths and times, and the fleet completion time for each benchmark. In the UI, draw the actual edges from the event log. At every pickup or delivery, total scooters in zones plus scooters aboard vans must remain constant in a rebalancing-only run. A partial run reports remaining demand at the deadline and has no full completion time.
 
 The [integration fixture](../skills/references/integration.md) gives a hand-checkable example. Pickup at A loads eight scooters. Without a closure, A→B→C covers 2 km in 4 min. If B→C closes at minute 1, the van reaches B at minute 2 with all eight scooters, travels B→D→C, and delivers them at minute 7 after 4 km total. If both exits from B close, it has driven 1 km, retains eight scooters and leaves a deficit of eight. These three outcomes exercise the planner, router, simulator and dashboard together.
 
