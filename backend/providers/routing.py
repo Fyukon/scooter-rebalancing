@@ -1,28 +1,50 @@
-# shortcut: This lookup covers only the reference graph. Replace it with owner 3's path finder.
-REFERENCE_PATHS = {
-    ("A", "B"): (("AB",),),
-    ("A", "C"): (("AB", "BC"), ("AB", "BD", "DC")),
-    ("A", "D"): (("AB", "BD"),),
-    ("B", "C"): (("BC",), ("BD", "DC")),
-    ("B", "D"): (("BD",),),
-    ("D", "C"): (("DC",),),
-}
+"""Fastest paths for demo road graphs with fixed travel times per run."""
+
+from heapq import heappop, heappush
+from math import inf, isfinite
 
 
 def find_path(graph, start, end, departure_min, blocked_edges):
-    """Look up an open reference path using the fixture's fixed travel times."""
-    candidates = REFERENCE_PATHS.get((start, end), ())
-    if start == end and start in graph["nodes"]:
-        candidates = ((),)
+    """Minimize minutes, then kilometers. The fixed period ignores departure_min."""
     roads = graph["edges"]
-    for path in candidates:
-        if all(edge_id in roads and edge_id not in blocked_edges for edge_id in path):
-            minutes = [roads[edge_id]["minutes"] for edge_id in path]
-            return {
-                "status": "ok",
-                "edges": list(path),
-                "minutes": minutes,
-                "total_minutes": sum(minutes),
-                "km": sum(roads[edge_id]["km"] for edge_id in path),
-            }
-    return {"status": "unreachable", "edges": [], "minutes": [], "total_minutes": None, "km": 0}
+    unreachable = dict(status="unreachable", edges=[], minutes=[], total_minutes=None, km=0)
+    if start not in graph["nodes"] or end not in graph["nodes"]:
+        return unreachable
+    blocked = set(blocked_edges or ())
+    outgoing = {}
+    for edge_id in sorted(roads):
+        edge = roads[edge_id]
+        for endpoint in (edge["start"], edge["end"]):
+            if endpoint not in graph["nodes"]:
+                raise ValueError(f"Road {edge_id} references unknown node {endpoint}.")
+        if not isfinite(edge["minutes"]) or edge["minutes"] <= 0:
+            raise ValueError(f"Road {edge_id} needs a positive finite duration.")
+        if not isfinite(edge["km"]) or edge["km"] < 0:
+            raise ValueError(f"Road {edge_id} needs a nonnegative finite distance.")
+        if edge_id not in blocked:
+            outgoing.setdefault(edge["start"], []).append(edge_id)
+    best = {start: (0, 0)}
+    previous = {}
+    queue = [(0, 0, start)]
+    while queue:
+        elapsed, distance, node = heappop(queue)
+        if (elapsed, distance) != best[node]:
+            continue
+        if node == end:
+            path = []
+            while node != start:
+                edge_id = previous[node]
+                path.append(edge_id)
+                node = roads[edge_id]["start"]
+            path.reverse()
+            return dict(status="ok", edges=path, minutes=[roads[e]["minutes"] for e in path],
+                        total_minutes=elapsed, km=distance)
+        for edge_id in outgoing.get(node, []):
+            edge = roads[edge_id]
+            cost = (elapsed + edge["minutes"], distance + edge["km"])
+            dest = edge["end"]
+            if cost < best.get(dest, (inf, inf)):
+                best[dest] = cost
+                previous[dest] = edge_id
+                heappush(queue, (*cost, dest))
+    return unreachable

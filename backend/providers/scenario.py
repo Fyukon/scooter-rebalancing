@@ -1,5 +1,10 @@
-def load_scenario():
-    """Return a fresh copy of the hand-worked scenario in AGENTS.md."""
+from backend.providers.city_examples import city_scenario
+
+
+def load_scenario(preset="normal"):
+    """Load a city preset or the small scenario from skills/references/integration.md."""
+    if preset in ("morning", "evening"):
+        return city_scenario(preset)
     return {
         "id": "reference",
         "graph": {
@@ -28,6 +33,11 @@ def load_scenario():
 
 def preset_events(preset):
     """Return the closure commands for a reference run."""
+    if preset == "morning":
+        return [dict(id="market-repairs", minute=4, edges=["BC"])]
+    if preset == "evening":
+        return [dict(id="east-road-closure", minute=3, edges=["FI"]),
+                dict(id="bridge-closure", minute=9, edges=["HI"])]
     if preset == "normal":
         return []
     closed_edges = {"detour": ["BC"], "unreachable": ["BC", "BD"]}

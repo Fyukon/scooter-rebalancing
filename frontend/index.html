@@ -29,12 +29,18 @@
 
     <div class="run-settings" aria-label="Run settings">
       <div class="setting" role="group" aria-labelledby="preset-label">
-        <span class="setting-label" id="preset-label">Scenario</span>
-        <div class="segment">
-          <button data-preset="normal" aria-pressed="false" disabled>Open roads</button>
-          <button data-preset="detour" aria-pressed="true" disabled>One closure</button>
-          <button data-preset="unreachable" aria-pressed="false" disabled>Both exits closed</button>
-        </div>
+        <label class="setting-label" id="preset-label" for="scenario">Scenario</label>
+        <select id="scenario" disabled>
+          <optgroup label="City operations">
+            <option value="morning">Morning rush · 3 vans</option>
+            <option value="evening">Evening closures · 4 vans</option>
+          </optgroup>
+          <optgroup label="Guided examples">
+            <option value="normal">Open roads</option>
+            <option value="detour">One closure</option>
+            <option value="unreachable">Both exits closed</option>
+          </optgroup>
+        </select>
       </div>
       <div class="setting plan-setting" role="group" aria-labelledby="method-label">
         <span class="setting-label" id="method-label">Planning method</span>
@@ -45,6 +51,7 @@
       </div>
     </div>
 
+    <button id="retry" class="button secondary" hidden>Retry run</button>
     <p id="notice" class="notice" role="alert" hidden></p>
 
     <div class="grid deck">

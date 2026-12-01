@@ -14,12 +14,12 @@ def run_demo(request):
         raise ValueError("Expected a JSON object.")
     preset = request.get("preset", "detour")
     method = request.get("method", "baseline")
-    if preset not in ("normal", "detour", "unreachable"):
+    if preset not in ("normal", "detour", "unreachable", "morning", "evening"):
         raise ValueError("Unknown demo scenario.")
     if method not in ("baseline", "improved"):
         raise ValueError("Unknown planning method.")
 
-    scenario = load_scenario()
+    scenario = load_scenario(preset)
     closures = preset_events(preset)
     known = {event["id"]: event for event in closures}
     manual_events = request.get("events", [])
