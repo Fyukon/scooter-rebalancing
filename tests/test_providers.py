@@ -12,6 +12,14 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(find_path(graph, "?", "?", 0, None)["status"], "unreachable")
         self.assertEqual(find_path(graph, "G", "G", 0, None)["edges"], [])
 
+    def test_undeclared_intermediate_node(self):
+        graph = {"nodes": {"A": {}, "C": {}}, "edges": {
+            pair: dict(start=pair[0], end=pair[1], minutes=1, km=1)
+            for pair in ("AX", "XC")
+        }}
+        with self.assertRaisesRegex(ValueError, "Road AX references unknown node X"):
+            find_path(graph, "A", "C", 0, [])
+
     def test_equal_time_routes_minimize_distance(self):
         route = find_path(city_graph(True), "G", "E", 0, None)
         self.assertEqual((route["edges"], route["total_minutes"], route["km"]),

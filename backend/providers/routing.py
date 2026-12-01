@@ -14,6 +14,9 @@ def find_path(graph, start, end, departure_min, blocked_edges):
     outgoing = {}
     for edge_id in sorted(roads):
         edge = roads[edge_id]
+        for endpoint in (edge["start"], edge["end"]):
+            if endpoint not in graph["nodes"]:
+                raise ValueError(f"Road {edge_id} references unknown node {endpoint}.")
         if not isfinite(edge["minutes"]) or edge["minutes"] <= 0:
             raise ValueError(f"Road {edge_id} needs a positive finite duration.")
         if not isfinite(edge["km"]) or edge["km"] < 0:

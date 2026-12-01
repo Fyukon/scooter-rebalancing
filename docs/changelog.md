@@ -16,3 +16,4 @@ After completing a subtask, add an entry under the appropriate date. Put the new
 - **City-scale demonstrations.** Added morning and evening fleet scenarios, multi-trip assignments, cascading closures, and shortest-time routing on directed graphs. The dispatch engine and dashboard consume the same Plan and PathResult contracts for reference and city cases. The dashboard can follow each van individually.
 - **Contributor guide.** Integrated the task-specific guides from main and retained the feature-branch and review workflow. All 13 tests passed and the Sites build succeeded.
 - **Review requests.** Documented reviewer selection for pull requests opened by Fyukon.
+- **Road validation.** Reject undeclared intermediate nodes before path search. Verified the A → X → C regression and all 19 tests.
