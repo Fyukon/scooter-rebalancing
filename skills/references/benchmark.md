@@ -1,0 +1,8 @@
+# External benchmark and adapter
+
+The reviewed archive contains 991 standard scenarios, 9 edge cases, an evaluator, and saved baseline results. It uses a proposed synthetic format. Confirm which version the teams adopt. Use the archive to evaluate allocation and report its scoring separately from the brief's requirements.
+
+- The archive uses Euclidean distances, a speed of 30 km/h, a common depot with mandatory return, shift and distance limits, and separate collection of low-battery scooters. Its files omit road edges and closure events. Use a graph scenario for the rerouting demo.
+- Easy, medium, and hard vehicle capacities are 8, 12, and 16 respectively. Some snapshots are marked as weekends. In hard/daytime cases, total target stock exceeds available stock by 128. Preserve the original inputs when reporting comparable scores on this dataset. Label runs using the brief's capacity of 10 separately.
+- The archive evaluator sums vehicle_minutes. Also compute the maximum from the individual van times. Its score includes stock deficits, uncollected low-battery scooters, and kilometers. It replays entire routes in sequence. Check shared stock availability over time with the team's simulator as well.
+- The scenario owner and integration owner share responsibility for the adapter. Input is a JSON case from the chosen archive version. Output includes the original case and an ID mapping. For external evaluation, export the actual solution using the archive's routes/stops with pickup/drop/collect and depot rules. Additional collections and returns must reflect operations in the plan. Report unsupported archive features and keep the external score separate from road simulation metrics.
