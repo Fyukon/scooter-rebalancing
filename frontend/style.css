@@ -193,3 +193,70 @@ h3 { font-size: 14px; font-weight: 750; letter-spacing: -.013em; }
   .elapsed strong { font-size: 13px; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 13px; }
 }
+
+/* The map and its controls form one instrument, with dispatch context alongside it. */
+:root {
+  --paper: #eff3f2; --card: #ffffff; --ink: #172f39; --quiet: #465e68;
+  --line: #cdd9d7; --route: #ffe297; --traveled: #79dcc5; --rust: #923e32;
+}
+.shell { max-width: 1380px; }
+.topbar { background: #102b34; }
+.topbar-inner { height: 54px; }
+.brand-icon { background: #ace3c7; }
+.dispatch { padding-top: 21px; }
+.intro h1 { font-size: clamp(32px, 3.6vw, 48px); }
+.intro p { margin-top: 5px; font-size: 16px; }
+.run-settings { margin-block: 15px; }
+.segment { background: #e4ebe9; border-color: #cbd6d3; }
+.segment button { min-height: 36px; }
+.segment button[aria-pressed=true] { background: #193b44; color: white; }
+.network { overflow: hidden; }
+.map {
+  isolation: isolate; height: clamp(320px, 28vw, 390px); border: none;
+  background-size: auto;
+  background-color: #203d47;
+  background-image: linear-gradient(112deg, transparent 75%, #34576380 75.3%, #34576380 79%, transparent 79.3%),
+    repeating-linear-gradient(31deg, transparent 0 55px, #42636a35 56px 58px, transparent 59px 100px),
+    repeating-linear-gradient(121deg, transparent 0 35px, #42636a35 36px 38px, transparent 39px 75px),
+    radial-gradient(ellipse at 68% 7%, #31594f 0%, transparent 45%);
+}
+.legend { color: #eef6f4; background: #102a33f5; border-color: #49626a; font-size: 12px; }
+.legend-road.closed { color: #ff917e; }
+.legend-road.open { border-color: #93a9b5; }
+.playback { margin: 0; border-bottom: 1px solid var(--line); padding: 12px 15px; }
+.button.primary { background: #175c50; }
+.button.primary:not(:disabled):hover { background: #104c42; }
+.playback button, .button, .road-control select, .segment button { min-height: 44px; }
+.icon-button { min-width: 44px; }
+.road-control { background: #f5f8f6; }
+.fleet { display: flex; flex-direction: column; padding: 0 18px 15px; }
+.dispatch-update { border-left: 4px solid #197861; padding: 8px 13px 10px; margin-block: 0 18px; background: #edf6f1; }
+.dispatch-update[data-tone=alert] { border-color: #a74b29; background: #fff1e7; }
+.dispatch-update span { font: 600 12px var(--mono); color: #415e5b; }
+.dispatch-update h3 { margin: 4px 0; font-size: 19px; line-height: 1.24; }
+.dispatch-update p { font-size: 14px; color: #314b55; line-height: 1.45; }
+.van-status { background: #f7faf9; border-color: var(--line); }
+.van-heading h3 { font-size: 17px; }
+.stock { margin-block: 18px 0; }
+.stock-row { font-size: 14px; padding-block: 10px; }
+.outcome:not([hidden]) { background: #f3fbf7; border-color: #acccc1; }
+.metrics dd { font-size: 21px; }
+.metrics dt, .load-label, .next-stop, .van-caption { font-size: 13px; }
+.details { margin-top: 16px; }
+@media (max-width: 760px) {
+  .map { height: 300px; }
+  .fleet { padding: 0 14px 14px; }
+  .network > .dispatch-update { margin: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 520px) {
+  .intro { align-items: center; }
+  .intro p { font-size: 14px; }
+  .run-settings { align-items: flex-start; }
+  .setting { flex-wrap: wrap; }
+  .map { height: 282px; }
+  .legend { left: 6px; right: 6px; bottom: 6px; gap: 5px 10px; justify-content: center; }
+  .playback { flex-wrap: wrap; padding: 8px 12px; }
+  .scrubber { flex-basis: 100%; }
+  .elapsed { margin-left: auto; }
+  .road-control { padding: 10px 12px; }
+}

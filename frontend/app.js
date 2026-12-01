@@ -36,10 +36,10 @@ const eventTitles = {
 };
 
 const roads = {
-  open: { color: "#87989c", width: 2, dash: [] },
-  traveled: { color: "#397560", width: 4, dash: [] },
-  upcoming: { color: "#284d6b", width: 4, dash: [8, 6] },
-  closed: { color: "#ad4934", width: 3, dash: [4, 5] },
+  open: { color: "#93a9b5", width: 2.5, dash: [] },
+  traveled: { color: "#79dcc5", width: 5, dash: [] },
+  upcoming: { color: "#ffe297", width: 5, dash: [8, 6] },
+  closed: { color: "#ff917e", width: 4, dash: [4, 5] },
 };
 
 function node(tag, className = "", content) {
@@ -111,6 +111,12 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
     const nodeCount = Object.keys(data.scenario.graph.nodes).length;
     get("network-summary").textContent = `${nodeCount} nodes · ${edges.length} directed roads`;
     get("deadline").textContent = `Deadline ${time(data.scenario.deadline_min)}`;
+    const drops = data.plan.routes.flatMap(route => route.stops).filter(stop => stop.action === "dropoff");
+    const goal = drops.reduce((sum, stop) => sum + stop.quantity, 0);
+    const destinations = [...new Set(drops.map(stop => zoneName(stop.zone_id)))].join(", ");
+    get("mission").textContent = drops.length
+      ? `Deliver ${goal} scooters to ${destinations} within ${data.scenario.deadline_min} minutes.`
+      : "Follow the assigned vans and their stops.";
     seek(minute);
   } catch (error) {
     get("notice").textContent = `Could not load the run. ${error.message}`;
@@ -217,10 +223,49 @@ function renderSnapshot() {
   );
   const actual = history.filter((event) => event.van_id === view.selectedVan);
   const failed = actual.some((event) => event.kind === "unreachable" || event.kind === "invalid");
+  renderUpdate(history);
   renderFleet(failed);
   renderEvents(history);
   renderRoute(actual, failed);
   renderOutcome();
+}
+
+function renderUpdate(history) {
+  const frame = currentFrame();
+  const van = frame.vans[view.selectedVan];
+  const road = view.data.scenario.graph.edges;
+  const important = history.filter(e => !e.van_id || e.van_id === view.selectedVan)
+    .filter(e => ["closure", "reroute", "unreachable", "invalid", "pickup", "dropoff"].includes(e.kind));
+  const event = important.at(-1);
+  let title = "Awaiting dispatch";
+  let detail = "Step through the route to follow the next event.";
+  let tone = "info";
+  if (event) {
+    title = eventTitles[event.kind];
+    detail = event.message;
+    if (event.kind === "closure") {
+      const closed = event.edge_ids.map(id => nodeName(road[id].start) + " → " + nodeName(road[id].end));
+      title = "Road closure reported";
+      detail = closed.join(", ") + ".";
+      if (van?.edge_id) detail += " The van can finish the road it already entered.";
+      tone = "alert";
+    } else if (event.kind === "unreachable" || event.kind === "invalid") {
+      title = event.kind === "unreachable" ? "No route to the next stop" : "Plan cannot continue";
+      detail = event.kind === "unreachable" && van ? `${vanName(view.selectedVan)} is at ${nodeName(van.node_id)} with ${van.load} scooters onboard.` : event.message;
+      tone = "alert";
+    } else if (event.kind === "reroute" && event.remaining_edges_after.length) {
+      const nodes = event.remaining_edges_after.map(id => nodeName(road[id].end));
+      title = "Detour in effect";
+      detail = "New route: " + [nodeName(road[event.remaining_edges_after[0]].start), ...nodes].join(" → ") + ".";
+    } else if (event.kind === "pickup" || event.kind === "dropoff") {
+      title = event.kind === "pickup" ? "Scooters picked up" : "Delivery recorded";
+      detail = `${vanName(event.van_id)} ${event.kind === "pickup" ? "collected" : "delivered"} ${event.quantity} scooters at ${zoneName(event.zone_id)}.`;
+    }
+  }
+  get("dispatch-update").dataset.tone = tone;
+  get("update-time").textContent = event ? `Dispatch · ${time(event.minute)}` : "Dispatch";
+  get("update-title").textContent = title;
+  get("update-detail").textContent = detail;
 }
 
 function renderFleet(failed) {
@@ -280,7 +325,7 @@ function renderFleet(failed) {
     const status = current < zone.target ? "deficit" : current > zone.target ? "surplus" : "on target";
     const dot = node("i", status);
     dot.title = status;
-    row.append(dot, node("span", "", zoneName(id)), node("strong", "stock-value", `${current} / ${zone.target}`));
+    row.append(dot, node("span", "", zoneName(id) + (current < zone.target ? ` · needs ${zone.target - current}` : current === zone.target ? " · on target" : ` · surplus ${current - zone.target}`)), node("strong", "stock-value", `${current} / ${zone.target}`));
     return row;
   });
   get("stock-values").replaceChildren(...stockRows);
@@ -372,6 +417,7 @@ function renderRoute(actual, failed) {
 function renderOutcome() {
   const result = view.data.result;
   const end = finished();
+  document.querySelector(".outcome").hidden = !end;
   const hint = end ? result.reason || (result.status === "completed" ? "Run completed" : "Run incomplete") : "Available at the end of replay";
   get("outcome-hint").textContent = hint;
   get("distance").textContent = end ? measure(result.distance_km, "km") : "—";
@@ -397,8 +443,8 @@ function mapLayout(width, height) {
   const yMin = Math.min(...y);
   const yMax = Math.max(...y);
   const inset = Math.min(115, width * .22);
-  const top = 45;
-  const bottom = height - 79;
+  const top = 66;
+  const bottom = height - 93;
   const points = Object.fromEntries(nodes.map(([id, point]) => [id, {
     x: xMax === xMin ? width / 2 : inset + (point.x - xMin) / (xMax - xMin) * (width - inset * 2),
     y: yMax === yMin ? (top + bottom) / 2 : top + (point.y - yMin) / (yMax - yMin) * (bottom - top),
@@ -461,9 +507,12 @@ function drawRoad(segment, state) {
   pen.beginPath();
   pen.moveTo(start.x, start.y);
   pen.lineTo(end.x, end.y);
+  pen.lineWidth = 12;
+  pen.strokeStyle = "#132b38";
+  pen.stroke();
   if (segment.id === view.selectedRoad) {
     pen.lineWidth = 9;
-    pen.strokeStyle = "#d69d63";
+    pen.strokeStyle = "#ffffff";
     pen.stroke();
   }
   pen.lineWidth = style.width;
@@ -477,7 +526,7 @@ function drawRoad(segment, state) {
   pen.translate(middle.x, middle.y);
   pen.lineWidth = 2;
   if (state === "closed") {
-    pen.fillStyle = "#f9eee2";
+    pen.fillStyle = "#452a30";
     pen.beginPath();
     pen.arc(0, 0, 9.5, 0, Math.PI * 2);
     pen.fill();
@@ -495,47 +544,66 @@ function drawRoad(segment, state) {
   }
   pen.stroke();
   pen.restore();
+
+  if (state !== "closed" && layout.width >= 520) {
+    const box = pointOn(segment, .37);
+    const text = `${segment.edge.minutes} min`;
+    pen.font = "600 11px system-ui";
+    const width = pen.measureText(text).width + 10;
+    pen.fillStyle = "#18323c";
+    pen.fillRect(box.x - width / 2, box.y - 20, width, 16);
+    pen.fillStyle = "#e3efef";
+    pen.textAlign = "center"; pen.textBaseline = "middle";
+    pen.fillText(text, box.x, box.y - 12);
+  }
 }
 
 function drawNode(point, label, station) {
   pen.beginPath();
-  pen.fillStyle = station ? "#e4a466" : "#546d78";
-  pen.strokeStyle = "#f7f8ee";
+  pen.fillStyle = station ? "#fff0c3" : "#c2dade";
+  pen.strokeStyle = "#1c3640";
   pen.lineWidth = station ? 3 : 2;
   pen.arc(point.x, point.y, station ? 8 : 5, 0, Math.PI * 2);
   pen.fill();
   pen.stroke();
 
-  const size = layout.width < 450 ? 10 : 12;
+  if (layout.width < 450) label = label.replace(/ Junction$/, " Jct.");
+  const size = layout.width < 450 ? 11 : 13;
   pen.font = `${station ? 700 : 550} ${size}px system-ui, "Segoe UI", Arial, sans-serif`;
   const maxWidth = Math.min(layout.width / 2 - 8, 2 * Math.min(point.x, layout.width - point.x) - 12);
   const labelWidth = Math.min(pen.measureText(label).width, maxWidth) + 10;
-  pen.fillStyle = "#f8f8ef";
+  pen.fillStyle = "#152d38";
   pen.beginPath();
   pen.roundRect(point.x - labelWidth / 2, point.y + 13, labelWidth, size + 8, 4);
   pen.fill();
   pen.textAlign = "center";
   pen.textBaseline = "middle";
-  pen.fillStyle = station ? "#213547" : "#4c6270";
+  pen.fillStyle = station ? "#fff2cc" : "#e5f1ee";
   pen.fillText(label, point.x, point.y + 17 + size / 2, maxWidth);
 }
 
 function drawVan(point, id, offset) {
-  const left = point.x - 12 + offset * 14;
-  const top = point.y - 30 - offset * 5;
-  const selected = id === view.selectedVan;
+  const x = point.x + offset * 16;
+  const y = point.y - 7 - offset * 6;
+  pen.save();
+  pen.translate(x, y);
+  pen.fillStyle = "#ffcf70";
+  pen.strokeStyle = "#152a33";
   pen.lineWidth = 2;
-  pen.fillStyle = selected ? "#162a3d" : "#54707d";
-  pen.strokeStyle = "#fffdf7";
   pen.beginPath();
-  pen.roundRect(left, top, 24, 21, 5);
-  pen.fill();
-  pen.stroke();
-  pen.fillStyle = "#fffdf7";
-  pen.font = '700 10px system-ui, "Segoe UI", Arial, sans-serif';
-  pen.textAlign = "center";
-  pen.textBaseline = "middle";
-  pen.fillText(id.toUpperCase(), left + 12, top + 11, 18);
+  pen.roundRect(-15, -16, 20, 13, 3);
+  pen.roundRect(4, -13, 10, 10, [2, 5, 2, 0]);
+  pen.fill(); pen.stroke();
+  pen.fillStyle = "#193747";
+  pen.fillRect(6, -11, 5, 4);
+  for (const wheel of [-9, 8]) {
+    pen.beginPath(); pen.arc(wheel, -3, 3, 0, Math.PI * 2); pen.fill();
+    pen.strokeStyle = "#fff2c6"; pen.lineWidth = 1; pen.stroke();
+  }
+  pen.font = "bold 11px system-ui";
+  pen.textAlign = "center"; pen.fillStyle = "#fff4d4";
+  pen.fillText(vanName(id), 0, -22);
+  pen.restore();
 }
 
 function roadAt(event) {
@@ -587,5 +655,13 @@ canvas.addEventListener("click", (event) => {
 canvas.addEventListener("pointermove", (event) => {
   canvas.style.cursor = mayCloseRoad() && roadAt(event) ? "pointer" : "default";
 });
+const narrowLayout = matchMedia("(max-width: 760px)");
+function placeUpdate() {
+  const panel = get("dispatch-update");
+  if (narrowLayout.matches) get("map").before(panel);
+  else get("van-tabs").before(panel);
+}
+narrowLayout.addEventListener("change", placeUpdate);
+placeUpdate();
 new ResizeObserver(drawMap).observe(get("map"));
 loadRun();

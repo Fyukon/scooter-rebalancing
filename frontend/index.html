@@ -14,15 +14,15 @@
     <div class="shell topbar-inner">
       <a class="brand" href="/" aria-label="Relay dispatch home"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Relay</a>
       <span class="topbar-label">Fleet operations</span>
-      <span class="simulation-label"><i></i>Local simulation</span>
+      <span class="simulation-label"><i></i>Dispatch simulator</span>
     </div>
   </header>
 
   <main class="shell dispatch">
     <div class="intro">
       <div>
-        <h1>Rebalancing dispatch</h1>
-        <p>Follow scooter deliveries and see how the fleet responds when a road closes.</p>
+        <h1>Scooter dispatch</h1>
+        <p><span id="mission">Loading the delivery assignment…</span></p>
       </div>
       <button id="reset" class="button secondary reset" disabled><span aria-hidden="true">&#8634;</span> Reset run</button>
     </div>
@@ -31,9 +31,9 @@
       <div class="setting" role="group" aria-labelledby="preset-label">
         <span class="setting-label" id="preset-label">Scenario</span>
         <div class="segment">
-          <button data-preset="normal" aria-pressed="false" disabled>Normal</button>
-          <button data-preset="detour" aria-pressed="true" disabled>Detour</button>
-          <button data-preset="unreachable" aria-pressed="false" disabled>Unreachable</button>
+          <button data-preset="normal" aria-pressed="false" disabled>Open roads</button>
+          <button data-preset="detour" aria-pressed="true" disabled>One closure</button>
+          <button data-preset="unreachable" aria-pressed="false" disabled>Both exits closed</button>
         </div>
       </div>
       <div class="setting plan-setting" role="group" aria-labelledby="method-label">
@@ -51,7 +51,7 @@
       <section class="panel network" aria-labelledby="network-title">
         <header class="panel-head">
           <div>
-            <h2 id="network-title">Road network</h2>
+            <h2 id="network-title">Route map</h2>
             <p id="network-summary">Loading scenario…</p>
           </div>
           <span class="status-pill" id="run-state"><i></i><span>Loading</span></span>
@@ -65,25 +65,7 @@
             <span><i class="legend-road closed">×</i>Closed</span>
           </div>
         </div>
-        <form class="road-control" id="road-control">
-          <label for="road-select">Road closure</label>
-          <select id="road-select" disabled><option value="">Select a directed road</option></select>
-          <button class="button closure" id="close-road" disabled>Close road</button>
-        </form>
-      </section>
-
-      <aside class="panel fleet" aria-labelledby="fleet-title">
-        <header class="panel-head"><h2 id="fleet-title">Fleet status</h2></header>
-        <div id="van-tabs" class="van-tabs" role="group" aria-label="Select a van" hidden></div>
-        <div id="van-status" class="van-status"><p class="empty">Waiting for the run.</p></div>
-        <section class="stock" aria-labelledby="stock-title">
-          <header><h3 id="stock-title">Station stocks</h3><span>Current / target</span></header>
-          <div id="stock-values"></div>
-        </section>
-      </aside>
-    </div>
-
-    <section class="panel playback" aria-label="Simulation playback">
+    <section class="playback" aria-label="Simulation playback">
       <div class="transport">
         <button id="play" class="button primary play" disabled><i class="play-icon" aria-hidden="true"></i><span>Play</span></button>
         <button id="previous" class="button secondary icon-button" aria-label="Previous event" title="Previous event" disabled><i class="skip-icon reverse" aria-hidden="true"></i></button>
@@ -96,7 +78,30 @@
       </div>
     </section>
 
-    <section class="panel outcome" aria-labelledby="outcome-title">
+        <form class="road-control" id="road-control">
+          <label for="road-select">Road closure</label>
+          <select id="road-select" disabled><option value="">Select a directed road</option></select>
+          <button class="button closure" id="close-road" disabled>Close road</button>
+        </form>
+      </section>
+
+      <aside class="panel fleet" aria-labelledby="fleet-title">
+        <header class="panel-head"><h2 id="fleet-title">Dispatch updates</h2></header>
+        <div class="dispatch-update" id="dispatch-update" role="status" aria-live="polite">
+          <span id="update-time">Current event</span>
+          <h3 id="update-title">Preparing delivery</h3>
+          <p id="update-detail">Loading the dispatch simulator…</p>
+        </div>
+        <div id="van-tabs" class="van-tabs" role="group" aria-label="Select a van" hidden></div>
+        <div id="van-status" class="van-status"><p class="empty">Waiting for the run.</p></div>
+        <section class="stock" aria-labelledby="stock-title">
+          <header><h3 id="stock-title">Station stocks</h3><span>Current / target</span></header>
+          <div id="stock-values"></div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="panel outcome" hidden aria-labelledby="outcome-title">
       <header class="outcome-heading"><h2 id="outcome-title">Run outcome</h2><p id="outcome-hint">Available at the end of replay</p></header>
       <dl class="metrics">
         <div><dt>Distance traveled</dt><dd id="distance">—</dd></div>
