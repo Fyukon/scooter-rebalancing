@@ -1,24 +1,51 @@
-# Shared data and prototype conventions
+# Shared data and provider contracts
 
-The integration prototype uses Python functions in a single process and a browser dashboard served locally by server.py. See [README.md](../../README.md) to start the demo. The algorithms can run independently of the UI. The names below define shared concepts. File layout is an implementation decision.
+These are the dictionaries and callbacks wired by [run_demo](../../backend/dispatch.py). Names such as `Plan` describe JSON-compatible shapes, not Python classes. IDs are strings, quantities are whole scooters, distances are km, and timestamps are minutes since simulation start (fractions allowed). The [integration fixture](integration.md) follows one request across all five owners.
 
-| Type | Contents and meaning |
+## Scenario from owner 1 for owners 2 through 5
+
+[load_scenario(preset)](../../backend/providers/scenario.py) returns a fresh `dict`. Dispatch passes it to planning, optimization and simulation; its graph goes to routing. The UI receives the initial scenario unchanged.
+
+| Key | Shape and meaning |
 |---|---|
-| Scenario | Graph, zones, vans, start time, deadline, service duration, and optional events. Independent runs can reuse the same initial snapshot. |
-| Graph | Each node has an ID and coordinates. Each directed edge has an ID, endpoints, length in kilometers, and positive travel time for each period. Represent a two-way street with two directed edges. |
-| Zone / Van | A zone has an ID, node_id, initial stock, and target stock. A van has an ID, starting node, capacity, and initial load (default 0; brief Slide 22 specifies initially empty vans). Quantities are integers. |
-| Plan | A list of routes with van_id and ordered stops. Each stop has zone_id, action (pickup or dropoff), and quantity > 0. Repeat visits are allowed. An omitted van remains idle. |
-| PathResult | A successful path contains ordered edge IDs, time on each edge, and total minutes and kilometers. Return a distinct unreachable status if needed. A path from a node to itself succeeds with zero length and duration. |
-| RoadClosure | Minutes since the start and a list of directed edge IDs. Specify both edges to close an entire two-way street. The event becomes known at the specified time. |
-| RunResult | Status, event log, actual routes and timestamps, final stocks and loads, reasons for unfinished actions, and metrics. The UI obtains the state at a selected time from the log or snapshots. |
+| `id`, `graph` | `id` names the scenario; `graph.nodes` maps node ID to `{x, y, label}` (display coordinates). `graph.edges` maps directed edge ID to `{start, end, km, minutes}`. Endpoints are node IDs; distances are finite and nonnegative; durations are finite and positive. A reverse road needs its own edge. |
+| `zones` | Zone ID → `{node_id, stock, target}`. `stock - target` is available surplus if positive and unmet demand if negative. A zone ID need not equal its node ID. |
+| `vans` | Van ID → `{node_id, capacity, load}`. Counts are in scooters; the brief's vans start empty with capacity 10. |
+| `deadline_min`, `service_minutes_per_scooter` | Time limit and duration of service per scooter. Servicing a stop takes the rate times its quantity. |
 
-Use minutes for durations and minutes since the common start for event timestamps. The scenario's clock time determines the traffic profile. For the demo, we propose one period per run, with the deadline at its boundary. Compute edge-entry cost from the active profile. The planner and simulator use the same calculation. The planner sees only restrictions known at the current time. Include depot returns and service time when the selected scenario requires them. The stop list records planned actions. The event log records what happened.
+**Current limit:** the loader constructs fixed presets; dispatch rejects an unknown preset. There is no general file validator. The proposed loader should identify invalid fields and unknown IDs. Period-specific travel times are selected when constructing a preset; a wall-clock start, within-run traffic changes and depot-return rules are not current fields. Handle archive-specific inputs through the [benchmark adapter proposal](benchmark.md).
 
-Example route:
+## Plan: owner 2 to owners 4 and 5
 
-~~~json
-{"routes":[{"van_id":"v1","stops":[
-  {"zone_id":"metro","action":"pickup","quantity":8},
-  {"zone_id":"university","action":"dropoff","quantity":8}
-]}]}
-~~~
+[build_plan(scenario, find_path)](../../backend/providers/planner.py) returns a `dict` of ordered stops, not paths or actual deliveries. It currently returns fixture assignments and does not call the supplied router. For example:
+
+```json
+{"routes":[{"van_id":"v1","stops":[{"zone_id":"A","action":"pickup","quantity":8},{"zone_id":"C","action":"dropoff","quantity":8}]}]}
+```
+
+A van has at most one route; omitted vans are idle. Repeat visits are valid. Each stop names an existing zone, one of the two actions above, and a positive integer `quantity`. Planning uses projected stock; only simulation executes a pickup. The [planned allocation algorithm](../planning/SKILL.md) should return a partial plan if no feasible transfer remains. A malformed stop, insufficient stock or a capacity violation produces an `invalid` simulation result, not a successful partial delivery.
+
+## PathResult: owner 3 to planning, optimization and simulation
+
+[find_path(graph, start, end, departure_min, blocked_edges)](../../backend/providers/routing.py) takes **node** IDs and the IDs of roads closed at departure. The simulator calls it at a junction; the planner and optimizer receive the same callback for pricing future candidates. The current Dijkstra implementation uses fixed travel times per run and breaks equal-minute ties by km. A* is [planned](../routing/SKILL.md).
+
+- Success: `{"status":"ok","edges":["BD","DC"],"minutes":[2,3],"total_minutes":5,"km":3}`. Durations correspond one-to-one with contiguous, open, directed edges. A known node to itself succeeds with empty lists and zero totals.
+- No path or unknown endpoint in the request: `status="unreachable"`, empty `edges` and `minutes`, `total_minutes=None`, `km=0`. Malformed roads, such as a road referencing an undeclared node, can raise `ValueError`. A bad traversal returned to the simulator yields an `invalid` run; a genuinely unreachable stop leaves the van's cargo aboard.
+
+## Evaluation and improved plan between owners 4 and 5
+
+[evaluate_plan(scenario, plan, find_path)](../../backend/simulator.py) runs the same simulator with an **empty closure list**. It returns the full `RunResult` described below, not a score or just a number. The optimizer can read `status`, `deadline_met`, `deficit_at_deadline`, `distance_km`, `makespan_min` and `reason`; future closures are unavailable to it. An impossible drop-off produces `invalid` and a reason; a physically valid run can be `partial` or finish late.
+
+[improve_plan(scenario, base_plan, find_path, evaluate_plan)](../../backend/providers/optimizer.py) returns the same `Plan` shape to dispatch. Today it deep-copies `base_plan` without calling either callback. Candidate generation, rejection of invalid candidates and distance-based ranking are [owner 4's proposed work](../optimization/SKILL.md). Keep the baseline independent; final dispatch simulates the selected plan with the actual events, not the evaluator's offline frames.
+
+## Closure command: owners 1 and 5 to dispatch and simulation
+
+[preset_events](../../backend/providers/scenario.py) supplies preset incidents; the [dashboard](../../frontend/app.js) sends manual ones in `events`, e.g. `{"id":"manual-1","minute":1,"edges":["BC"]}`. `id` is nonempty, `minute` finite and nonnegative, and `edges` a nonempty list of directed road IDs. Dispatch ignores an identical repeat, rejects a conflicting ID or unknown edge with `ValueError`, and passes accepted events separately from the scenario to `simulate`. The simulator only blocks new entries at or after the event minute; a van already on a road finishes it.
+
+## RunResult and replay: owner 5 to the UI (and evaluator)
+
+[simulate(scenario, plan, find_path, events)](../../backend/simulator.py) returns a fresh result without changing its inputs. `status` is `completed`, `partial` or `invalid`; `reason` is text or `None`. `distance_km` sums fleet distance. `makespan_min` is the last completion time, or `None` when work is unfinished. `deadline_met` is independent of completion: late completion has a numeric makespan and a false deadline flag. `deficit_at_deadline` counts missing scooters, not elapsed minutes.
+
+- `frames` is chronological. Each frame has `minute`, `stocks` by zone ID, `blocked_edges`, `vans` by van ID and `events` for that minute. Stock plus onboard cargo is conserved in a valid rebalancing run. Read final stocks and loads from the last frame.
+- A van snapshot has `node_id` or `edge_id`, `entry_min`, `exit_min`, `load`, `next_stop_index`, `remaining_edges` and `traveled_edges`. Each event has `kind`, `minute` and `message`. Cargo events include `van_id`, `zone_id`, `quantity`, `load_before` and `load_after`; reroutes include `reason`, `remaining_edges_before` and `remaining_edges_after`. Use arrival events for roads actually traversed.
+- The UI sends `{preset, method, events}` to `requestRun` and receives `{scenario, method, plan, events, result}`. The [local server](../../server.py) and [hosted worker](../../hosting/worker.js) both call `run_demo`. A rejected dispatch request becomes an HTTP 400 error object locally or a worker error message when hosted; both transports reject the request. A valid reply with `result.status="partial"` is still replayable. Redrawing a frame never executes a stop.

@@ -46,7 +46,7 @@ For fastest paths between stops and rerouting after a closure, the team plans to
 | `tests/` | Simulator regression tests and reference scenarios used in assertions. |
 | `docs/` | [Implementation proposals](docs/solutions_potential.md) and [changelog](docs/changelog.md). |
 
-Run `server.py` from the root to start the local HTTP server. See [AGENTS.md](AGENTS.md) for the team contracts.
+Run `server.py` from the root to start the local HTTP server. Every agent must start at [AGENTS.md](AGENTS.md) and follow the instructions for its task.
 
 ## Build the shared Site
 

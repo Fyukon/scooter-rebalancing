@@ -13,7 +13,7 @@ Trace `loadRun` in the [dashboard](../../frontend/app.js) through the [local tra
 
 ## Integration layer and UI
 
-The scenario provides the initial state. The engine receives a command with its simulation time, computes events, and returns a read-only snapshot for the UI to display. Pause and next-event controls operate independently of rendering speed. Stepping through events is sufficient for the first version.
+The engine receives the request and computes a whole run. `loadRun` stores its reply; playback selects a frame from `result.frames` without executing another stop. A manual closure triggers a new request with the accumulated commands. Use the actual [envelope and frame fields](../references/data-contracts.md#runresult-and-replay-owner-5-to-the-ui-and-evaluator) in both transports. The table describes display requirements, not additional API objects: for example, the method is in the envelope, not in each result frame.
 
 | Object | Minimum fields | Consumer |
 |---|---|---|
@@ -26,4 +26,4 @@ Use different line styles for traveled and upcoming roads and mark a closed road
 
 The defense report includes actual stops, actions, roads, times, and reasons for deviations. Label predicted and observed values separately.
 
-Use the [integration checks](../references/integration.md) for playback, closure replay, and equal-plan comparisons. For a defense run, use the [demo instructions](../../README.md) and [defense criteria](../references/brief.md).
+Use the [five-owner walkthrough](../references/integration.md#follow-one-dispatch-across-all-five-owners) for playback, closure replay, and equal-plan comparisons. Apply the [JavaScript conventions](../javascript-style/SKILL.md) when touching the dashboard or either transport. For a defense run, use the [demo instructions](../../README.md) and [defense criteria](../references/brief.md).
