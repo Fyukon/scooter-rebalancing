@@ -8,15 +8,30 @@ python3 server.py
 
 Open http://127.0.0.1:8765. To use another port, pass `--port 8766`. Run the regression checks with `python3 -m unittest -v`.
 
+## City-scale examples
+
+Use the Scenario selector to switch between city operations and the three guided examples. Select a van to follow its assigned stops and highlighted roads. The larger cases use fixed dispatch assignments, nonzero service times and Dijkstra routing on a nine-node, 24-edge city map.
+
+| Scenario | What to watch | Expected outcome |
+|---|---|---|
+| Morning rush | Three vans serve six zones with 180 scooters. Van 1 reroutes at minute 4.5, then returns for a second load. | 36 delivered, 14 km across the fleet, finished in 31 minutes. |
+| Evening closures | Four vans share a fleet of 192 scooters. East Plaza → River Park (FI) closes at minute 3 and South Bridge → River Park (HI) at minute 9. Two vans reach the bridge with 16 scooters while the others continue serving their stops. | 22 delivered, 16 still onboard, 16.5 km, partial at the 45-minute deadline. |
+
+The fixture assignments and city travel times are in `backend/providers/city_examples.py`. The improved planner remains an identity stub.
+
 ## Demonstrate a road closure
 
-Choose the detour scenario. Follow the van as it picks up eight scooters at A and enters A→B. At minute 1, B→C closes. At B, the van takes B→D→C with all eight scooters on board and delivers them at minute 7. For a live intervention, start the normal run and close a road using the dashboard controls. The closure uses the current simulation time.
+Choose One closure under Guided examples. Follow the van as it picks up eight scooters at A and enters A→B. At minute 1, B→C closes. At B, the van takes B→D→C with all eight scooters on board and delivers them at minute 7. For a live intervention, select Open roads under Guided examples and close a road using the dashboard controls. The closure uses the current simulation time.
 
 | Scenario | Actual distance | Full completion | Deficit at deadline |
 |---|---:|---:|---:|
 | Normal | 2 km | 4 min | 0 |
 | Detour | 4 km | 7 min | 0 |
 | Both exits from B closed | 1 km | Incomplete | 8 |
+
+## Course references
+
+Use the [lecture, tutorial and lab catalog](docs/course-materials.md) to find the original materials for routing, stop ordering and evaluation.
 
 ## Repository layout
 

@@ -31,6 +31,7 @@ Share the contract before starting. Identify dependencies you can replace with a
 
 ## Development and handoff
 
+- Push changes to a feature branch and open a pull request targeting main. Request a teammate’s approval before merging. When opening a pull request authored by Fyukon, request review from every other current human collaborator in this repository. Check the collaborator list at the time of the request. One approval is sufficient.
 - Check applicable requirements against Week 14 slides 15–25, instructor clarifications, and the current shared benchmark format. Report discrepancies with the guide.
 - Trace a concrete input from the entry point through the provider to its callers, downstream consumers, and relevant tests. Choose a regression case with an observable expected outcome. For a bug, reproduce it on that path and recheck it after the fix.
 - Start with one working implementation per interface. Compatible improvements within a module can proceed independently. Record alternatives, rationale, comparison method, and impact on other modules in the [implementation options](docs/solutions_potential.md). Coordinate shared-format changes with consumers and update both sides together. For example, a plan that selects a shorter but slower path must retain that choice for dispatch.
