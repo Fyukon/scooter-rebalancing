@@ -1,10 +1,14 @@
 # Changelog
 
-After completing a subtask, add an entry under the appropriate date. Put the newest dates first. Identify the module, the observable outcome, any changes to its contract, the affected consumers, and the checks you ran. If you verified only part of the change, specify which part. Record proposals and hypotheses in [solutions_potential.md](solutions_potential.md).
+Add one entry per commit, in that same commit, under its date (newest first). Start with **the exact commit subject**, then state what this commit changed, in which module, and what changed for its consumers. List the checks actually run and any limits. If one task spans several commits, describe each increment separately. Add corrections as new entries; do not rewrite earlier ones. Record proposals and hypotheses in [solutions_potential.md](solutions_potential.md).
 
 ## 2026-12-01
 
+- **Merge updated main into course references branch**: Integrated the commit-specific changelog rule and preserved all entries from both branches. The Assignment 1 benchmark and its test files are unchanged in this merge. Verified changelog preservation, the staged diff, and all 22 unit tests.
+
 - **PR 3 benchmark review.** The Assignment 1 reference benchmark now verifies gate arrival after finding Eleven for solvable maps and reports verified answers alongside the solvable and unsolvable counts for each variant. The CSV schema is unchanged. Preserved both branches' changelog entries when merging main. All 22 unit tests passed, and the full CLI benchmark verified 2,000 answers, including 83 unsolvable maps per variant.
+
+- **Require a changelog entry for every commit**: Updated the agent guide and changelog instructions to tie each entry to one commit by its exact subject and staged changes. No runtime or data contract changed. Checked the scoped diff, whitespace, and preservation of existing entries.
 
 - **Merge main into city fleet scenarios.** Preserved the city scenario and course documentation entries. No runtime contract changed. All 19 unit tests passed and the hosted site built successfully.
 
