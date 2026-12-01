@@ -1,8 +1,9 @@
-# Журнал изменений
+# Changelog
 
-Каждый агент после завершения своей подзадачи добавляет запись под соответствующей датой, свежие даты сверху. Укажи модуль, наблюдаемый результат, изменение контракта, затронутых потребителей и фактическую проверку. Если проверена только отдельная часть, назови её. Планы и гипотезы ведутся в solutions_potential.md.
+After completing a subtask, add an entry under the appropriate date. Put the newest dates first. Identify the module, the observable outcome, any changes to its contract, the affected consumers, and the checks you ran. If you verified only part of the change, specify which part. Record proposals and hypotheses in [solutions_potential.md](solutions_potential.md).
 
 ## 2026-12-01
 
-- **Контракты и сборка.** Добавлено руководство AGENTS.md с требованиями брифа, контрактами по пяти зонам команды, примерами входа и выхода, порядком интеграции и особенностями внешнего бенчмарка. Добавлены журнал предложений и этот журнал изменений. Интерфейсы имеют статус проекта. Проверка документации: локальные ссылки и пример JSON маршрута. Реализация и сквозной прогон симулятора — последующие задачи.
-- **Варианты реализации и проверка качества.** В solutions_potential.md описаны выбор заявок и машин, поиск с учётом времени и километража, локальная оптимизация, точный перебор малых случаев и нижняя оценка пробега. В AGENTS.md добавлены контракт событий для визуализации и три сквозных контрольных прогона. Это предложения для участников 1–5. Проверены локальные ссылки и арифметика контрольного примера; измерения на реализации команды ещё предстоят.
+- **Contracts and integration.** Added AGENTS.md with the hackathon requirements, contracts for the five team roles, example inputs and outputs, integration order, and details of the external benchmark. Added the proposal log and this changelog. The interfaces are proposals. Checked local links and the sample route JSON. Simulator implementation and an end-to-end run are still pending.
+- **Implementation options and evaluation.** Documented request and vehicle assignment, routing by time and distance, local optimization, exact enumeration for small instances, and a lower bound on fleet distance in solutions_potential.md. Added the visualization event contract and three end-to-end reference cases to AGENTS.md. These are proposals for all five contributors. Checked local links and the arithmetic for the example routes. Measurements on the team's implementation are still pending.
+- **Project language.** Translated the contributor guide, implementation proposals, and changelog into English. Documented the language preference for English project artifacts and Russian replies to the project owner.

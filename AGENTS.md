@@ -1,57 +1,58 @@
 # Smart rebalancing and routing of shared scooters
 
-Руководство для команды из пяти человек и агентов, работающих в этом репозитории. На 1 декабря 2026 года здесь зафиксированы бриф и предлагаемые интерфейсы. Наличие описания модуля не означает, что модуль уже реализован.
+This guide records the hackathon brief and the interfaces proposed by the five-person team as of December 1, 2026. Check the code and tests for each module's implementation status.
 
-## Как работать с документом
+## Working in this repository
 
-1. Перед небольшой задачей выбери строку из таблицы модулей ниже. Покажи команде короткий контракт по шаблону. Если задача затрагивает два модуля, назови обе стороны границы.
-2. Требования сверяй со слайдами Week 14, слайды 15–25, уточнениями преподавателей и актуальным форматом общего бенчмарка. Для существующего кода проверяй фактическое поведение, вызовы и тесты. Расхождение с этой записью обозначай явно.
-3. Алгоритмы, имена функций, структура пакетов и интерфейс экрана ниже — проект команды, который можно улучшать. Более удачное решение запиши в [solutions_potential.md](solutions_potential.md) с причиной, проверкой и влиянием на соседей. Совместимое улучшение внутри модуля можно делать независимо. Изменение общего формата согласуй с его потребителями и обнови обе стороны вместе.
-4. После выполненного изменения допиши в [changelog.md](changelog.md), что стало работать, какой контракт затронут и как проверялось. Предложения до реализации веди в журнале предложений. Сохраняй историю и чужие записи.
+1. Write project documents and artifacts in English, including code comments, UI text, handoff notes, and changelog entries. Reply to the project owner in Russian.
+2. Before starting a small task, choose a row from the module table below and share its contract using the template. If the task spans two modules, name both sides of the interface.
+3. Check requirements against slides 15–25 of the Week 14 lecture, instructor clarifications, and the current shared benchmark format. For existing code, check behavior, callers, and tests. Call out any discrepancy with this guide.
+4. The algorithms, function names, package structure, and UI below are design proposals. Record better options in [solutions_potential.md](solutions_potential.md) with the rationale, a way to test them, and the impact on other modules. You can make compatible improvements within a module independently. Coordinate changes to a shared format with its consumers and update both sides together.
+5. After completing a change, record what works, the affected contract, and the checks you ran in [changelog.md](changelog.md). Keep proposals in the proposals log until implementation. Preserve the history and other contributors' entries.
 
-### Контракт одной подзадачи
+### Contract for a small task
 
-В описании работы или сообщении при передаче результата заполни пять строк:
+Use these five lines in the task description or handoff:
 
-    Результат и владелец:
-    Поставщик → вход (тип, единицы, пример):
-    Выход → потребитель (тип, пример):
-    Граница ответственности и случай ошибки:
-    Проверка готовности (конкретный вход → ожидаемый эффект):
+    Deliverable and owner:
+    Provider → input (type, units, example):
+    Output → consumer (type, example):
+    Scope and failure case:
+    Acceptance check (specific input → expected outcome):
 
-Укажи зависимости, которые можно временно заменить фиксированным примером. При завершении сообщи, где находится точка входа и какую проверку удалось выполнить.
+Identify dependencies you can temporarily replace with a fixed example. At handoff, identify the entry point and report the check you ran.
 
-## Задача и критерии защиты
+## Brief and defense criteria
 
-В течение рабочего дня клиенты перемещают самокаты между районами. Утром поток идёт из жилых зон к транспорту и университетам, днём спрос смещается к деловым и досуговым зонам, вечером люди возвращаются домой или едут на досуг. Ночью идёт подготовка к утру. Оператор должен устранить дисбаланс до начала следующего периода. Интервалы по брифу: 07:00–10:00, 10:00–17:00, 17:00–22:00, 22:00–07:00.
+Scooter riders move between neighborhoods during the working day. In the morning, they travel from residential areas to transit hubs and universities. Daytime demand shifts toward business and leisure districts. In the evening, riders return home or travel to leisure destinations. At night, the operator prepares for the morning. Rebalance the fleet before the next period starts. The four periods are 07:00–10:00, 10:00–17:00, 17:00–22:00, and 22:00–07:00.
 
-- Масштаб города — 150–200 самокатов, 2–5 фургонов с индивидуальными стартовыми позициями на карте. Вместимость каждого — 10. Упрощённая городская карта — взвешенный граф, время на дороге меняется с трафиком.
-- Распределить зоны, количества для погрузки и выгрузки и порядок остановок. Построить путь между остановками. Минимизировать общий пробег, соблюдать вместимость, закрыть потребность. При перекрытии дороги во время движения оперативно перестроить оставшийся путь.
-- На каждом бенчмарке выдать назначения, маршрутный лист каждой машины с остановками, улицами и временем, а также время окончания всей операции — максимум длительностей маршрутов при общем старте. Отдельно вывести общий пробег. Невыполненную работу показать явно.
-- Ориентиры брифа: запас батареи 20–50 км (40–75 минут), средняя аренда 10–12 минут. Зарядка автоматическая. Можно упростить карту, опустить поведение отдельных людей и машин, погоду, поломки, деградацию батарей, заправку и конкурентов. Формула прогноза спроса не задана. Предлагаем подавать целевые запасы готовыми числами.
-- Разрешены библиотеки, LLM и любой стек. Ожидаются алгоритмы из Introduction to AI, понимание методологии каждым участником и соблюдение академических правил курса. Для маршрута полезна лекция 6 (A*), для локального поиска — лекция 5 (hill climbing), для порядка остановок — Tutorial 6 (TSP).
-- До **2 декабря 19:00** в Telegram передаётся единый PDF с распределением команд: название команды и IU email участников. Обычно в команде пять человек. По слайдам отсутствие в списке означает отказ от участия, пересдачи нет.
-- До **3 декабря 08:50** один участник сдаёт в Moodle файл TeamName.PDF. Включить вклад каждого (отметить неактивных), объяснение алгоритмов, плюсы и минусы, будущую работу, результаты бенчмарка, использованную функциональность других команд, если есть, и ссылку на **GitLab**. GitHub служит рабочим репозиторием. По брифу GitLab должен быть приватным до дедлайна и публичным после. Публикацией управляет команда.
-- **3 декабря с 11:00** — очные защиты в двух очередях. Расписание и аудитории объявляют к 10:30. До 10 минут на презентацию и обязательную демонстрацию, затем 5 минут вопросов. Присутствуют все, кроме имеющих официальное освобождение.
-- Баллы из 10: демонстрация на бенчмарке — 3, методология и алгоритмы — 2, индивидуальный вклад — 2, качество презентации — 1, плюсы и минусы — 1, будущая работа — 1. Предусмотрен бонус за связанную с задачей дополнительную функцию; отдельная возможность — общий бенчмарк одной команды для всех.
+- Model 150–200 scooters and 2–5 vans, each with a starting position on the city map and a capacity of 10 scooters. Represent the simplified city as a weighted graph with travel times that vary with traffic.
+- Assign zones to vans, specify pickup and drop-off quantities, order the stops, and find a road path between them. Minimize total driving distance while meeting demand and respecting capacity. If a road closes while a van is moving, promptly replan the remaining path.
+- For each benchmark, report the assignments, each van's route sheet with stops, roads, and times, and the operation's completion time. With a common start, this is the longest van route duration (makespan). Report total distance separately and identify unfinished work.
+- The brief gives a battery range of 20–50 km (40–75 minutes) and an average rental duration of 10–12 minutes. Charging is automatic. The model may simplify the map and omit individual people and vehicles, weather, breakdowns, battery degradation, refueling, and competitors. The brief leaves demand forecasting open. We propose providing numeric target stocks as scenario inputs.
+- Libraries, LLMs, and any technical stack are allowed. The course expects Introduction to AI algorithms, an understanding of the methodology from each team member, and compliance with its academic conduct rules. Relevant materials include Lecture 6 for A*, Lecture 5 for hill climbing, and Tutorial 6 on the traveling salesman problem for stop ordering.
+- By **December 2 at 19:00**, a single PDF listing all teams must reach the Telegram chat. Include the team name and every member's IU email. Teams normally have five members. According to the slides, omission from the list means declining participation, and there is no retake.
+- By **December 3 at 08:50**, one member submits `TeamName.PDF` to Moodle. Include each member's contribution (identify inactive members), algorithms, pros and cons, future work, benchmark results, any functionality used from other teams, and a **GitLab** link. GitHub hosts the working repository. The brief calls for keeping GitLab private until the deadline and making it public afterward. The team manages publication.
+- **December 3 from 11:00**: in-person defenses run in two parallel queues. The schedule and rooms are announced by 10:30. Each team has up to 10 minutes for the presentation and mandatory demo, followed by 5 minutes of questions. All members attend unless officially excused.
+- Of the 10 points, 3 are for the benchmark demo, 2 for methodology and algorithms, 2 for individual contributions, and 1 each for presentation quality, pros and cons, and future work. Problem-related extra functionality can earn a bonus. One team can also provide the shared benchmark for all teams.
 
-## Общие данные и договорённости прототипа
+## Shared data and prototype conventions
 
-Предлагаемый стек — Python с вызовами функций внутри одного процесса. Визуализация — Streamlit + Plotly. Чистым алгоритмам не нужен запущенный экран. Имена в таблицах обозначают общий язык модулей; расположение файлов определяет реализация.
+The proposed stack uses Python functions in a single process, with Streamlit and Plotly for visualization. The algorithms can run independently of the UI. The names below define shared concepts. File layout is an implementation decision.
 
-| Тип | Содержимое и смысл |
+| Type | Contents and meaning |
 |---|---|
-| Scenario | Граф, зоны, фургоны, время старта и дедлайн, длительность обслуживания, необязательный список событий. Снимок повторно используется для независимых прогонов. |
-| Graph | Вершина имеет ID и координаты; направленное ребро — ID, начало, конец, длину в км и положительное время проезда по периодам. Двустороннюю улицу задаём двумя дугами. |
-| Zone / Van | Зона: ID, node_id, начальный и целевой запас. Фургон: ID, стартовая вершина, ёмкость, начальный груз (по умолчанию 0). Количества — целые числа. |
-| Plan | Список маршрутов с van_id и упорядоченными stops. Остановка: zone_id, action (pickup или dropoff), quantity > 0. Повторный визит разрешён. Пропущенный фургон простаивает. |
-| PathResult | Для успешного пути — упорядоченные ID дуг, минуты на каждой дуге, суммарные минуты и км. Отдельный статус unreachable. Путь из вершины в неё же успешен, имеет длину и время 0. |
-| RoadClosure | Минута от начала и список ID дуг. Для перекрытия всей двусторонней улицы передать обе дуги. Событие становится известно в указанную минуту. |
-| RunResult | Статус, журнал событий, фактические маршруты с временами, итоговые запасы и груз, причины незавершённых действий, метрики. Экран получает состояние на выбранный момент из журнала или снимков. |
+| Scenario | Graph, zones, vans, start time, deadline, service duration, and optional events. Independent runs can reuse the same initial snapshot. |
+| Graph | Each node has an ID and coordinates. Each directed edge has an ID, endpoints, length in kilometers, and positive travel time for each period. Represent a two-way street with two directed edges. |
+| Zone / Van | A zone has an ID, node_id, initial stock, and target stock. A van has an ID, starting node, capacity, and initial load (default 0). Quantities are integers. |
+| Plan | A list of routes with van_id and ordered stops. Each stop has zone_id, action (pickup or dropoff), and quantity > 0. Repeat visits are allowed. An omitted van remains idle. |
+| PathResult | A successful path contains ordered edge IDs, time on each edge, and total minutes and kilometers. Return a distinct unreachable status if needed. A path from a node to itself succeeds with zero length and duration. |
+| RoadClosure | Minutes since the start and a list of directed edge IDs. Specify both edges to close an entire two-way street. The event becomes known at the specified time. |
+| RunResult | Status, event log, actual routes and timestamps, final stocks and loads, reasons for unfinished actions, and metrics. The UI obtains the state at a selected time from the log or snapshots. |
 
-Все длительности и отметки событий — в минутах от общего старта. Календарное время начала сценария определяет профиль трафика. Предлагаем для демонстрации один период на прогон: у задачи есть дедлайн на его границе. Стоимость въезда на ребро берётся из действующего профиля. Планировщик и симулятор пользуются одним расчётом. Планировщику передаём только известные на тот момент ограничения. Возврат в депо и время обслуживания учитываются, если этого требует выбранный сценарий. Список остановок описывает намерения; журнал описывает исполнение.
+Use minutes for durations and minutes since the common start for event timestamps. The scenario's clock time determines the traffic profile. For the demo, we propose one period per run, with the deadline at its boundary. Compute edge-entry cost from the active profile. The planner and simulator use the same calculation. The planner sees only restrictions known at the current time. Include depot returns and service time when the selected scenario requires them. The stop list records planned actions. The event log records what happened.
 
-Пример одного маршрута:
+Example route:
 
 ~~~json
 {"routes":[{"van_id":"v1","stops":[
@@ -60,77 +61,77 @@
 ]}]}
 ~~~
 
-## Маленькие модули и точки сборки
+## Module contracts and integration points
 
-Каждая строка — самостоятельный результат. Номер в первом столбце обозначает ответственного участника. Для проверки интерфейса достаточно маленькой карты и фиксированного плана.
+Each row is an independent deliverable. The number in the first column identifies its owner. A small map and a fixed plan are sufficient to check an interface.
 
-| Владелец и модуль | Вход → выход | Приёмочная проверка |
+| Owner and module | Input → output | Acceptance check |
 |---|---|---|
-| 1 · Чтение сценария | Файл → Scenario или ошибка с ID и полем | Найти дорогу с неизвестной конечной вершиной; отвергнуть отрицательное время. |
-| 1 · Балансы зон | Запасы → излишки и дефициты по ID | Сейчас 24, цель 10 → забрать до 14. Сейчас 4, цель 12 → привезти 8. |
-| 1 · Набор сценариев | Описание города → маленький ручной пример и пример масштаба брифа | На ручном примере заранее известны допустимый план и остатки. Есть альтернативный путь. |
-| 2 · Кандидаты перевозки | Рабочая копия запасов, позиций, доступности машин, поиск пути → варианты «фургон, источник, получатель, количество, время окончания» | При избытке 14, дефиците 12 и десяти свободных местах перевезти максимум 10; недостижимый вариант пропустить. |
-| 2 · Базовый план | Scenario, find_path → build_plan(...) → Plan | Выбирать перевозку, которая раньше закончится; равенство решать по ID. Обновлять прогнозные остатки и доступность. При исчерпании вариантов завершиться с частичным планом. |
-| 3 · Стоимость дороги | Граф, ID дуги, время въезда, известные перекрытия → минуты, км либо запрет въезда | Одна дорога даёт разные минуты в утреннем и дневном сценариях; закрытая исключена. |
-| 3 · Поиск пути | find_path(graph, start, end, departure_min, blocked_edges) → PathResult | На графе с двумя путями найти более быстрый. A* с нижней оценкой времени (прямое расстояние / максимальная скорость в согласованных единицах). Без доказанной нижней оценки использовать ноль — поиск Дейкстры. |
-| 3 + 5 · Перестроение | Текущая вершина, следующая остановка, новые ограничения → оставшийся путь или unreachable | Объезд после погрузки сохраняет груз и выполненные остановки. При отсутствии пути журнал указывает недоставку. |
-| 4 · Варианты плана | Базовый Plan → соседние планы | Переносить пару «забрать–доставить» между фургонами или менять порядок рейсов. Исходный план сохраняется. |
-| 4 · Локальное улучшение | improve_plan(scenario, base_plan, find_path, evaluate_plan) → Plan | Hill climbing сравнивает варианты одним оценщиком. На выполнимом плане сохраняет выполнение, срок и вместимость, затем уменьшает пробег, при равном пробеге — makespan. Для частичных планов сначала уменьшает дефицит. |
-| 5 · Исполнение остановки | Состояние, действие → новое состояние или причина ошибки | Pickup меняет станцию и груз одной операцией. Вместимость, остатки и суммарный парк сохраняются; запрещённая операция ничего не меняет. |
-| 5 · Событийная симуляция | simulate(scenario, plan, find_path, events) → RunResult | Обрабатывать события всех машин в порядке времени. Погрузка в минуту 5 не может использовать доставку в минуту 40. Перестановка маршрутов в JSON не меняет итог. |
-| 5 · Метрики и оценка | Журнал прогона → evaluate_plan(...) для оптимизатора и отчёт для экрана | Длительности машин 35 и 50 → makespan 50. Суммировать километры, отдельно вывести остаточный дефицит, нарушения, опоздания и признак завершённости. |
-| 5 · Экран и демонстрация | Scenario, RunResult, выбор шага/перекрытия → карта, журнал, маршрутные листы | Видны текущий и целевой запас зон, загрузка машин, закрытая улица, объезд и фактические времена. Два плана сравниваются из одного снимка с одинаковыми событиями. |
+| 1 · Scenario loader | File → Scenario or an error identifying the ID and field | Flag a road with an unknown endpoint. Reject a negative travel time. |
+| 1 · Zone balances | Stocks → surpluses and deficits by zone ID | Stock 24, target 10 → pick up at most 14. Stock 4, target 12 → deliver 8. |
+| 1 · Scenario set | City description → small hand-worked case and a case at the scale of the brief | The small case has a known feasible plan, known final stocks, and an alternative path. |
+| 2 · Candidate transfers | Working copy of stocks, van positions and availability, path finder → candidates with van, source, destination, quantity, and finish time | With surplus 14, deficit 12, and 10 free spaces, move at most 10. Skip unreachable candidates. |
+| 2 · Baseline planner | Scenario, find_path → build_plan(...) → Plan | Choose the earliest-finishing transfer, breaking ties by ID. Update projected stocks and availability. Return a partial plan when no candidates remain. |
+| 3 · Road cost | Graph, edge ID, entry time, known closures → travel minutes and kilometers, or entry denied | The same road has different travel times in morning and daytime scenarios. Exclude a closed road. |
+| 3 · Path finder | find_path(graph, start, end, departure_min, blocked_edges) → PathResult | Find the quicker of two graph paths. For A*, use a lower bound on travel time, such as straight-line distance divided by maximum speed in consistent units. When a lower bound cannot be established, use zero, which gives Dijkstra's algorithm. |
+| 3 + 5 · Rerouting | Current node, next stop, updated restrictions → remaining path or unreachable | A detour after pickup preserves the load and completed stops. If no path exists, log the missed delivery. |
+| 4 · Candidate plans | Baseline Plan → neighboring plans | Move a pickup–delivery pair between vans or change the order of trips. Preserve the original plan. |
+| 4 · Local improvement | improve_plan(scenario, base_plan, find_path, evaluate_plan) → Plan | Hill climbing compares candidates using one evaluator. For a feasible plan, preserve completion, deadline, and capacity, then reduce distance, using makespan to break ties. For partial plans, reduce the deficit first. |
+| 5 · Stop execution | State, action → updated state or failure reason | Pickup updates zone stock and van load atomically. Respect capacity, keep stocks valid, and conserve the fleet total. A rejected operation leaves state intact. |
+| 5 · Event simulation | simulate(scenario, plan, find_path, events) → RunResult | Process all vans' events chronologically. A pickup at minute 5 cannot use a delivery made at minute 40. Reordering routes in JSON preserves the result. |
+| 5 · Evaluation and metrics | Run log → evaluate_plan(...) for the optimizer and a report for the UI | Van durations of 35 and 50 give makespan 50. Sum kilometers and report residual deficit, violations, lateness, and completion status separately. |
+| 5 · UI and demo | Scenario, RunResult, selected step or closure → map, log, route sheets | Show current and target stocks, van loads, the closed road, detour, and actual times. Compare two plans using the same snapshot and events. |
 
-### Правила исполнения для интеграции
+### Execution rules
 
-- Владельцы 2 и 4 работают с прогнозом. Фактический город меняет только симулятор. Остановки машины выполняются по очереди. Нулевая длина пути допустима, загрузка и выгрузка остаются отдельными действиями.
-- Для событий одной минуты используем фиксированное правило. Сначала перекрытия и завершение начатого движения, затем доступные выгрузки и погрузки, затем выезд на новое ребро. При конкуренции машин за запас последовательно обрабатываем по ID. Сохраняем порядок действий внутри маршрута. Точные отметки начала/конца обслуживания должны совпадать у оценщика и симулятора.
-- Закрытая дорога запрещает новый въезд. Уже въехавшая машина доезжает до конца дуги. В ближайшей вершине запрашиваем объезд, если остаток пути затронут. При отсутствии объезда прототип фиксирует причину, остальные машины продолжают работу.
-- Оценка для участника 4: evaluate_plan(scenario, plan, find_path) возвращает те же показатели через тот же движок, без UI и без будущих скрытых событий. При ошибке плана возвращает причину; нарушающий физические ограничения кандидат отбрасывается. Итоговый прогон может включать перекрытия. Makespan частичного прогона показываем с пометкой о незавершённых доставках.
-- Отчёт для защиты содержит именно фактические остановки, действия, дороги, времена и причины отклонений. Прогнозные числа и фактические числа подписываются раздельно.
+- Owners 2 and 4 work with projections. Only the simulator changes actual city state. Execute stops in order for each van. A zero-length path is valid. Loading and unloading remain separate actions.
+- Use a deterministic order within a simulation minute. Process closures and completion of travel already in progress, then eligible drop-offs and pickups, then departures onto new edges. When vans compete for the same stock, process them in ID order. Preserve action order within each route. The evaluator and simulator must use identical service start and end times.
+- A closure prevents new entries. A van already on the edge finishes traversing it. At the next node, request a detour if the remaining path is affected. If none exists, record the reason and let other vans continue.
+- For owner 4, evaluate_plan(scenario, plan, find_path) returns metrics from the same engine, without requiring the UI or revealing future hidden events. Return a reason for an invalid plan and discard candidates that violate physical constraints. The final simulation can include closures. Label partial runs so the reported elapsed time cannot be mistaken for the completion time of all deliveries.
+- The defense report includes actual stops, actions, roads, times, and reasons for deviations. Label predicted and observed values separately.
 
-## Сборка по мере готовности
+## Incremental integration
 
-1. **Вертикальный пример.** Фиксированный сценарий, ручной план из примера и таблица заранее известных путей. На карте машина забирает 8, дорога закрывается, машина едет по объезду, у получателя прибавляется 8. Проверить, что груз не списан повторно.
-2. **Реальная карта.** Заменить таблицу путей функцией участника 3; маленький пример по-прежнему проходит. Проверить недостижимую цель.
-3. **Две машины.** Подключить базовый план участника 2. Проверить действия с общим запасом во времени, финальные остатки и максимум времени вместо суммы.
-4. **Сравнение.** Подключить оптимизатор участника 4. Сохранить оба плана и результаты независимых прогонов на одном сценарии. Если улучшения нет, показать равенство.
-5. **Бенчмарк и защита.** Использовать сценарии участника 1, выполнить согласованный общий бенчмарк, сохранить маршрутные листы и метрики. Показать перекрытие на графе и объяснить вклад каждого.
+1. **End-to-end example.** Use a fixed scenario, the hand-written plan above, and a lookup table of known paths. Show a van picking up 8 scooters, a road closing, the van taking a detour, and the destination receiving 8. Check that the load is deducted only once.
+2. **Road graph.** Replace the lookup table with owner 3's path finder. Rerun the small example and check an unreachable destination.
+3. **Two vans.** Connect owner 2's baseline planner. Check access to shared stock over time, final stocks, and the longest route duration for makespan.
+4. **Comparison.** Connect owner 4's optimizer. Keep both plans and the results of independent runs on the same scenario. Show equal results when there is no improvement.
+5. **Benchmark and defense.** Use owner 1's scenarios, run the agreed shared benchmark, and save route sheets and metrics. Demonstrate a closure on the graph and explain each member's contribution.
 
-## Что известно о benchmarks.zip
+## Notes on benchmarks.zip
 
-В рассмотренной версии архива 991 обычный и 9 граничных сценариев, оценщик, готовые baseline-результаты. Это предложенный синтетический формат. Проверяйте версию, выбранную командами. Используйте архив для проверки распределения и сверяйте его оценки отдельно от требований брифа.
+The reviewed archive contains 991 standard scenarios, 9 edge cases, an evaluator, and saved baseline results. It uses a proposed synthetic format. Confirm which version the teams adopt. Use the archive to evaluate allocation and report its scoring separately from the brief's requirements.
 
-- В архиве евклидово расстояние, скорость 30 км/ч, общее депо с обязательным возвратом, лимиты смены и пробега, отдельный сбор разряженных батарей. Дорожных дуг и событий перекрытия в файлах нет. Для демонстрации перестроения нужен сценарий на графе.
-- Вместимость easy/medium/hard — 8/12/16. Часть снимков помечена как выходные. На hard/daytime целевой парк превышает доступный на 128. Сохраняйте исходные параметры при расчёте официально сравниваемого результата на таком наборе; режим брифа с ёмкостью 10 маркируйте отдельно.
-- Оценщик архива суммирует vehicle_minutes. Из времени каждой машины отдельно получите максимум. Его score учитывает дефицит, несобранные разряженные самокаты и километры. Архив воспроизводит целые маршруты по очереди, поэтому проверку совместного использования запасов во времени выполняйте и в собственной симуляции.
-- Для интеграции назначить адаптер ответственному за сценарии совместно с интегратором. Вход — JSON выбранной версии архива; выход — исходный кейс и сопоставление ID. Для внешней проверки экспортировать решение в его routes/stops с pickup/drop/collect и правилами депо. Дополнительные сборы и возвраты должны соответствовать реальному плану. Если функция архива не поддерживается, указать ограничение в отчёте. Хранить внешний score отдельно от метрик дорожной симуляции.
+- The archive uses Euclidean distances, a speed of 30 km/h, a common depot with mandatory return, shift and distance limits, and separate collection of low-battery scooters. Its files omit road edges and closure events. Use a graph scenario for the rerouting demo.
+- Easy, medium, and hard vehicle capacities are 8, 12, and 16 respectively. Some snapshots are marked as weekends. In hard/daytime cases, total target stock exceeds available stock by 128. Preserve the original inputs when reporting comparable scores on this dataset. Label runs using the brief's capacity of 10 separately.
+- The archive evaluator sums vehicle_minutes. Also compute the maximum from the individual van times. Its score includes stock deficits, uncollected low-battery scooters, and kilometers. It replays entire routes in sequence. Check shared stock availability over time with the team's simulator as well.
+- The scenario owner and integration owner share responsibility for the adapter. Input is a JSON case from the chosen archive version. Output includes the original case and an ID mapping. For external evaluation, export the actual solution using the archive's routes/stops with pickup/drop/collect and depot rules. Additional collections and returns must reflect operations in the plan. Report unsupported archive features and keep the external score separate from road simulation metrics.
 
-## С чего начать свою часть
+## Starting your module
 
-В [вариантах реализации](solutions_potential.md) собраны конкретные алгоритмы для всех пяти участников, условия применимости и честное сравнение. Для первого прогона достаточно одного корректного решения на границу модуля; сильный кандидат заменяет его через тот же интерфейс. Если новому подходу нужен дополнительный вход или выход, опишите его у поставщика и потребителей. Например, выбор более короткого, но медленного пути должен сохраняться в плане и воспроизводиться диспетчером.
+The [implementation options](solutions_potential.md) describe candidate algorithms, when they apply, and how to compare them for all five roles. Start with one working implementation of each interface. A stronger candidate can then replace it through the same interface. If it requires an extra input or output, document the change for its producer and consumers. For example, when a method selects a shorter but slower path, the plan must retain that choice so the dispatcher can replay it.
 
-### Сквозной пример с ожидаемыми числами
+### End-to-end example with expected results
 
-Предлагаемая фикстура для всех пяти частей. Ориентированные дороги: A→B (1 км, 2 мин), B→C (1 км, 2 мин), B→D (1 км, 2 мин), D→C (2 км, 3 мин). Машина стоит в A. В A есть 8 самокатов, цель 0; в C есть 0, цель 8. B и D — перекрёстки. Начальный груз 0, ёмкость 10, дедлайн 10 минут, обслуживание мгновенное, возврат на базу выключен. Для участников 2 и 4 один допустимый план — забрать 8 в A, выгрузить 8 в C. Уменьшенная карта используется только для проверки.
+Use this proposed fixture across all five modules. The directed roads are A→B (1 km, 2 min), B→C (1 km, 2 min), B→D (1 km, 2 min), and D→C (2 km, 3 min). One van starts at A. Zone A holds 8 scooters with a target of 0. Zone C holds 0 with a target of 8. B and D are intersections. The van starts empty, has capacity 10, and has a 10-minute deadline. Service is instantaneous and a return to base is optional and disabled in this fixture. For owners 2 and 4, picking up 8 at A and dropping off 8 at C is a feasible plan. This reduced map is for verification.
 
-| Прогон | Что должен увидеть диспетчер | Проверяемый итог |
+| Run | What the dispatcher sees | Expected result |
 |---|---|---|
-| Обычный | Погрузка в 0, машина в B на минуте 2, выгрузка в C на минуте 4 | 2 км, makespan 4, дефицит 0 |
-| Перекрыть B→C на минуте 1 | Во время события машина ещё на A→B. В B с грузом 8 выбирает B→D→C, в D на минуте 4, в C на минуте 7 | 4 км, makespan 7, дефицит 0; одна погрузка и одна выгрузка |
-| Закрыть B→C и B→D на минуте 1 | После прибытия в B цель недостижима, груз 8 остаётся на борту | 1 км, дефицит 8 на дедлайне, статус partial; время полного выполнения отсутствует |
+| Normal | Pickup at minute 0, arrival at B at minute 2, drop-off at C at minute 4 | 2 km, makespan 4, deficit 0 |
+| Close B→C at minute 1 | The van is still on A→B when the closure occurs. At B it takes B→D→C with a load of 8, reaching D at minute 4 and C at minute 7. | 4 km, makespan 7, deficit 0, one pickup and one drop-off |
+| Close B→C and B→D at minute 1 | On arrival at B, the destination is unreachable. The van retains all 8 scooters. | 1 km, deficit 8 at the deadline, status partial, no full completion time |
 
-### Контракт интегратора и экрана
+### Contract between the integration layer and the UI
 
-Сценарий задаёт начальное состояние. Движок принимает команду с модельным временем, рассчитывает события и выдаёт снимок только для чтения. Экран показывает этот снимок. Кнопки паузы и следующего события работают независимо от скорости отрисовки. Для первой версии достаточно пошагового режима.
+The scenario provides the initial state. The engine receives a command with its simulation time, computes events, and returns a read-only snapshot for the UI to display. Pause and next-event controls operate independently of rendering speed. Stepping through events is sufficient for the first version.
 
-| Объект | Минимальные поля | Потребитель |
+| Object | Minimum fields | Consumer |
 |---|---|---|
-| Команда перекрытия | ID события, модельная минута, ID направленных дуг | Симулятор применяет одно событие один раз, даже при повторной отрисовке |
-| Событие журнала | Время, тип, ID машины или дороги; у грузовой операции — зона, количество, груз до/после; у перестроения — причина и оставшиеся дуги до/после | Воспроизведение, проверка и маршрутный лист |
-| Снимок фургона | На вершине либо на дуге с временем въезда и ожидаемого выхода, груз, индекс следующей остановки | Карта, панель машины, последующее перепланирование |
-| Строка результата | ID сценария и метода, статус completed/partial/invalid, выполнено ли к сроку, дефицит на дедлайне, км, время полного завершения либо пустое значение, причина | Таблица сравнения и презентация |
+| Closure command | Event ID, simulation minute, directed edge IDs | The simulator applies each event once, including across redraws. |
+| Log event | Time, type, and van or road ID. Cargo operations include zone, quantity, and load before and after the action. Reroutes include the reason and the remaining edges before and after the change. | Replay, verification, and route sheets |
+| Van snapshot | Current node or edge with entry time and expected exit time, load, and next stop index | Map, van panel, and subsequent replanning |
+| Result row | Scenario and method IDs, completed/partial/invalid status, whether the deadline was met, deficit at the deadline, kilometers, full completion time or an empty value, and reason | Comparison table and presentation |
 
-Разными линиями показывать пройденные и предстоящие дороги; закрытую улицу отметить знаком ×. При выборе машины показать её текущий груз, следующую остановку и фактическую последовательность событий. При ручном перекрытии сохранить ID дуги и модельную минуту. Эти данные позволят воспроизвести на защите один и тот же инцидент с базовым и улучшенным планами.
+Use different line styles for traveled and upcoming roads and mark a closed road with ×. Selecting a van shows its load, next stop, and actual event sequence. For a manual closure, save the edge ID and simulation minute. This allows both the baseline and improved plans to encounter the same incident during the defense.
 
-**Приёмка интеграции.** Прогнать три строки таблицы выше. Затем проверить две одновременно работающие машины, повторный показ одного снимка и повторный прогон из исходного Scenario. Изменение порядка routes в JSON и добавление простаивающей машины должны сохранить фактические доставки и метрики. Обновление экрана не должно повторно применять операции. Для работы без готового оптимизатора достаточно функции, возвращающей базовый Plan; если списки маршрутов равны, оба независимых прогона должны дать те же показатели.
+**Integration acceptance.** Run all three cases above. Then check two simultaneously active vans, repeated rendering of one snapshot, and a fresh run from the original Scenario. Reordering routes in JSON or adding an idle van must preserve deliveries and metrics. A UI refresh must not reapply operations. Until the optimizer is available, use a function that returns the baseline Plan. If both plans have identical route lists, independent runs must produce identical metrics.
