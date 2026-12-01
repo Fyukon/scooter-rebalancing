@@ -1,8 +1,10 @@
 # Changelog
 
-After completing a subtask, add an entry under the appropriate date. Put the newest dates first. Identify the module, the observable outcome, any changes to its contract, the affected consumers, and the checks you ran. If you verified only part of the change, specify which part. Record proposals and hypotheses in [solutions_potential.md](solutions_potential.md).
+Add one entry per commit, in the same commit, under the appropriate date, and open it with the commit subject in bold so the entry and `git log` can be matched. Put the newest dates first. Identify the module, the observable outcome, any changes to its contract, the affected consumers, and the checks you ran. If you verified only part of the change, specify which part. A correction gets a new dated entry instead of a rewritten one, and a merge conflict keeps both entries. Record proposals and hypotheses in [solutions_potential.md](solutions_potential.md).
 
 ## 2026-12-01
+
+- **Made the changelog entry mandatory for every commit.** Replaced the closing handoff rule in `AGENTS.md` with a per-commit requirement: one entry, written in the same commit, opened with the commit subject in bold so `git log` and this file can be matched. Corrections get a new dated entry, and a merge conflict keeps both sides. Aligned the header of this file with that wording, since the two documents state the same rule. Consumers: every contributor and every agent working in this repository. Checked the wording of both files; no tests apply to a documentation-only change.
 
 - **City scenario review.** Fixed route cost ties, validated road costs and endpoints, and preserved the reference planner contract for scenarios without IDs. The dispatch map distinguishes the selected van, lists directional travel times and reports service starts. Failed scenario requests can be retried. Regression checks cover providers and the final stocks of both city runs.
 
