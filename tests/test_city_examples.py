@@ -15,6 +15,12 @@ class CityExamples(unittest.TestCase):
                 self.assertEqual(len(run["scenario"]["vans"]), fleet)
                 self.assertEqual((r["status"], r["distance_km"], r["makespan_min"],
                                   r["deficit_at_deadline"]), expected)
+                self.assertEqual(r["deadline_met"], preset == "morning")
+                stocks = r["frames"][-1]["stocks"]
+                for zone, data in run["scenario"]["zones"].items():
+                    shortage = 16 if preset == "evening" and zone == "I" else 0
+                    self.assertEqual(stocks[zone], data["target"] - shortage)
+                self.assertEqual(run_demo({"preset": preset, "method": "improved"})["result"], r)
                 for frame in r["frames"]:
                     loads = [v["load"] for v in frame["vans"].values()]
                     self.assertTrue(all(0 <= load <= 10 for load in loads))

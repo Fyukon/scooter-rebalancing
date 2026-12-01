@@ -2,7 +2,7 @@ from backend.providers.city_examples import city_scenario
 
 
 def load_scenario(preset="normal"):
-    """Return a fresh copy of the hand-worked scenario in AGENTS.md."""
+    """Load a city preset or the small scenario from skills/references/integration.md."""
     if preset in ("morning", "evening"):
         return city_scenario(preset)
     return {

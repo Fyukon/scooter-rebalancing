@@ -37,6 +37,14 @@ EVENING = {
 }
 
 
+def transfers_for(preset):
+    if preset == "morning":
+        return MORNING
+    if preset == "evening":
+        return EVENING
+    raise ValueError(f"Unknown city scenario: {preset}")
+
+
 def city_scenario(preset):
     evening = preset == "evening"
     stock = {"A": 24, "C": 20, "E": 34, "F": 30, "G": 42, "I": 30}
@@ -44,7 +52,7 @@ def city_scenario(preset):
         stock = {"A": 24, "C": 50, "E": 38, "F": 34, "G": 30, "I": 16}
     zones = {key: dict(node_id=key, stock=q, target=q) for key, q in stock.items()}
     vans = {}
-    jobs = EVENING if evening else MORNING
+    jobs = transfers_for(preset)
     for van, transfers in jobs.items():
         vans[van] = dict(node_id=transfers[0][0], capacity=10, load=0)
         for src, dst, quantity in transfers:
@@ -56,7 +64,7 @@ def city_scenario(preset):
 
 def city_plan(preset):
     routes = []
-    for van, transfers in (EVENING if preset == "evening" else MORNING).items():
+    for van, transfers in transfers_for(preset).items():
         stops = []
         for src, dst, quantity in transfers:
             stops.extend([dict(zone_id=src, action="pickup", quantity=quantity),
