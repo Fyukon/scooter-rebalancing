@@ -1,0 +1,25 @@
+# Introduction to AI — Course Algorithm References
+
+This folder contains lightweight, output-stripped copies of the relevant *Introduction to AI* course notebooks and assignment references, renamed by algorithmic purpose so every team member can inspect and adapt the exact patterns taught in the course (per Week 14 Slide 20).
+
+> **Note:** All `.ipynb` files here had cell outputs and Colab widget metadata removed to keep the repository lightweight while preserving all code, markdown explanations, and hyperparameters.
+
+## Reference Catalog & Mapping to `AGENTS.md`
+
+| File | Original Course Source | Key Algorithm / Pattern | How We Adapt It to Scooter Rebalancing |
+| :--- | :--- | :--- | :--- |
+| [01_astar_online_replanning_hw1.py](01_astar_online_replanning_hw1.py) | Assignment 1 (`kostya.py`) | Min-heap **A\*** with lazy deletion (`heapq`, `costs`, `parents`), admissible waypoint heuristics, and online `observe → update_knowledge → plan_path → move` loop | **Owner 3 + 5:** Weighted road-graph shortest paths (`find_path`) using $h(n) = \text{Euclid}(n, \text{goal}) / v_{\max}$, plus event-triggered A\* detouring on road closures (`BLOCKED` edges) with selective path-cache invalidation. |
+| [02_ga_validity_first_path_planning.ipynb](02_ga_validity_first_path_planning.ipynb) | Course Path Planning Lab (`path_planning_solution.ipynb`) | **Genetic Algorithm** with `penalized_cost` + `FEASIBILITY_OFFSET` (*validity-first*), `restricted` valid initialization, `select_tournament` + `ELITES_N` | **Owner 4 (+ 2):** Adopt the *validity-first* penalty formulation (`FEASIBILITY_OFFSET * violations + makespan + eps * total_distance`) so feasible plans (`0 <= load <= 10`, zero deficit) always outrank invalid ones, while still ranking partial plans cleanly. |
+| [03_simulated_annealing_tsp_2opt.ipynb](03_simulated_annealing_tsp_2opt.ipynb) | Tutorial 6 (`Tutorial_06_Simulated_Annealing.ipynb`) | **Simulated Annealing** initialized by `nearest_neighbor_tour`, `two_opt_neighbor`, Metropolis acceptance $e^{-\Delta/T}$, geometric cooling, separate `best` tracking | **Owner 4:** Primary metaheuristic candidate alongside Hill Climbing: extend `2-opt` (with prefix capacity check `0 <= load <= 10`) and add inter-van `relocate` / `swap` moves to balance makespan across 2–5 vans. |
+| [04_tabu_search_tsp_2opt.ipynb](04_tabu_search_tsp_2opt.ipynb) | Tutorial 6 (`Tutorial_06_TSP_Tabu_Search.ipynb`) | **Tabu Search** with exhaustive `2-opt`, edge-attribute memory `tabu_until[(min(u,v), max(u,v))]`, and aspiration rule (`new_cost < best_cost`) | **Owner 4:** Deterministic local-search refiner for per-van stop sequences and multi-van neighborhoods, preventing cycles and escaping local plateaus where basic Hill Climbing stalls. |
+| [05_ga_tsp_permutation_week9.ipynb](05_ga_tsp_permutation_week9.ipynb) | Week 9 Lab (`Week9_Lab_solution.ipynb`) | Permutation **Genetic Algorithm** with duplicate-repair crossover (`cross`), `swap` mutation, and $(\mu + \lambda)$ elitist survival | **Owner 4:** Reference for permutation operators and repair when encoding multi-van route chromosomes or splitting giant tours across vans. |
+| [06_aco_tsp_ant_system.ipynb](06_aco_tsp_ant_system.ipynb) | Tutorial 10 (`Tutorial_10_ACO_TSP.ipynb`) | **Ant Colony Optimization (`AntSystem`)** with $\tau_{ij}^\alpha \eta_{ij}^\beta$, evaporation $\rho$, and $Q / L_k$ deposit | **Owner 2 / 4:** Optional course comparison solver (`construct_tour` restricted to stops keeping `0 <= load + delta <= 10`, depositing $Q / \text{makespan}$). |
+| [07_bfs_and_benchmark_harness_hw1.py](07_bfs_and_benchmark_harness_hw1.py) | Assignment 1 (`report_experiment.py`) | Exact **BFS** (`collections.deque`) reachability/connectivity check + `time.perf_counter_ns()` & `statistics` harness | **Owner 1 / 3 / 5:** Graph connectivity sanity checks when road closures isolate zones, plus reproducible multi-seed benchmarking across `easy` / `medium` / `hard` scenarios. |
+
+## Adapting External Literature Ideas onto Course Algorithms
+
+- **Capacity-constrained Pickup & Delivery (`1-PDVRP`) & `MinMax-MTSP`:** Instead of copying external solvers (`OR-Tools`, `PyVRP`, `Gurobi`), we adopt the problem decomposition (greedy feasible construction $\to$ makespan-oriented metaheuristic improvement) and implement it with our course **SA / Tabu Search / GA / ACO** + *validity-first* `FEASIBILITY_OFFSET`. `OR-Tools` may only be used as an optional external benchmark baseline.
+- **Dynamic VRP (`dvrpsim` / interactive map pattern):** We adopt the two-tier event reaction (Tier-1 Micro A\* detour $\to$ Tier-2 Macro Rolling-Horizon re-allocation of remaining unvisited zones) using `01_astar_online_replanning_hw1.py` and our `Streamlit + Plotly` UI.
+- **Why PSO and classical PDDL are excluded (Defense Q&A):**
+  - **PSO** operates on continuous vector spaces (`X + V`), which requires non-course random-key encodings for discrete van stop sequences and capacity constraints.
+  - **Classical PDDL** (`:strips :typing` from Week 11) lacks numeric fluents for van load `0..10`, fractional edge travel times, and parallel makespan, and suffers state explosion with 150–200 scooters.
