@@ -15,6 +15,51 @@ Use this file to record alternatives worth trying. Track each proposal separatel
 
 If hill climbing stalls from several different starting plans, team member 4 can try simulated annealing from Lecture 6. Use the same `Plan` format, evaluator, time budget, and scenarios. Compare the fraction of feasible solutions, total distance, makespan, and variability across a fixed set of seeds. Hill climbing remains the baseline. This experiment is pending.
 
+## 2026-12-01 · Objective priority (Makespan vs. Distance) · Proposed
+
+- **Date, author, module, status:** 2026-12-01 · Owner 4 (Optimization) / Owner 5 (Evaluation) · `Proposed`
+- **Current behavior & problem:** Prioritizing total distance first with makespan only as a tie-breaker encourages the optimizer to overload a single nearby van while leaving other vans idle, hurting makespan and risking deadline misses. The updated Week 14 Slide 24 also defines **Final metric 1** (makespan) and **Final metric 2** (total distance) as explicit outputs.
+- **Proposed change vs. keeping current:** Support a configurable objective mode (`makespan_first`, recommended default for brief scenarios: minimize `makespan + eps * total_distance` with `eps = 1e-4`; and `distance_first` for archive comparison). Keep both Final metric 1 (`makespan`) and Final metric 2 (`total_distance`) reported in `Result row`.
+- **Affected contracts:** Adds an optional `objective` parameter (defaulting to `"makespan_first"`) in `improve_plan`; `Plan` and `RunResult` formats stay unchanged.
+- **Comparison criterion:** Compare `makespan_first` vs. `distance_first` on 2–5 van scenarios by on-time completion rate, makespan (Final metric 1), and total distance (Final metric 2).
+
+## 2026-12-01 · Course-grounded metaheuristics & validity-first scoring · Proposed
+
+- **Date, author, module, status:** 2026-12-01 · Owner 2 (Assignment) / Owner 4 (Optimization) · `Proposed`
+- **Current behavior & problem:** Updated Week 14 Slide 20 states that algorithms *not* covered in the Introduction to AI course may only be used additionally **in a very limited way**. Relying primarily on `OR-Tools` or pure industrial heuristics (`LNS`/`regret-2`) risks losing points on the 2% Methodology criterion, while plain Hill Climbing often stalls in local optima on pickup–delivery VRP and lacks explicit handling for zones with `|imbalance| > 10` (requiring split visits).
+- **Proposed change vs. keeping current:**
+  1. Keep `OR-Tools` strictly as an **external comparison baseline** (optimality gap reference), and anchor core routing/optimization directly in the course notebooks:
+     - **Validity-first penalized objective** (`penalized_cost` with `FEASIBILITY_OFFSET`, from `path_planning_solution.ipynb`) so feasible plans strictly outrank partial/infeasible ones while allowing smooth optimization on unbalanced snapshots (e.g., `hard/daytime` in `benchmarks.zip`).
+     - **Simulated Annealing** (`two_opt_neighbor` + Metropolis acceptance + geometric cooling, `Tutorial_06_Simulated_Annealing.ipynb`) and **Tabu Search** (edge-attribute memory `tabu_until` + aspiration rule, `Tutorial_06_TSP_Tabu_Search.ipynb`), optionally benchmarked against **Genetic Algorithm** (`select_tournament` + elitism, `path_planning_solution.ipynb` / `Week9_Lab_solution.ipynb`) and **ACO** (`AntSystem`, `Tutorial_10_ACO_TSP.ipynb`).
+     - Add capacity-checked intra-van **2-opt** and **split-visit generation** (`quantity <= van.capacity`) for zones with `|imbalance| > 10`, respecting the Slide 22 constraint that brief vans start **initially empty** (first stop must be a pickup).
+  2. Document in the presentation why **PSO** (`PSO_task.ipynb`, continuous space) and classical **PDDL** (`Lecture 11`, lacks numeric capacities/makespan and explodes on 150–200 scooters) were rejected as primary solvers.
+- **Affected contracts:** Internal to Owner 2 (`build_plan`) and Owner 4 (`improve_plan`); `Plan` remains unchanged.
+- **Comparison criterion:** Ablation on matched seeds across Greedy vs. Hill Climbing vs. Simulated Annealing vs. Tabu Search (reporting convergence curves, makespan, total distance, and runtime).
+
+## 2026-12-01 · Two-tier road-closure replanning (Micro A* + Macro Rolling-Horizon) · Proposed
+
+- **Date, author, module, status:** 2026-12-01 · Owner 3 (Pathfinding) + Owner 5 (Simulator) + Owner 2 (Planner) · `Proposed`
+- **Current behavior & problem:** Recomputing only the graph path (`find_path`) for the affected van keeps all unvisited stops pinned to that van. If a closure causes a severe detour or disconnects a subgraph, one van misses the deadline or reports `unreachable` even when another van is idle nearby.
+- **Proposed change vs. keeping current:** Keep Tier-1 **Micro A\*** detour as the fast default, and add Tier-2 **Macro Rolling-Horizon replanning**: when A* returns `unreachable` or projected completion exceeds the deadline (or degrades makespan above a threshold), freeze completed history and onboard loads `(node/exit_node, available_at, current_load)` and re-run `build_plan` / `improve_plan` over only the remaining unfulfilled zone deltas without using future hidden events.
+- **Affected contracts:** Reuses `Van snapshot` and `Plan`; requires `build_plan` / `improve_plan` to accept optional current van states and remaining zone deltas (with defaults matching initial start).
+- **Comparison criterion:** Paired closure scenario comparing Tier-1 path-only replan vs. Tier-2 rolling-horizon re-allocation on residual deficit and makespan.
+
+## 2026-12-01 · Float event queue & A* heuristic admissibility guard · Proposed
+
+- **Date, author, module, status:** 2026-12-01 · Owner 3 (Pathfinding) / Owner 5 (Simulator) · `Proposed`
+- **Current behavior & problem:** Fractional edge durations (e.g., `4.3` min) can cause ordering ambiguity if events are bucketed only by integer minutes, and `A*` heuristic `straight_line_dist / v_max` loses admissibility if `v_max` is underestimated relative to any edge in the active traffic profile.
+- **Proposed change vs. keeping current:** Run the simulator (`simulate`) on an exact `float`-timestamp priority queue (`heapq`) using the existing deterministic tie-breaking rule on equal timestamps (closures/arrivals → dropoffs/pickups by `van_id` → departures). In `find_path` (lazy-deletion `heapq` A\*), compute `v_max` strictly as `max(length_km / travel_time_h)` across all edges in the active graph/period (falling back to Dijkstra `h = 0` if any edge violates coordinate consistency).
+- **Affected contracts:** Internal to Owners 3 and 5; preserves `RunResult` and `PathResult`.
+- **Comparison criterion:** Verify `A*` cost == `Dijkstra` cost on all vertex pairs across all traffic periods, and verify deterministic event replay regardless of route ordering in JSON.
+
+## 2026-12-01 · Simplify v1 path objective & keep battery/collect readiness for +1% bonus · Proposed
+
+- **Date, author, module, status:** 2026-12-01 · Owner 1 / Owner 3 / Owner 4 · `Proposed`
+- **Current behavior & problem:** Section 3 below proposes multi-objective `(minutes, km)` Pareto labels and changing `Plan` to store selected edges, which increases contract churn before the December 3 morning deadline. Meanwhile, both Slide 22 (battery range `20–50 km / 40–75 min`) and `benchmarks.zip` (`collect` low-battery scooters) provide an easy hook for the `+1%` bonus feature (Slide 25 relaxation).
+- **Proposed change vs. keeping current:** Defer multi-objective `(minutes, km)` path labels and `Plan` edge overrides from v1 (`find_path` always minimizes travel time in minutes and accumulates edge km). Keep an optional `low_battery` field on `Zone` and `collect` action compatibility so the team can plug in battery-priority sweeping for the `+1%` bonus and stay compatible with `benchmarks.zip`.
+- **Affected contracts:** Avoids breaking `Plan` in v1; adds optional `low_battery: int = 0` on `Zone` (default `0`, backward-compatible).
+- **Comparison criterion:** Clean v1 integration across the 3 reference runs by the deadline, plus optional bonus demo toggle showing low-battery scooters prioritized without regressing on core rebalancing.
+
 ## Choosing an implementation for the hackathon
 
 The options below are candidates for experiments. Measurements on the team's implementation are pending. The first build needs greedy assignment, pathfinding, chronological execution, and a hand-calculated road closure case. The first upgrade worth trying is regret-2 insertion followed by local search. Compare it with the baseline on the same inputs and explain its effect on one delivery.
@@ -41,7 +86,7 @@ Use paired variants of the same city to make results interpretable. Change one v
 
 **Candidate B — solve a transportation problem before assignment.** Surplus and deficit zones form a bipartite network. Integer flow between two zones gives the number of scooters to transfer, with road distance as the per-scooter cost. When supply is insufficient, first maximize quantity delivered, then minimize cost at that quantity. Convert the flow to requests that may be split across trips. This identifies promising source–destination pairs. The planner still needs to account for empty travel, shared loads, and deadlines. On a highly asymmetric map, check whether a different source is preferable given the actual van's starting position.
 
-**Alternative for a team familiar with OR-Tools.** Supply fixed pickup–delivery pairs to the Routing Solver. Assign each pair to the same van and enforce pickup precedence, cumulative load, service time, and time limits. Set individual starting positions and the scenario's route-end condition. Decide how to split quantities before building the paired-request model. Replay its output in the shared simulator. Record both the solution and the search duration. A run that reaches a heuristic time limit leaves optimality unproven. [OR-Tools pickup and delivery example](https://developers.google.com/optimization/routing/pickup_delivery)
+**Alternative for a team familiar with OR-Tools (external baseline only).** Per updated Week 14 Slide 20, algorithms not covered in the course may only be used additionally in a very limited way; keep OR-Tools strictly as an external comparison baseline rather than the primary solver. Supply fixed pickup–delivery pairs to the Routing Solver. Assign each pair to the same van and enforce pickup precedence, cumulative load, service time, and time limits. Set individual starting positions and the scenario's route-end condition. Decide how to split quantities before building the paired-request model. Replay its output in the shared simulator. Record both the solution and the search duration. A run that reaches a heuristic time limit leaves optimality unproven. [OR-Tools pickup and delivery example](https://developers.google.com/optimization/routing/pickup_delivery)
 
 ### 3. Choose paths and respond to map changes
 
