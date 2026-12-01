@@ -7,8 +7,8 @@ This guide records the hackathon brief and the interfaces proposed by the five-p
 1. Write project documents and artifacts in English, including code comments, UI text, handoff notes, and changelog entries. Reply to the project owner in Russian.
 2. Before starting a small task, choose a row from the module table below and share its contract using the template. If the task spans two modules, name both sides of the interface.
 3. Check requirements against slides 15–25 of the Week 14 lecture, instructor clarifications, and the current shared benchmark format. For existing code, check behavior, callers, and tests. Call out any discrepancy with this guide.
-4. The algorithms, function names, package structure, and UI below are design proposals. Record better options in [solutions_potential.md](solutions_potential.md) with the rationale, a way to test them, and the impact on other modules. You can make compatible improvements within a module independently. Coordinate changes to a shared format with its consumers and update both sides together.
-5. After completing a change, record what works, the affected contract, and the checks you ran in [changelog.md](changelog.md). Keep proposals in the proposals log until implementation. Preserve the history and other contributors' entries.
+4. The algorithms, function names, package structure, and UI below are design proposals. Record better options in [solutions_potential.md](docs/solutions_potential.md) with the rationale, a way to test them, and the impact on other modules. You can make compatible improvements within a module independently. Coordinate changes to a shared format with its consumers and update both sides together.
+5. After completing a change, record what works, the affected contract, and the checks you ran in [changelog.md](docs/changelog.md). Keep proposals in the proposals log until implementation. Preserve the history and other contributors' entries.
 
 ### Contract for a small task
 
@@ -109,7 +109,7 @@ The reviewed archive contains 991 standard scenarios, 9 edge cases, an evaluator
 
 ## Starting your module
 
-The [implementation options](solutions_potential.md) describe candidate algorithms, when they apply, and how to compare them for all five roles. Start with one working implementation of each interface. A stronger candidate can then replace it through the same interface. If it requires an extra input or output, document the change for its producer and consumers. For example, when a method selects a shorter but slower path, the plan must retain that choice so the dispatcher can replay it.
+The [implementation options](docs/solutions_potential.md) describe candidate algorithms, when they apply, and how to compare them for all five roles. Start with one working implementation of each interface. A stronger candidate can then replace it through the same interface. If it requires an extra input or output, document the change for its producer and consumers. For example, when a method selects a shorter but slower path, the plan must retain that choice so the dispatcher can replay it.
 
 ### End-to-end example with expected results
 

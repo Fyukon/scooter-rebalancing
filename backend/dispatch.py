@@ -2,8 +2,11 @@
 
 import math
 
-from demo import build_plan, find_path, improve_plan, load_scenario, preset_events
-from simulator import evaluate_plan, simulate
+from backend.providers.optimizer import improve_plan
+from backend.providers.planner import build_plan
+from backend.providers.routing import find_path
+from backend.providers.scenario import load_scenario, preset_events
+from backend.simulator import evaluate_plan, simulate
 
 
 def run_demo(request):

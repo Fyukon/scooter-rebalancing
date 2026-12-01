@@ -2,12 +2,10 @@ importScripts("/runtime/pyodide.js");
 
 async function initialize() {
   const py = await loadPyodide({ indexURL: new URL("/runtime/", self.location.href).href });
-  await Promise.all(["demo.py", "simulator.py", "dispatch.py"].map(async name => {
-    const response = await fetch("/python/" + name);
-    if (!response.ok) throw new Error("Could not load " + name);
-    py.FS.writeFile(name, await response.text());
-  }));
-  py.runPython("import json\nfrom dispatch import run_demo");
+  const response = await fetch("/backend.zip");
+  if (!response.ok) throw new Error("Could not load the simulation backend.");
+  py.unpackArchive(await response.arrayBuffer(), "zip");
+  py.runPython("import json\nfrom backend.dispatch import run_demo");
   return py;
 }
 
