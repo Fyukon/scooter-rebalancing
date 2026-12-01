@@ -4,6 +4,8 @@ After completing a subtask, add an entry under the appropriate date. Put the new
 
 ## 2026-12-01
 
+- **Implementation readings.** Extracted the relevant course algorithms with page references, project adaptations and hand-checkable outcomes for all five roles. Checked the page references and the three closure fixture outcomes.
+
 - **Course references.** Indexed the lecture, tutorial and lab PDFs, included the Week 13 and 14 decks, and mapped four project decisions to course readings. Verified the catalog against the source inventory and checked its repository links.
 
 - **Contracts and integration.** Added AGENTS.md with the hackathon requirements, contracts for the five team roles, example inputs and outputs, integration order, and details of the external benchmark. Added the proposal log and this changelog. The interfaces are proposals. Checked local links and the sample route JSON. Simulator implementation and an end-to-end run are still pending.
