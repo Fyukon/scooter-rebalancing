@@ -56,7 +56,7 @@ def make_maps(count, seed):
         yield eleven, blindfold, gate, enemies
 
 
-def exact_distance(blocked, eleven, blindfold, gate):
+def exact_distance(normal_blocked, active_blocked, eleven, blindfold, gate):
     start = (0, 0, False, False)
     queue = deque([(start, 0)])
     seen = {start}
@@ -65,7 +65,7 @@ def exact_distance(blocked, eleven, blindfold, gate):
         x, y, found, collected = state
         if (x, y) == gate and found:
             return cost
-        current_blocked = zones_from_pair[1] if found and collected else zones_from_pair[0]
+        current_blocked = active_blocked if found and collected else normal_blocked
         for dx, dy in solution.DIRECTIONS:
             nxt = (x + dx, y + dy)
             if nxt not in CELLS or nxt in current_blocked:
@@ -152,11 +152,7 @@ def main():
     sample_maps = []
     rng = random.Random(SEED)
     for map_id, (eleven, blindfold, gate, enemies) in enumerate(make_maps(COUNT, SEED), 1):
-        normal = CELLS - zones(enemies, False)
-        active = CELLS - zones(enemies, True)
-        global zones_from_pair
-        zones_from_pair = (CELLS - normal, CELLS - active)
-        exact = exact_distance(None, eleven, blindfold, gate)
+        exact = exact_distance(zones(enemies, False), zones(enemies, True), eleven, blindfold, gate)
         for variant in (1, 2):
             interactor = Interactor(variant, eleven, blindfold, gate, enemies)
             start = time.perf_counter_ns()
