@@ -260,3 +260,4 @@ h3 { font-size: 14px; font-weight: 750; letter-spacing: -.013em; }
   .elapsed { margin-left: auto; }
   .road-control { padding: 10px 12px; }
 }
+.setting select { min-height: 44px; padding: 6px 12px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 7px; font: inherit; }

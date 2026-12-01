@@ -1,0 +1,27 @@
+import unittest
+
+from backend.dispatch import run_demo
+
+
+class CityExamples(unittest.TestCase):
+    def test_city_runs(self):
+        for preset, fleet, stock, expected in [
+            ("morning", 3, 180, ("completed", 14, 31, 0)),
+            ("evening", 4, 192, ("partial", 16.5, None, 16)),
+        ]:
+            with self.subTest(preset=preset):
+                run = run_demo({"preset": preset})
+                r = run["result"]
+                self.assertEqual(len(run["scenario"]["vans"]), fleet)
+                self.assertEqual((r["status"], r["distance_km"], r["makespan_min"],
+                                  r["deficit_at_deadline"]), expected)
+                for frame in r["frames"]:
+                    loads = [v["load"] for v in frame["vans"].values()]
+                    self.assertTrue(all(0 <= load <= 10 for load in loads))
+                    self.assertEqual(sum(frame["stocks"].values()) + sum(loads), stock)
+                events = [e for f in r["frames"] for e in f["events"]]
+                self.assertTrue(any(e["kind"] == "reroute" for e in events))
+                if preset == "evening":
+                    self.assertEqual({e["van_id"] for e in events if e["kind"] == "unreachable"},
+                                     {"v3", "v4"})
+                    self.assertTrue(any(e["kind"] == "dropoff" and e["minute"] > 14.5 for e in events))

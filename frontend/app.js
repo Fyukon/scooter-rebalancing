@@ -3,12 +3,12 @@ const canvas = get("road-map");
 const pen = canvas.getContext("2d");
 const roadSelect = get("road-select");
 const timeline = get("timeline");
-const presets = [...document.querySelectorAll("[data-preset]")];
+const scenarioSelect = document.getElementById("scenario");
 const methods = [...document.querySelectorAll("[data-method]")];
 const epsilon = 1e-8;
 
 const view = {
-  preset: "detour",
+  preset: "morning",
   method: "baseline",
   customEvents: [],
   data: null,
@@ -109,7 +109,7 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
     roadSelect.replaceChildren(new Option("Select a directed road", ""), ...options);
     roadSelect.value = road;
     const nodeCount = Object.keys(data.scenario.graph.nodes).length;
-    get("network-summary").textContent = `${nodeCount} nodes · ${edges.length} directed roads`;
+    get("network-summary").textContent = `${nodeCount} nodes · ${edges.length} directed roads · ${vans.length} vans · ${Object.values(data.scenario.zones).reduce((sum, z) => sum + z.stock, 0)} scooters`;
     get("deadline").textContent = `Deadline ${time(data.scenario.deadline_min)}`;
     const drops = data.plan.routes.flatMap(route => route.stops).filter(stop => stop.action === "dropoff");
     const goal = drops.reduce((sum, stop) => sum + stop.quantity, 0);
@@ -130,10 +130,8 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
 
 function renderControls() {
   const ready = view.data !== null;
-  for (const button of presets) {
-    button.disabled = view.loading;
-    button.setAttribute("aria-pressed", button.dataset.preset === view.preset);
-  }
+  scenarioSelect.disabled = view.loading;
+  scenarioSelect.value = view.preset;
   for (const button of methods) {
     button.disabled = view.loading;
     button.setAttribute("aria-pressed", button.dataset.method === view.method);
@@ -478,7 +476,7 @@ function drawMap() {
   pen.clearRect(0, 0, width, height);
 
   const frame = currentFrame();
-  const vans = Object.values(frame.vans);
+  const vans = view.selectedVan ? [frame.vans[view.selectedVan]] : Object.values(frame.vans);
   const traveled = new Set(vans.flatMap((van) => van.traveled_edges));
   const upcoming = new Set(vans.flatMap((van) => [van.edge_id, ...van.remaining_edges]));
   for (const segment of layout.segments) {
@@ -545,7 +543,7 @@ function drawRoad(segment, state) {
   pen.stroke();
   pen.restore();
 
-  if (state !== "closed" && layout.width >= 520) {
+  if (state !== "closed" && layout.width >= 520 && layout.segments.length <= 12) {
     const box = pointOn(segment, .37);
     const text = `${segment.edge.minutes} min`;
     pen.font = "600 11px system-ui";
@@ -626,9 +624,7 @@ function roadAt(event) {
   return closest;
 }
 
-for (const button of presets) {
-  button.addEventListener("click", () => loadRun({ preset: button.dataset.preset, events: [] }));
-}
+scenarioSelect.addEventListener("change", () => loadRun({preset: scenarioSelect.value, events: []}));
 for (const button of methods) {
   button.addEventListener("click", () => loadRun({ method: button.dataset.method, minute: view.minute, road: view.selectedRoad }));
 }

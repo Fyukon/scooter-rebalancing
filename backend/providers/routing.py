@@ -1,28 +1,37 @@
-# shortcut: This lookup covers only the reference graph. Replace it with owner 3's path finder.
-REFERENCE_PATHS = {
-    ("A", "B"): (("AB",),),
-    ("A", "C"): (("AB", "BC"), ("AB", "BD", "DC")),
-    ("A", "D"): (("AB", "BD"),),
-    ("B", "C"): (("BC",), ("BD", "DC")),
-    ("B", "D"): (("BD",),),
-    ("D", "C"): (("DC",),),
-}
+"""Fastest paths for demo road graphs with fixed travel times per run."""
+
+from heapq import heappop, heappush
 
 
 def find_path(graph, start, end, departure_min, blocked_edges):
-    """Look up an open reference path using the fixture's fixed travel times."""
-    candidates = REFERENCE_PATHS.get((start, end), ())
-    if start == end and start in graph["nodes"]:
-        candidates = ((),)
+    """Return a shortest-time route through currently open directed roads."""
     roads = graph["edges"]
-    for path in candidates:
-        if all(edge_id in roads and edge_id not in blocked_edges for edge_id in path):
-            minutes = [roads[edge_id]["minutes"] for edge_id in path]
-            return {
-                "status": "ok",
-                "edges": list(path),
-                "minutes": minutes,
-                "total_minutes": sum(minutes),
-                "km": sum(roads[edge_id]["km"] for edge_id in path),
-            }
-    return {"status": "unreachable", "edges": [], "minutes": [], "total_minutes": None, "km": 0}
+    outgoing = {}
+    for edge_id, edge in roads.items():
+        if edge_id not in blocked_edges:
+            outgoing.setdefault(edge["start"], []).append(edge_id)
+    best = {start: 0}
+    previous = {}
+    queue = [(0, start)]
+    while queue:
+        elapsed, node = heappop(queue)
+        if elapsed != best[node]:
+            continue
+        if node == end:
+            path = []
+            while node != start:
+                edge_id = previous[node]
+                path.append(edge_id)
+                node = roads[edge_id]["start"]
+            path.reverse()
+            return dict(status="ok", edges=path, minutes=[roads[e]["minutes"] for e in path],
+                        total_minutes=elapsed, km=sum(roads[e]["km"] for e in path))
+        for edge_id in outgoing.get(node, []):
+            edge = roads[edge_id]
+            arrival = elapsed + edge["minutes"]
+            dest = edge["end"]
+            if arrival < best.get(dest, float("inf")):
+                best[dest] = arrival
+                previous[dest] = edge_id
+                heappush(queue, (arrival, dest))
+    return dict(status="unreachable", edges=[], minutes=[], total_minutes=None, km=0)

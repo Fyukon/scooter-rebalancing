@@ -10,6 +10,8 @@ This guide records the hackathon brief and the interfaces proposed by the five-p
 4. The algorithms, function names, package structure, and UI below are design proposals. Record better options in [solutions_potential.md](docs/solutions_potential.md) with the rationale, a way to test them, and the impact on other modules. You can make compatible improvements within a module independently. Coordinate changes to a shared format with its consumers and update both sides together.
 5. After completing a change, record what works, the affected contract, and the checks you ran in [changelog.md](docs/changelog.md). Keep proposals in the proposals log until implementation. Preserve the history and other contributors' entries.
 
+Push changes to a feature branch and open a pull request targeting main. Request a teammate’s approval before merging.
+
 ### Contract for a small task
 
 Use these five lines in the task description or handoff:
