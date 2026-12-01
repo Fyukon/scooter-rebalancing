@@ -13,3 +13,4 @@ After completing a subtask, add an entry under the appropriate date. Put the new
 - **Dispatch visualization.** Grouped playback with the route map, labeled road travel times, and added a van marker, assignment summary and event-based dispatch updates. Station rows explain shortages, and final metrics appear at the end of replay.
 - **City-scale demonstrations.** Added morning and evening fleet scenarios, multi-trip assignments, cascading closures, and shortest-time routing on directed graphs. The dashboard can follow each van individually.
 - **Contributor guide.** Integrated the task-specific guides from main and retained the feature-branch and review workflow. All 13 tests passed and the Sites build succeeded.
+- **Review requests.** Documented reviewer selection for pull requests opened by Fyukon.
