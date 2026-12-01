@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-01
 
+- **Aligned the hackathon guide with course evidence and simulator behavior.** Clarified the Week 14 revision, grading, required outputs, baseline selection, deadline-limited loads, rerouting and completion semantics. Corrected notebook provenance, PSO and PDDL claims, and external benchmark scoring. Recorded two reproducible limitations for the simulator and dashboard owners. Reviewed 28 course PDFs and the external corpus, ran 22 repository tests and 21 archive tests, compared all five presets under both methods, built the site and checked detour and evening replay in Chrome with both transports.
+
 - **Require agents to sync main before working**: Updated `AGENTS.md` to require fetching and fast-forwarding local `main` at session start and every time agents read the guide, while keeping the current branch checked out. All 22 unit tests passed.
 
 - **Unify development practices for project agents**: Added repository guides for Python, JavaScript, provider contracts, testing, debugging, review and publication. The six domain guides now point the five owners to the same field definitions and closure fixture. The walkthrough separates the optimizer's offline evaluation from the live result delivered to the dashboard. No runtime, test or configuration files changed. Checked local Markdown links and headings, ran all 22 tests with `python3 -m unittest -v`, and built the hosted site with `npm run build`. A direct dispatch check gave 2 km in 4 minutes offline versus 4 km in 7 minutes after the closure; browser playback was not exercised.
