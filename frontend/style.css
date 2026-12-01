@@ -59,7 +59,7 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 .run-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin-block: 21px 16px; }
 .setting { display: flex; align-items: center; gap: 10px; }
 .setting-label { font-size: 12px; font-weight: 650; color: var(--quiet); }
-.plan-setting { margin-left: auto; }
+.plan-setting { margin-left: 0; }
 .segment { display: inline-flex; padding: 3px; gap: 3px; border: 1px solid var(--line); border-radius: 8px; background: #e9e9df; }
 .segment button { border: 1px solid transparent; background: transparent; padding: 5px 13px; border-radius: 5px; color: var(--quiet); font-size: 13px; font-weight: 650; }
 .segment button:not(:disabled):hover { color: var(--ink); background: #f3f2ea; }
@@ -181,7 +181,6 @@ h3 { font-size: 14px; font-weight: 750; letter-spacing: -.013em; }
   .intro p { margin-top: 6px; }
   .reset { margin: -4px 0 0; }
   .run-settings { margin-top: 12px; }
-  .plan-setting { margin-left: 0; }
   .map { height: 260px; }
   .road-control { flex-wrap: wrap; }
   .road-control label { flex-basis: 100%; }
@@ -284,4 +283,22 @@ h3 { font-size: 14px; font-weight: 750; letter-spacing: -.013em; }
   .run-settings { gap: 8px; }
   .run-settings .setting { width: 100%; justify-content: space-between; }
   .intro h1 { font-size: 32px; }
+}
+
+.network > .panel-head { background: #193633; color: #f5faed; }
+.network > .panel-head p { color: #c1d5ca; }
+.network > .panel-head .status-pill { color: #eef7df; background: #2b4941; border-color: #506b60; }
+.network > .panel-head .status-pill.problem { color: #ffe3d4; background: #583730; border-color: #855747; }
+.network > .panel-head .status-pill i { background: #bcdf90; }
+.network > .panel-head .status-pill.problem i { background: #ffa78f; }
+.network > .panel-head { border-bottom: 1px solid #49635a; }
+@media (min-width: 1000px) {
+  .dispatch { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px; }
+  .dispatch > :not(.intro):not(.run-settings) { grid-column: 1 / -1; }
+  .run-settings { gap: 16px; margin: 0; }
+  .setting { flex-direction: column; align-items: flex-start; gap: 3px; }
+  .details, .outcome { margin-block: 0; }
+}
+@media (max-width: 520px) {
+  .legend { gap: 4px 8px; padding-inline: 5px; font-size: 11px; }
 }

@@ -13,7 +13,7 @@
   <header class="topbar">
     <div class="shell topbar-inner">
       <a class="brand" href="/" aria-label="Relay dispatch home"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Relay</a>
-      <span class="topbar-label">Fleet operations</span>
+      <span class="topbar-label">Dispatch simulator</span>
       <button id="reset" class="button secondary reset" disabled><span aria-hidden="true">&#8634;</span> Reset run</button>
 
     </div>
@@ -67,7 +67,7 @@
         <div class="map" id="map">
           <canvas id="road-map" role="img" aria-label="Directed road network and van positions"></canvas>
           <div class="legend" aria-label="Map legend">
-            <span><i class="legend-road open"></i>Open road</span>
+            <span><i class="legend-road open"></i>Open</span>
             <span><i class="legend-road upcoming"></i>Upcoming</span>
             <span><i class="legend-road traveled"></i>Traveled</span>
             <span><i class="legend-road closed">×</i>Closed</span>
@@ -76,7 +76,7 @@
         <dl class="telemetry" aria-label="Fleet at the selected time">
           <div><dt>Delivered</dt><dd id="fleet-delivered">—</dd></div>
           <div><dt>On board</dt><dd id="fleet-onboard">—</dd></div>
-          <div><dt>Still needed</dt><dd id="fleet-shortage">—</dd></div>
+          <div><dt>Station shortage</dt><dd id="fleet-shortage">—</dd></div>
         </dl>
     <section class="playback" aria-label="Simulation playback">
       <div class="transport">

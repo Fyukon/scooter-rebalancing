@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-01
 
+- **Linked each van’s destination to its route sheet**. Highlighted the next stop on the map, marked stranded assignments immediately, and aligned in-service rows with the van panel. Condensed the desktop and phone layouts and suppressed repeated screen-reader announcements. Checked desktop and mobile screenshots, manual closures, terminal seek, service, rewind, reduced motion and pause in Chrome, using the local server and the built Pyodide worker.
+
 - **Showed transfers and closure changes during playback**. The map displays signed stock changes at service completion and a short incident ring at the affected edge. Paired service and next-stop details, widened the phone map, and grouped simultaneous road closures in dispatch updates. Verified JavaScript syntax and morning rendering at two viewport sizes.
 
 - **Animated road and service activity on the replay map**. Draw service progress at occupied stations and animate direction along the selected van’s upcoming road. The run timeline now spans recorded frames; the mobile play control precedes the map. Compared desktop and phone layouts in Chrome and checked JavaScript syntax.
