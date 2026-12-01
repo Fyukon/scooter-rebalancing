@@ -31,7 +31,9 @@ Choose One closure under Guided examples. Follow the van as it picks up eight sc
 
 ## Course references
 
-Use the [lecture, tutorial and lab catalog](docs/course-materials.md) to find the original materials for routing, stop ordering and evaluation.
+The team selects only algorithms taught in Introduction to AI. This is stricter than the [revised Week 14 brief](skills/references/brief.md), which allows limited use of additional methods. Each proposal must name the problem it solves and cite the lecture, tutorial, lab or assignment that teaches the method. Methods without a course source stay outside the implementation plan, including as comparison solvers.
+
+For fastest paths between stops and rerouting after a closure, the team plans to use A* from [Lecture 6](docs/course-materials.md#lectures) and [Assignment 1](reference/course_algorithms/01_astar_online_replanning_hw1.py). A* is not implemented in the demo.
 
 ## Repository layout
 

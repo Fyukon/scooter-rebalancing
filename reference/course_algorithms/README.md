@@ -6,9 +6,9 @@ This folder contains lightweight, output-stripped copies of the relevant *Introd
 
 ## Reference Catalog & Mapping to `AGENTS.md` / `backend/`
 
-| File | Original Course Source | Key Algorithm / Pattern | How We Adapt It to Scooter Rebalancing |
+| File | Original Course Source | Key Algorithm / Pattern | Proposed application to scooter rebalancing |
 | :--- | :--- | :--- | :--- |
-| [01_astar_online_replanning_hw1.py](01_astar_online_replanning_hw1.py) | Assignment 1 (`kostya.py`) | Min-heap **A\*** with lazy deletion (`heapq`, `costs`, `parents`), admissible waypoint heuristics, and online `observe → update_knowledge → plan_path → move` loop | **`backend/providers/routing.py` (Owner 3):** Weighted directed road-graph shortest paths (`find_path`) using $h(n) = \text{Euclid}_{\text{km}}(n, \text{goal}) / v_{\max,\text{km/min}}$ (minutes; see geometry check below), plus event-triggered A\* rerouting in `backend/simulator.py`. |
+| [01_astar_online_replanning_hw1.py](01_astar_online_replanning_hw1.py) | [Lecture 6](../../docs/course-materials.md#lectures) (A*); Assignment 1 (`kostya.py`) | Min-heap **A\*** with lazy deletion (`heapq`, `costs`, `parents`), admissible waypoint heuristics, and online `observe → update_knowledge → plan_path → move` loop | Owner 3 plans to adapt A* to find the fastest open road path to the next stop, including after a closure. The demo's `find_path` currently uses Dijkstra; it does not call the Assignment 1 implementation. |
 | [02_ga_validity_first_path_planning.ipynb](02_ga_validity_first_path_planning.ipynb) | Path Planning Lab (`path_planning_solution.ipynb`) | **Genetic Algorithm** with *validity-first* vs *distance-only* scoring (`penalized_cost`), `restricted` valid initialization, `select_tournament` + `ELITES_N` | **`backend/providers/optimizer.py` (Owner 4):** Adopt the *validity-first* hierarchy using strict lexicographic checks (reject physically invalid plans first, then rank valid partial/complete plans cleanly rather than relying on an unbounded offset constant). |
 | [03_simulated_annealing_tsp_2opt.ipynb](03_simulated_annealing_tsp_2opt.ipynb) | Tutorial 6 (`Tutorial_06_Simulated_Annealing.ipynb`) | **Simulated Annealing** initialized by `nearest_neighbor_tour`, `two_opt_neighbor`, Metropolis acceptance $e^{-\Delta/T}$, geometric cooling, separate `best` tracking | **`backend/providers/optimizer.py` (Owner 4):** Primary metaheuristic candidate alongside Hill Climbing: extend `2-opt` (see directed-graph warning below) and inter-van `relocate` / `swap` moves while enforcing `0 <= load <= capacity` on every leg. |
 | [04_tabu_search_tsp_2opt.ipynb](04_tabu_search_tsp_2opt.ipynb) | Tutorial 6 (`Tutorial_06_TSP_Tabu_Search.ipynb`) | **Tabu Search** with `2-opt`, edge-attribute memory `tabu_until[(min(u,v), max(u,v))]`, and aspiration rule (`new_cost < best_cost`) | **`backend/providers/optimizer.py` (Owner 4):** Deterministic local-search refiner preventing cycles. **Important directed-graph warning below:** do not copy the notebook's $O(1)$ 4-edge delta directly. |
@@ -18,7 +18,7 @@ This folder contains lightweight, output-stripped copies of the relevant *Introd
 
 ## Geometry check for A*
 
-Use the Euclidean heuristic only when coordinate units can be converted to kilometers and the straight-line distance between the endpoints of every active edge is at most its road length. Calculate the maximum edge speed in km/min over the entire active period. Together, these conditions bound the remaining travel time from below. Use `h = 0` (Dijkstra) when the coordinates are for display, their units or edge geometry are unvalidated, or no positive speed bound is available. The reference A→B edge spans two display units but is 1 km long. The [routing proposal](../../docs/solutions_potential.md) includes a graph where the unguarded heuristic can return a slower path.
+For the planned A*, dividing straight-line distance in kilometers by maximum speed in km/min gives a lower bound in minutes only if the coordinates are calibrated, every active road is at least as long as its endpoints' straight-line distance, and the positive speed bound covers the whole period. Use zero if those checks fail. The reference A→B edge spans two display units but is only 1 km long. The [routing proposal](../../docs/solutions_potential.md) includes a graph where treating display units as kilometers returns a slower path.
 
 ## Important Warning: `2-opt` on Directed Graphs (`04_tabu_search_tsp_2opt.ipynb`)
 
@@ -26,9 +26,9 @@ The constant-time four-edge delta in `04_tabu_search_tsp_2opt.ipynb` (`distances
 
 In our repository ([`skills/references/data-contracts.md`](../../skills/references/data-contracts.md)), city streets are **directed edges** (`start`, `end`, `minutes`, `km`) and travel times/reachability can be asymmetric. Reversing a stop segment in `2-opt` reverses all **internal legs** inside that segment too, which can change their travel times, violate van load feasibility, or even make a leg unreachable. Always re-evaluate the affected route through the shared `find_path` / `evaluate_plan` engine rather than copying the four-edge shortcut.
 
-## Adapting External Literature Ideas onto Course Algorithms
+## Scope of the course references
 
-- **Capacity-constrained Pickup & Delivery (`1-PDVRP`) & `MinMax-MTSP`:** Instead of relying on black-box external solvers (`OR-Tools`, `PyVRP`, `Gurobi`), we adopt the two-stage decomposition (greedy feasible construction → metaheuristic improvement) and implement it with our course **SA / Tabu Search / GA / ACO**. Per revised Slide 20, `OR-Tools` is restricted to an optional external comparison baseline.
+- The [team's course-only policy](../../README.md#course-references) applies to comparisons as well as implementation. A course source makes a method eligible for consideration; its presence in this catalog does not mean the demo implements it. External solvers such as OR-Tools, PyVRP and Gurobi are outside the plan.
 - **Dynamic VRP (`dvrpsim` / interactive dashboard pattern):** `backend/simulator.py` and `frontend/` already implement Tier-1 `find_path` rerouting on closures. Higher-tier rolling-horizon re-allocation proposals live in [docs/solutions_potential.md](../../docs/solutions_potential.md).
 - **Why PSO and classical PDDL are excluded (Defense Q&A):**
   - **PSO** operates on continuous vector spaces (`X + V`), requiring non-course random-key encodings for discrete stop sequences and capacity invariants.

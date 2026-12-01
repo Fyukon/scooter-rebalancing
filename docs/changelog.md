@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-01
 
+- **Document course-only algorithm selection and planned A* routing**: The contributor docs now require a course source for each proposed algorithm and separate historical options from the implementation plan. The routing guide identifies Lecture 6 and Assignment 1 as the sources for planned A*; the demo still uses Dijkstra. No code, tests or data contracts changed. `python3 -m unittest -v` passed all 22 tests, and `npm run build` produced the hosted site with the unchanged routing provider.
+
 - **Merge city fleet changelog guidance into main**: Kept the stricter contributor instructions from main and retained both branches' changelog entries. No runtime or data contract changed. All 22 unit tests passed and the hosted site built successfully.
 
 - **Made the changelog entry mandatory for every commit.** Replaced the closing handoff rule in `AGENTS.md` with a per-commit requirement: one entry, written in the same commit, opened with the commit subject in bold so `git log` and this file can be matched. Corrections get a new dated entry, and a merge conflict keeps both sides. Aligned the header of this file with that wording, since the two documents state the same rule. Consumers: every contributor and every agent working in this repository. Checked the wording of both files; no tests apply to a documentation-only change.
