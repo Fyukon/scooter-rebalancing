@@ -18,6 +18,10 @@ Choose the detour scenario. Follow the van as it picks up eight scooters at A an
 | Detour | 4 km | 7 min | 0 |
 | Both exits from B closed | 1 km | Incomplete | 8 |
 
+## Course references
+
+Use the [lecture, tutorial and lab catalog](docs/course-materials.md) to find the original materials for routing, stop ordering and evaluation.
+
 ## Repository layout
 
 | Directory | Responsibility |
