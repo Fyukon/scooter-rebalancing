@@ -1,0 +1,50 @@
+"""Shared dispatch entry point for the local server and hosted browser runtime."""
+
+import math
+
+from demo import build_plan, find_path, improve_plan, load_scenario, preset_events
+from simulator import evaluate_plan, simulate
+
+
+def run_demo(request):
+    if not isinstance(request, dict):
+        raise ValueError("Expected a JSON object.")
+    preset = request.get("preset", "detour")
+    method = request.get("method", "baseline")
+    if preset not in ("normal", "detour", "unreachable"):
+        raise ValueError("Unknown demo scenario.")
+    if method not in ("baseline", "improved"):
+        raise ValueError("Unknown planning method.")
+
+    scenario = load_scenario()
+    closures = preset_events(preset)
+    known = {event["id"]: event for event in closures}
+    manual_events = request.get("events", [])
+    if not isinstance(manual_events, list):
+        raise ValueError("Expected a list of closure events.")
+    for event in manual_events:
+        if not isinstance(event, dict):
+            raise ValueError("Expected an object for each closure.")
+        event_id = event.get("id")
+        minute = event.get("minute")
+        edges = event.get("edges")
+        if not isinstance(event_id, str) or not event_id:
+            raise ValueError("A closure needs an event ID.")
+        if type(minute) not in (int, float) or not math.isfinite(minute) or minute < 0:
+            raise ValueError("A closure needs a valid simulation minute.")
+        if not isinstance(edges, list) or not edges or any(
+            not isinstance(edge, str) or edge not in scenario["graph"]["edges"] for edge in edges
+        ):
+            raise ValueError("Select an existing directed road.")
+        if event_id in known:
+            if known[event_id] != event:
+                raise ValueError("This closure ID is already in use.")
+            continue
+        closures.append(event)
+        known[event_id] = event
+
+    plan = build_plan(scenario, find_path)
+    if method == "improved":
+        plan = improve_plan(scenario, plan, find_path, evaluate_plan)
+    result = simulate(scenario, plan, find_path, closures)
+    return dict(scenario=scenario, method=method, plan=plan, events=closures, result=result)

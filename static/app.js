@@ -99,13 +99,7 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
   get("notice").hidden = true;
   renderControls();
   try {
-    const response = await fetch("/api/run", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ preset, method, events }),
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || data.message || `Request failed (${response.status}).`);
+    const data = await requestRun({ preset, method, events });
     if (!data.result?.frames?.length) throw new Error("The simulator returned no snapshots.");
     Object.assign(view, { data, preset, method, customEvents: events, selectedRoad: road });
     const vans = Object.keys(data.scenario.vans);

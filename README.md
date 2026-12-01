@@ -26,3 +26,9 @@ Choose the detour scenario. Follow the van as it picks up eight scooters at A an
 - `static/` contains the browser interface. A request to `POST /api/run` accepts a preset, an optional method and a list of additional closure events. Replaying the same inputs starts from the same initial state.
 
 See [AGENTS.md](AGENTS.md) for the team contracts and [implementation proposals](solutions_potential.md) for planner and routing alternatives.
+
+## Build the shared Site
+
+Run `npm ci` and `npm run build` from the repository root. Serve the resulting directory with `python3 -m http.server 8766 --directory dist`. The hosted build runs the same Python dispatch entry point in a browser worker using bundled Pyodide. Each visitor has an independent session. Manual closures work without a running backend or an external runtime CDN.
+
+The hosted runtime downloads the three application modules from `dist/python/`. When connecting new provider files, add them to the build and worker module lists. To release an update, build from the desired GitHub commit, synchronize its source with the Sites repository, then save and deploy that version.
