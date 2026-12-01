@@ -2,6 +2,10 @@
 
 Add one entry per commit, in that same commit, under its date (newest first). Start with **the exact commit subject**, then state what this commit changed, in which module, and what changed for its consumers. List the checks actually run and any limits. If one task spans several commits, describe each increment separately. Add corrections as new entries; do not rewrite earlier ones. Record proposals and hypotheses in [solutions_potential.md](solutions_potential.md).
 
+## 2026-12-02
+
+- **Test the public routing contract**. Added direct provider tests for time-first route selection, distance ties, closures, improved routes to an intermediate node, and the unreachable result used by routing clients. All 28 unit tests passed. The new cases also detected six in-memory faults in route selection, closure handling and result fields.
+
 ## 2026-12-01
 
 - **Use course A* for demo routing**: The route provider estimates remaining travel time from open-road hop counts. Dispatch and simulation keep the same route contract and prefer fewer kilometers when travel times tie. Updated the routing guides and added regression coverage for search behavior, rounding and city routes. All 24 tests passed and the hosted site built successfully.
