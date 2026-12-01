@@ -6,7 +6,7 @@ The integration prototype uses Python functions in a single process and a browse
 |---|---|
 | Scenario | Graph, zones, vans, start time, deadline, service duration, and optional events. Independent runs can reuse the same initial snapshot. |
 | Graph | Each node has an ID and coordinates. Each directed edge has an ID, endpoints, length in kilometers, and positive travel time for each period. Represent a two-way street with two directed edges. |
-| Zone / Van | A zone has an ID, node_id, initial stock, and target stock. A van has an ID, starting node, capacity, and initial load (default 0). Quantities are integers. |
+| Zone / Van | A zone has an ID, node_id, initial stock, and target stock. A van has an ID, starting node, capacity, and initial load (default 0; brief Slide 22 specifies initially empty vans). Quantities are integers. |
 | Plan | A list of routes with van_id and ordered stops. Each stop has zone_id, action (pickup or dropoff), and quantity > 0. Repeat visits are allowed. An omitted van remains idle. |
 | PathResult | A successful path contains ordered edge IDs, time on each edge, and total minutes and kilometers. Return a distinct unreachable status if needed. A path from a node to itself succeeds with zero length and duration. |
 | RoadClosure | Minutes since the start and a list of directed edge IDs. Specify both edges to close an entire two-way street. The event becomes known at the specified time. |
