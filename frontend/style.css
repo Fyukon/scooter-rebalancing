@@ -272,3 +272,16 @@ h3 { font-size: 14px; font-weight: 750; letter-spacing: -.013em; }
 .telemetry dt { color: #c1d6cb; font-size: 12px; }
 .telemetry dd { font: 650 24px/1.2 var(--mono); letter-spacing: -.06em; }
 .telemetry > div:first-child dd { color: #d0f29a; }
+
+.topbar .reset { margin: 0 0 0 auto; background: transparent; border-color: transparent; }
+.map.city-map { height: clamp(360px, 30vw, 430px); }
+.van-tabs button { min-height: 44px; padding-inline: 12px; }
+@media (max-width: 760px) {
+  .network .playback { border-top: 1px solid var(--line); }
+}
+@media (max-width: 520px) {
+  .dispatch { padding-top: 14px; }
+  .run-settings { gap: 8px; }
+  .run-settings .setting { width: 100%; justify-content: space-between; }
+  .intro h1 { font-size: 32px; }
+}

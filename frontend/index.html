@@ -14,6 +14,7 @@
     <div class="shell topbar-inner">
       <a class="brand" href="/" aria-label="Relay dispatch home"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Relay</a>
       <span class="topbar-label">Fleet operations</span>
+      <button id="reset" class="button secondary reset" disabled><span aria-hidden="true">&#8634;</span> Reset run</button>
 
     </div>
   </header>
@@ -24,7 +25,7 @@
         <h1>Fleet dispatch</h1>
         <p><span id="mission">Loading the delivery assignment…</span></p>
       </div>
-      <button id="reset" class="button secondary reset" disabled><span aria-hidden="true">&#8634;</span> Reset run</button>
+
     </div>
 
     <div class="run-settings" aria-label="Run settings">
@@ -86,7 +87,7 @@
       <div class="elapsed"><strong id="clock">00:00</strong><span>Elapsed</span></div>
       <div class="scrubber">
         <input id="timeline" type="range" min="0" max="10" step="any" value="0" aria-label="Simulation time" disabled>
-        <div class="timeline-labels"><span>Start</span><span id="deadline">Deadline</span></div>
+        <div class="timeline-labels"><span>Start</span><span id="replay-end"></span></div>
       </div>
     </section>
 
