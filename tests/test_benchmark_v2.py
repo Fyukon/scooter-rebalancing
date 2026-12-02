@@ -35,6 +35,15 @@ def _case(roads, closures):
 
 
 class BenchmarkV2Tests(unittest.TestCase):
+    def test_default_optimizer_reassigns_the_trip_to_save_distance(self):
+        case = _case([("B", "A", 1), ("C", "A", 2), ("A", "D", 1)], [])
+        case["edges"][0]["distance_km"] = 5
+        case["trucks"][0]["start_node_id"] = "B"
+        case["trucks"][1]["start_node_id"] = "C"
+        for solution, expected in [(solve(case), "v1"), (solve(case, optimize=False), "v0")]:
+            for plan in solution[:2]:
+                self.assertEqual([r["truck_id"] for r in plan["routes"] if r["stops"]], [expected])
+
     def test_explicit_legs_record_team_detour_after_entering_the_first_road(self):
         case = _case(
             [("A", "B", 2), ("B", "X", 1), ("X", "D", 1), ("A", "C", 1), ("B", "C", 3), ("C", "D", 5)],

@@ -32,7 +32,7 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(changed["ours"]["result"], ordinary["result"])
 
     def test_reference_and_import_use_same_evaluator(self):
-        request = dict(preset="evening", compare=True)
+        request = dict(preset="evening", method="baseline", compare=True)
         ref = run_demo(request)["reference"]
         self.assertEqual(ref["trials"], 720)
         self.assertEqual(ref["forecast"]["makespan_min"], 20)

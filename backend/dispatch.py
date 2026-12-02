@@ -11,11 +11,17 @@ from backend.providers.scenario import load_scenario, preset_events
 from backend.simulator import evaluate_plan, simulate
 
 
+def plan_dispatch(scenario, router, *, optimize=True):
+    """Assign transfers and improve the open-road forecast before incidents arrive."""
+    plan = build_plan(scenario, router)
+    return improve_plan(scenario, plan, router, evaluate_plan) if optimize else plan
+
+
 def run_demo(request):
     if not isinstance(request, dict):
         raise ValueError("Expected a JSON object.")
     preset = request.get("preset", "detour")
-    method = request.get("method", "baseline")
+    method = request.get("method", "improved")
     if preset not in ("normal", "detour", "unreachable", "morning", "evening"):
         raise ValueError("Unknown demo scenario.")
     if method not in ("baseline", "improved"):
@@ -57,9 +63,7 @@ def run_demo(request):
         known[event_id] = event
 
     start = perf_counter()
-    plan = build_plan(scenario, find_path)
-    if method == "improved":
-        plan = improve_plan(scenario, plan, find_path, evaluate_plan)
+    plan = plan_dispatch(scenario, find_path, optimize=method == "improved")
     if comparing:
         return compare(scenario, plan, closures, find_path, (perf_counter() - start) * 1000, request.get("order"))
     result = simulate(scenario, plan, find_path, closures)

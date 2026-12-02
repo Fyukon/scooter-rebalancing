@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from backend.providers.planner import build_plan
+from backend.dispatch import plan_dispatch
 from backend.providers.routing import find_path
 from backend.providers.scenario import compute_balances, preset_events
 from backend.scenario_io import load_scenario_file
@@ -26,7 +26,7 @@ def main():
         parser.error(str(exc))
 
     surplus, deficit = compute_balances(scenario)
-    plan = build_plan(scenario, find_path)
+    plan = plan_dispatch(scenario, find_path)
     result = simulate(scenario, plan, find_path, preset_events("detour"))
     if result["status"] == "invalid":
         parser.error(f"{args.path}: {result['reason']}")

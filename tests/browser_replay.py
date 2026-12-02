@@ -49,6 +49,7 @@ class ReplayTests(unittest.TestCase):
         expect(self.el(f"#road-select option[value={road}]")).to_be_disabled()
 
     def test_morning_methods_replay_van_one_assignments_and_roads(self):
+        expect(self.el("[data-method=improved]")).to_have_attribute("aria-pressed", "true")
         self.select("morning")
         expect(self.el("#route-van")).to_have_text("Van 1")
         for method, quantities, times, roads, km, finish in [
@@ -98,6 +99,7 @@ class ReplayTests(unittest.TestCase):
 
     def test_fullscreen_and_captions_follow_the_replay(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
+        self.el("[data-method=baseline]").click()
         self.select("morning")
         self.seek(4.5)
         rows = self.el("#map-events li")
@@ -125,6 +127,7 @@ class ReplayTests(unittest.TestCase):
         expect(self.el("#map-events")).to_contain_text("Delivered 8 to Popov Technopark")
 
     def test_map_balances_and_load_follow_service_completion(self):
+        self.el("[data-method=baseline]").click()
         self.select("morning")
         # Capture the text painted on the map, including the cargo and station tags.
         self.canvas.evaluate("""canvas => {
@@ -292,6 +295,7 @@ class ReplayTests(unittest.TestCase):
         expect(self.el("#clock")).to_have_text(stopped)
 
     def test_fullscreen_comparison_and_import(self):
+        self.el("[data-method=baseline]").click()
         self.select("morning")
         self.el("#full-map").click()
         expect(self.el("#bars")).to_be_visible()
@@ -313,6 +317,17 @@ class ReplayTests(unittest.TestCase):
             const { A: a, C: c } = view.data.scenario.graph.nodes;
             return (A.x - C.x) / (a.x - c.x) / ((A.y - C.y) / (a.y - c.y));
         }"""), 1)
+
+    def test_hill_climbing_and_baseline_use_separate_replays(self):
+        self.page.goto(self.url + "/?case=easy_morning_s11")
+        expect(self.el("#method")).to_have_value("team")
+        expect(self.el("#totals")).to_have_text("15.09 km · 35.23 min")
+        self.el("#method").select_option("baseline")
+        expect(self.el("#totals")).to_have_text("19.39 km · 27.83 min")
+        summary = self.el("#pair-counts").inner_text()
+        self.el("#opponent").select_option("greedy")
+        self.assertNotEqual(self.el("#pair-counts").inner_text(), summary)
+        expect(self.el("#method")).to_have_value("baseline")
 
     def test_benchmark_detour_replay_and_routing_modes(self):
         self.page.goto(self.url + "/?case=edge_closure_detour")

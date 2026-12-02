@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Run hill climbing by default and compare all 1,000 benchmark cases**. Shared dispatch now improves the greedy plan in both demos and Benchmark v2. Re-evaluated all four modes, preserved the baseline comparison and documented the distance and finish-time tradeoff. Checked 124 Python tests, 22 Chromium tests, the JSON example, JavaScript syntax, the hosted build and rendering of all 4,000 runs.
+
 - **Integrate the final hill climbing review into the benchmark release**. Included the two optimizer regressions from #9 and clarified the range rule. Kept the shared exception and price implementation used by both the optimizer and plan comparison. Ran all 123 Python and 21 Chromium tests and the hosted build.
 
 - **Preserve feasible hill climbing results and evaluator prices**. The optimizer skips only candidate evaluations whose fleet distance exceeds the replay range, while errors from the baseline still reach the caller. Simulator results retain exact distances for ranking, and a custom evaluator can supply its own price. Both reported regressions failed before the fix. All 85 Python tests, the hosted build, and the diff whitespace check passed.

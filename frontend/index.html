@@ -26,8 +26,9 @@
     <div class="picker">
       <label><span data-ru="Сценарий">Scenario</span> <button id="browse" disabled data-ru="Выбрать">Browse cases</button></label>
       <label><span data-ru="Режим проверки">Recorded run</span> <select id="method" disabled>
-        <option value="team" data-ru="Relay · свой маршрут">Relay · Own routes</option>
-        <option value="stops" data-ru="Relay · оценщик">Relay · Evaluator routes</option>
+        <option value="team" data-ru="Hill climbing · A*">Hill climbing · A*</option>
+        <option value="stops" data-ru="Hill climbing · оценщик">Hill climbing · Evaluator</option>
+        <option value="baseline" data-ru="Базовый · оценщик">Baseline · Evaluator</option>
         <option value="greedy" data-ru="Greedy · оценщик">Archive greedy · Evaluator routes</option>
       </select></label>
     </div>
@@ -94,15 +95,22 @@
     <div class="reports">
       <article>
         <h3 data-ru="01 · Проверка всего маршрута">01 · Full route check</h3>
-        <p data-ru="Relay выбирает фургон и пару станций по самому раннему завершению доставки. A* находит путь и строит объезд при перекрытии. Оценщик проверяет каждую дорогу.">Relay assigns pickup and delivery pairs by earliest finish. Our A* router selects roads and responds to closures. The evaluator checks every submitted road.</p>
+        <p data-ru="Relay выбирает фургон и пару станций по самому раннему завершению доставки. Hill climbing меняет порядок рейсов и их распределение между фургонами, чтобы сократить пробег. A* находит путь и строит объезд при перекрытии. Оценщик проверяет каждую дорогу.">Relay assigns pickup and delivery pairs by earliest finish. Hill climbing reorders and reassigns trips to reduce distance. Our A* router selects roads and responds to closures. The evaluator checks every submitted road.</p>
         <div id="team-report"></div>
         <button id="download" data-ru="Скачать маршруты Relay в JSON">Download this case’s Relay routes</button>
         <div id="group-means"></div>
       </article>
       <article>
         <h3 data-ru="02 · Сравнение остановок">02 · Stop plans only</h3>
-        <p data-ru="Для обоих планов дороги выбирает оценщик. Greedy из архива сначала обслуживает станции с наибольшим исходным дефицитом. Relay перед каждым рейсом рассматривает все станции. Ни один метод не гарантирует оптимума.">The evaluator chooses the roads for both Relay and the archive’s greedy plan. Compare distance and finish time separately. Archive greedy serves the largest initial shortages first. Relay considers all destinations for every trip. Neither guarantees an optimum.</p>
-        <div id="paired"></div><p id="paired-note"></p>
+        <p data-ru="Для всех трёх планов дороги выбирает оценщик. Сравните наш результат после hill climbing с исходным планом или с Greedy из архива. При равном пробеге оптимизатор предпочитает более раннее завершение. Он не знает о будущих перекрытиях.">The evaluator routes all three stop plans. Compare hill climbing with our initial plan or archive greedy. The optimizer prefers an earlier finish when distances tie. It has no advance knowledge of closures.</p>
+        <div id="paired"></div>
+        <label><span data-ru="Сравнить Hill climbing с">Compare hill climbing with</span>
+          <select id="opponent">
+            <option value="baseline" data-ru="Наш базовый план">Our baseline</option>
+            <option value="greedy" data-ru="Greedy из архива">Archive greedy</option>
+          </select>
+        </label>
+        <p id="paired-note"></p>
         <div id="pair-counts"></div>
       </article>
     </div>

@@ -51,8 +51,9 @@ class CityExamples(unittest.TestCase):
     def test_improved_city_plan_is_evaluated_offline_and_replayed_with_closures(self):
         for preset in ("morning", "evening"):
             with self.subTest(preset=preset):
-                baseline = run_demo({"preset": preset})
-                improved = run_demo({"preset": preset, "method": "improved"})
+                baseline = run_demo({"preset": preset, "method": "baseline"})
+                improved = run_demo({"preset": preset})
+                self.assertEqual(improved["method"], "improved")
                 scenario = baseline["scenario"]
                 baseline_metrics = evaluate_plan(scenario, baseline["plan"], find_path)
                 improved_metrics = evaluate_plan(scenario, improved["plan"], find_path)

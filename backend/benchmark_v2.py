@@ -1,9 +1,9 @@
-"""Export the team's baseline replay in both Benchmark V2 solution formats."""
+"""Export the team's replay in both Benchmark V2 solution formats."""
 
 from fractions import Fraction
 from math import inf, nextafter
 
-from backend.providers.planner import build_plan
+from backend.dispatch import plan_dispatch
 from backend.providers.routing import find_path
 from backend.simulator import simulate
 
@@ -55,7 +55,7 @@ def _submission_stop(zone_id, action, quantity):
     return {"station_id": zone_id, "pickup" if action == "pickup" else "drop": quantity}
 
 
-def solve(case):
+def solve(case, *, optimize=True):
     """Return an explicit solution or error, the planned stops and online reroutes."""
     scenario = _scenario(case)
     paths = {}
@@ -67,7 +67,7 @@ def solve(case):
             paths[key] = find_path(graph, start, end, departure_min, blocked)
         return paths[key]
 
-    plan = build_plan(scenario, route)
+    plan = plan_dispatch(scenario, route, optimize=optimize)
     stops_only = {"routes": [
         {
             "truck_id": van["van_id"],

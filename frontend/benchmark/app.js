@@ -150,7 +150,7 @@ function startRun() {
   el("case-id").textContent = scenario.id;
   el("case-info").textContent = tr(stations.size + " stations · " + roads.size + " directed roads · ",
     "Станций " + stations.size + " · дорог " + roads.size + " · ") +
-    periodName(scenario.period) + " · " + (mode === "team" ? "Relay A*" : mode === "greedy" ? tr("Archive / evaluator", "Greedy / оценщик") : tr("Relay / evaluator", "Relay / оценщик")) +
+    periodName(scenario.period) + " · " + (mode === "team" ? "Relay A*" : mode === "greedy" ? tr("Archive / evaluator", "Greedy / оценщик") : mode === "baseline" ? tr("Baseline / evaluator", "Базовый / оценщик") : tr("Relay / evaluator", "Relay / оценщик")) +
     (scenario.difficulty === "edge" ? tr(" · Schematic", " · Схема") : "");
   el("time").max = end;
   el("end").textContent = num(end) + tr(" min", " мин");
@@ -349,7 +349,7 @@ function reportSuite() {
   el("report").hidden = false;
   showCaseResults(false);
   el("group-means").replaceChildren();
-  el("pair-counts").replaceChildren();
+  reportPairs();
   const teams = catalogue.map(row => row.metrics.team);
   const valid = teams.filter(r => !r.error);
   const full = valid.filter(r => r.complete);
@@ -357,18 +357,34 @@ function reportSuite() {
   el("suite-summary").textContent = tr("Relay’s explicit routes passed validation on ", "Маршруты Relay прошли проверку в ") + valid.length + tr(" of ", " из ") +
     teams.length + tr(" cases. ", " сценариях. ") + full.length + tr(" complete · ", " выполнено · ") + (valid.length - full.length) + tr(" partial · ", " частично · ") +
     (teams.length - valid.length) + tr(" invalid.", " с ошибками.");
-  const pairs = catalogue.map(row => row.metrics).filter(p => p.stops.complete && p.greedy.complete);
+  const groups = ["edge", "easy", "medium", "hard"].map(key => {
+    const rows = catalogue.filter(row => row.difficulty === key).map(row => row.metrics.team);
+    const complete = rows.filter(r => r.complete);
+    const mean = metric => complete.length ? num(complete.reduce((sum, r) => sum + r[metric], 0) / complete.length) : "—";
+    return [tr(key === "edge" ? "Controls" : key, {edge:"Контроль",easy:"Лёгкие",medium:"Средние",hard:"Сложные"}[key]), complete.length + " / " + rows.length, mean("distance_km"), mean("makespan_minutes")];
+  });
+  el("group-means").append(node("p", tr("Averages for complete runs only", "Средние значения для полных решений")), table([tr("Group", "Группа"), tr("Complete", "Готово"), tr("Avg km", "Ср. км"), tr("Avg min", "Ср. мин")], groups));
+}
+
+el("opponent").onchange = reportPairs;
+
+function reportPairs() {
+  const opponent = el("opponent").value;
+  el("pair-counts").replaceChildren();
+  const pairs = catalogue.map(row => row.metrics).filter(p => p.stops.complete && p[opponent].complete);
   function compare(metric) {
-    const deltas = pairs.map(p => p.stops[metric] - p.greedy[metric]);
+    const deltas = pairs.map(p => p.stops[metric] - p[opponent][metric]);
     return [deltas.filter(v => v < -eps).length, deltas.filter(v => Math.abs(v) <= eps).length, deltas.filter(v => v > eps).length];
   }
-  el("paired-note").textContent = tr("Across ", "Оба плана выполнены в ") + pairs.length + tr(" cases completed by both, Relay compared with archive greedy", " сценариях. Результат Relay относительно Greedy из архива");
+  el("paired-note").textContent = tr("Across ", "Оба плана выполнены в ") + pairs.length + tr(" cases completed by both", " сценариях");
   for (const [label, key] of [[tr("Distance", "Пробег"), "distance_km"], [tr("Finish time", "Время рейсов"), "makespan_minutes"]]) {
     const [lower, tied, higher] = compare(key);
     const row = node("div");
     row.className = "comparison";
     const sum = method => pairs.reduce((total, p) => total + p[method][key], 0);
-    const delta = sum("greedy") ? (100 * (sum("stops") / sum("greedy") - 1)).toFixed(1).replace(".", tr(".", ",")) + "%" : "—";
+    const reference = sum(opponent);
+    const change = reference ? 100 * (sum("stops") / reference - 1) : null;
+    const delta = change === null ? "—" : (change > 0 ? "+" : "") + change.toFixed(2).replace(".", tr(".", ",")) + "%";
     row.append(node("b", label + tr(" · mean ", " · в среднем ") + delta), node("span", lower + tr(" lower · ", " меньше · ") + tied + tr(" tied · ", " поровну · ") + higher + tr(" higher", " больше")));
     const bar = node("div");
     for (const count of [lower, tied, higher]) {
@@ -379,13 +395,6 @@ function reportSuite() {
     row.append(bar);
     el("pair-counts").append(row);
   }
-  const groups = ["edge", "easy", "medium", "hard"].map(key => {
-    const rows = catalogue.filter(row => row.difficulty === key).map(row => row.metrics.team);
-    const complete = rows.filter(r => r.complete);
-    const mean = metric => complete.length ? num(complete.reduce((sum, r) => sum + r[metric], 0) / complete.length) : "—";
-    return [tr(key === "edge" ? "Controls" : key, {edge:"Контроль",easy:"Лёгкие",medium:"Средние",hard:"Сложные"}[key]), complete.length + " / " + rows.length, mean("distance_km"), mean("makespan_minutes")];
-  });
-  el("group-means").append(node("p", tr("Averages for complete runs only", "Средние значения для полных решений")), table([tr("Group", "Группа"), tr("Complete", "Готово"), tr("Avg km", "Ср. км"), tr("Avg min", "Ср. мин")], groups));
 }
 
 function reportCase() {
@@ -395,7 +404,7 @@ function reportCase() {
       result.error ? "—" : num(result.distance_km), result.error ? "—" : num(result.makespan_minutes)];
   }
   el("team-report").replaceChildren(node("p", scenario.id), table(headers, [metrics("Relay", record.team)]));
-  el("paired").replaceChildren(node("p", scenario.id), table(headers, [metrics("Relay", record.stops), metrics("Greedy", record.greedy)]));
+  el("paired").replaceChildren(node("p", scenario.id), table(headers, [metrics("Hill climbing", record.stops), metrics(tr("Baseline", "Базовый"), record.baseline), metrics("Greedy", record.greedy)]));
   el("download").disabled = !record.solution || !!record.team.error;
   showCaseResults(true);
 }
@@ -464,7 +473,7 @@ async function init() {
     catalogue = await (await asset("index.json")).json();
     reportSuite();
     const query = new URLSearchParams(location.search);
-    el("method").value = ["team","stops","greedy"].includes(query.get("run")) ? query.get("run") : "team";
+    el("method").value = ["team","stops","baseline","greedy"].includes(query.get("run")) ? query.get("run") : "team";
     const id = query.get("case") || "medium_night_s36";
     const row = catalogue.find(row => row.id === id);
     if (row) return loadCase(row);

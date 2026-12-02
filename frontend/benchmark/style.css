@@ -186,6 +186,8 @@ body:has(.expanded) { overflow: hidden; }
 @media(max-width: 380px) {
   nav { font-size: 12px; gap: 6px; }
   #method { font-size: 12px; }
+  .reports table { font-size: 12px; }
+  .reports :is(td,th) { padding-inline: 2px; }
   #expand { padding-inline: 6px; }
 }
 body:has(#report[hidden]) #results-link { visibility: hidden; }

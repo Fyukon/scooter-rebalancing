@@ -14,7 +14,7 @@ const blockedVans = new Set();
 
 const view = {
   preset: "morning",
-  method: "baseline",
+  method: "improved",
   customEvents: [],
   data: null,
   minute: 0,

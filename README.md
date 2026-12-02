@@ -15,13 +15,15 @@ PLAYWRIGHT_SKIP_BROWSER_GC=1 uv run --no-project --with playwright playwright in
 uv run --no-project --with playwright python -m unittest -v tests.browser_replay
 ```
 
+The default planner runs greedy assignment followed by hill climbing. This applies to the interactive map, the JSON example and the benchmark exporter. Select **Baseline** in Innopolis or send `"method": "baseline"` to run the greedy assignment alone.
+
 ## Benchmark v2
 
 Both maps support English and Russian. The language selector preserves the current replay position. Use `?lang=ru` or `?lang=en` to share a language-specific view. Without a URL preference the page uses the saved choice, then the browser language. Scenario and road IDs stay unchanged.
 
 The home page replays all 1,000 cases in the pinned V2 archive. Use **Browse cases** to filter by group, period or ID. The default case, `medium_night_s36`, starts with 13 scooters already picked up at minute zero. Select the gold reroute at 3.12 min to see van v2 avoid the road that closed at minute 2.
 
-**Results & method** separates explicit routes from stop plans with evaluator routing. Download the team's explicit solution for the selected case from that section. See [Benchmark v2](docs/benchmark-v2.md) for the data contract, measured results, limitations and regeneration steps. The hosted and local benchmark pages read the same static records.
+**Results & method** compares hill climbing against our baseline and archive greedy. It separates explicit routes from stop plans with evaluator routing. Download the team's explicit solution for the selected case from that section. See [Benchmark v2](docs/benchmark-v2.md) for the data contract, measured results, limitations and regeneration steps. The hosted and local benchmark pages read the same static records.
 
 ## Innopolis map
 
@@ -31,7 +33,7 @@ The offline backdrop and approximate landmark positions come from [OpenStreetMap
 
 ## City-scale examples
 
-Use the Scenario selector to switch between city operations and the three guided examples. Select a van to follow its assigned stops and highlighted roads. The larger cases use the greedy baseline planner, nonzero service times and A* routing on a nine-node, 24-edge city map.
+Select **Baseline** to reproduce the table below. Use the Scenario selector to switch between city operations and the three guided examples. Select a van to follow its assigned stops and highlighted roads. The larger cases use the greedy baseline planner, nonzero service times and A* routing on a nine-node, 24-edge city map.
 
 | Scenario | What to watch with Baseline | Baseline replay outcome |
 |---|---|---|

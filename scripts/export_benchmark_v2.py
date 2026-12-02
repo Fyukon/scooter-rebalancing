@@ -19,7 +19,7 @@ EVALUATOR_SHA256 = "20aafab6e95d3930856facebdc01c571ba0c60bfcc03573743e2cca2ec43
 # SHA-256 of the concatenated raw digests of the official greedy files in manifest order.
 GREEDY_SOLUTIONS_SHA256 = "1f5d8367565a81d6a971025a7fc4c253e64666b7883aab1a854565ccde9cda5c"
 METRICS = ("complete", "unmet_target", "distance_km", "makespan_minutes")
-METHODS = ("team", "stops", "greedy")
+METHODS = ("team", "stops", "baseline", "greedy")
 CASE_FIELDS = ("id", "period", "difficulty", "deadline_minutes", "nodes", "stations", "trucks", "events")
 CASES_PER_SHARD = 25
 MAX_SHARD_BYTES = 5_000_000
@@ -110,8 +110,14 @@ def _case_payload(evaluator, solve, row, case_data, baseline_data):
         else:
             team_run = _evaluate(evaluator, case, solution, explicit=True)
         stops_run = _evaluate(evaluator, case, stops, explicit=False)
+    try:
+        _, base_stops, _ = solve(case, optimize=False)
+        base_run = _evaluate(evaluator, case, base_stops, explicit=False)
+    except ValueError as exc:
+        base_run = {"error": str(exc)}
     return {
         "case": _playback_case(case),
+        "baseline": base_run,
         "team": team_run,
         "stops": stops_run,
         "greedy": _evaluate(evaluator, case, saved_baseline, explicit=False),

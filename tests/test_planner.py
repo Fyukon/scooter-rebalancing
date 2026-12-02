@@ -247,10 +247,10 @@ class GreedyPlannerTests(unittest.TestCase):
         self.assertEqual(scenario, before)
         self.assertEqual(build_plan(scenario, find_path), first)
 
-    def test_dispatch_uses_the_greedy_plan(self):
+    def test_baseline_dispatch_uses_the_greedy_plan(self):
         for preset, status, deficit in (("morning", "completed", 0), ("evening", "partial", 8)):
             with self.subTest(preset=preset):
-                run = run_demo({"preset": preset})
+                run = run_demo({"preset": preset, "method": "baseline"})
                 self.assertEqual(run["plan"], build_plan(load_scenario(preset), find_path))
                 self.assertEqual(run["events"], preset_events(preset))
                 self.assertEqual((run["result"]["status"], run["result"]["deficit_at_deadline"]),
