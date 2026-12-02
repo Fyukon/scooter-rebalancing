@@ -12,9 +12,11 @@ Use this file to record alternatives worth trying. Track each proposal separatel
 - Scenario, metric, and decision criterion for comparing the options.
 - Team decision and experimental results when available.
 
-## 2026-12-01 · Road routing · Planned, not implemented
+## 2026-12-01 · Road routing · Implemented
 
-Owner 3 plans to use A* from [Lecture 6](course-materials.md#lectures) and [Assignment 1](../reference/course_algorithms/01_astar_online_replanning_hw1.py) to find the fastest open path to the next stop. After a closure, the simulator will call the same `find_path` from the next junction. The demo currently uses Dijkstra. The planned change preserves `PathResult`: minutes first, kilometers to break ties, and an explicit unreachable result. In the [closure fixture](../skills/references/integration.md), closing B→C at minute 1 must still yield B→D→C from B and delivery of all eight scooters at minute 7.
+Owner 3 replaced the demo's Dijkstra search with A* from [Lecture 6](course-materials.md#lectures) and [Assignment 1](../reference/course_algorithms/01_astar_online_replanning_hw1.py). A reverse BFS counts the minimum remaining hops on open roads; pricing each hop at the fastest open road gives a time bound without trusting map coordinates. This adds a pass over the graph per query. In the [two-branch test](../tests/test_providers.py), changing the goal changes which branch A* expands; uniform-cost search expanded both. Fewer forward expansions do not by themselves imply lower total runtime.
+
+`PathResult` still reports minutes first, kilometers to break ties, and unreachable when no open path exists. The simulator calls the same router from the next junction after a closure. In the [closure fixture](../skills/references/integration.md), closing B→C at minute 1 yields B→D→C from B and delivery of all eight scooters at minute 7.
 
 ## 2026-12-01 · Route optimization · Proposed
 
@@ -52,6 +54,8 @@ If hill climbing stalls from several different starting plans, team member 4 can
 
 ## 2026-12-01 · Timestamp normalization in simulator.py & A* admissibility guard · Proposed
 
+**Routing decision:** The geometric guard below was considered but is not needed by the [implemented hop-based router](#2026-12-01--road-routing--implemented). The simulator timestamp proposal remains open.
+
 - **Date, author, module, status:** 2026-12-01 · Owner 3 (Routing) / Owner 5 (Simulator) · `Proposed`
 - **Current behavior & problem:** `backend/simulator.py` advances simulation time using raw `float` equality (`van.exit_min == minute`, `van.service_end == minute`, `closures.pop(minute, [])`, `minute = min(next_actions)`). In IEEE-754 floating-point arithmetic, a departure at `0.3` sorts before a closure timestamp computed as `0.1 + 0.2` (`0.30000000000000004`), allowing a van to enter an edge that should already be closed. The same issue changes deadline scoring: on the normal preset with AB = 0.1 min, BC = 0.2 min and deadline = 0.3 min, the existing engine reports a completed run at 0.30000000000000004 with eight scooters missing at the deadline. The intended result is an on-time delivery with zero deficit. Separately, an `A*` heuristic `straight_line_dist_km / v_max` loses admissibility if `v_max` underestimates the fastest edge speed or uses inconsistent units (e.g., `km/h` instead of `km/min` for minute edge weights).
 - **Proposed change vs. keeping current:** Use integer ticks of 0.0000001 min. At scenario and closure ingress, validate decimal inputs at their supplied precision before converting to ticks. Accept finite, nonnegative times and durations that are exact multiples of the tick, with edge durations requiring at least one tick. For programmatically supplied floats, require a unique tick whose canonical float value is within one ULP; this absorbs binary representation error such as `0.1 + 0.2`. Reject off-grid values and perform all scheduling and comparisons on ticks after conversion. For a fixed traffic period, the [A* reference](../reference/course_algorithms/README.md) suggests a Euclidean heuristic only when coordinates are in known distance units convertible to km and every active edge's endpoint distance is at most its road length. Then use `straight_line_km / max(edge.km / edge.minutes)` over all active edges. Use `h = 0` for display coordinates, failed geometry checks, or an unavailable positive speed bound.
@@ -68,7 +72,7 @@ If hill climbing stalls from several different starting plans, team member 4 can
 
 ## Historical design notes (outside the implementation plan)
 
-These earlier alternatives are retained for context. In particular, regret-2 insertion, transportation flow, large neighborhood search, multi-objective path labels and external solvers have no cited course source here. None is scheduled for implementation or comparison. The [routing decision above](#2026-12-01--road-routing--planned-not-implemented) supersedes the earlier pathfinding options.
+These earlier alternatives are retained for context. In particular, regret-2 insertion, transportation flow, large neighborhood search, multi-objective path labels and external solvers have no cited course source here. None is scheduled for implementation or comparison. The [routing decision above](#2026-12-01--road-routing--implemented) supersedes the earlier pathfinding options.
 
 <details>
 <summary>Earlier design options and suggested comparisons</summary>
