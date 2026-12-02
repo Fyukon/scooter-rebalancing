@@ -4,6 +4,10 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Sync routing contract tests with main**. Resolved the changelog conflict and kept the entries from both branches. All 28 Python unit tests and the diff whitespace check passed.
+
+- **Test the public routing contract**. Added direct provider tests for time-first route selection, distance ties, closures, improved routes to an intermediate node, and the unreachable result used by routing clients. All 28 unit tests passed. The new cases also detected six in-memory faults in route selection, closure handling and result fields.
+
 - **Integrated the course audit with Innopolis replay**. Kept both sets of changelog entries and updated the UI guide for the reachable evening endpoint. Rebuilt and checked Python and Chrome replay tests.
 
 - **Mapped the replay to Innopolis landmarks**. Added an offline OpenStreetMap backdrop, projected city locations and local names across both preset families and the route sheet. The demo uses synthetic directed links and costs. Checked 24 Python tests, five Chrome regressions and desktop and phone screenshots.
