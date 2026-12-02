@@ -18,7 +18,7 @@ Notebook outputs and widget metadata were removed. The annealing and ant-system 
 
 ## Geometry check for A*
 
-The reference A→B road spans two display units but is only 1 km long. Treating screen units as kilometers can [return a slower path](../../docs/solutions_potential.md). Instead of copying the assignment's Manhattan distance on a grid, the demo counts minimum remaining hops on the open directed graph using the [Assignment 1 BFS pattern](07_bfs_and_benchmark_harness_hw1.py). Multiplying by the minimum open-road duration bounds travel time without coordinates. The bound is consistent: traversing one road can reduce the hop count by at most one, and that road costs at least the minimum duration.
+The Campus 5 → University link has a simulated length of 1 km independent of the map projection. Treating screen units as kilometers can [return a slower path](../../docs/solutions_potential.md). Instead of copying the assignment's Manhattan distance on a grid, the demo counts minimum remaining hops on the open directed graph using the [Assignment 1 BFS pattern](07_bfs_and_benchmark_harness_hw1.py). Multiplying by the minimum open-road duration bounds travel time without coordinates. The bound is consistent: traversing one road can reduce the hop count by at most one, and that road costs at least the minimum duration.
 
 ## Important Warning: `2-opt` on Directed Graphs (`04_tabu_search_tsp_2opt.ipynb`)
 
