@@ -4,6 +4,16 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Sync scenario loader with the greedy planner and router**: Integrated main at `670d114` and preserved both changelog histories. The service clock regression now passes an explicit eight-scooter plan to the simulator so deadline filtering in the greedy planner cannot bypass the overflow guard. It still checks strict JSON and the retained cargo. Clarified the custom file example's entry point. All 58 Python tests, five Chrome replay tests, the hosted build and the diff whitespace check passed.
+
+- **Guard against service clock overflow**: The simulator rejects a stop whose accumulated completion time is non-finite before recording a service event or reserving stock. Added a JSON-loaded detour regression where each service duration is finite but the second would overflow the common clock. The invalid replay retains the collected scooters and serializes with `allow_nan=False`. All 40 Python tests and five Chrome replay tests passed.
+
+- **Sync scenario loader branch with main**: Integrated the public routing contract tests from main and preserved both changelog histories. All 39 Python tests passed with `python3 -m unittest`, and the diff whitespace check passed.
+
+- **Fix scenario loader review findings**: Duplicate keys and out-of-range JSON numbers now report the full field path. The loader also rejects a service rate whose duration at the largest van capacity would be non-finite. Documented and tested running a custom file with explicit van and zone IDs through the simulator. All 35 tests passed with `python3 -m unittest`, and the documented example completed in 7 minutes over 4 km.
+
+- **Load and validate JSON scenarios**: Added a Python file entry point for the existing Scenario shape. It preserves map data for the Innopolis dashboard and reports invalid values and unknown nodes with the relevant field path. Named presets and closure commands keep their existing dispatch path. All 32 tests passed with `python3 -m unittest -v`. A local Chrome smoke test replayed the JSON-loaded detour and showed the station label from the file, 4 km, 7 minutes and zero deficit.
+
 - **Sync A* with the baseline planner**. Resolved the changelog conflict and kept the routing and planner entries. The combined branch passed all 46 Python unit tests and the diff whitespace check.
 
 - **Prune roads that cannot reach the routing goal**. Mark the junctions that can reach the goal via open directed roads before running A*. Dispatch receives the same route results. The regression covers a route with an isolated branch and a fully blocked destination. All 30 Python unit tests passed. A 14-node unreachable case now returns before A* removes any queue entries.

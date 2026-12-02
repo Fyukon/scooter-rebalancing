@@ -256,13 +256,25 @@ def simulate(scenario, plan, find_path, events=()):
                 if quantity > stocks[zone_id] - reserved_pickups[zone_id]:
                     fail(van_id, van, "invalid", f"Zone {zone_id} has insufficient stock for van {van_id}.", zone_id=zone_id)
                     continue
-                reserved_pickups[zone_id] += quantity
             elif quantity > van.load:
                 fail(van_id, van, "invalid", f"Van {van_id} has insufficient load at {zone_id}.", zone_id=zone_id)
                 continue
+            try:
+                service_end = minute + service_rate * quantity
+            except OverflowError:
+                service_end = None
+            if not _number(service_end):
+                fail(
+                    van_id, van, "invalid",
+                    f"Van {van_id} has a non-finite service completion time at {zone_id}.",
+                    zone_id=zone_id,
+                )
+                continue
+            if action == "pickup":
+                reserved_pickups[zone_id] += quantity
             van.path.clear()
             van.service_start = minute
-            van.service_end = minute + service_rate * quantity
+            van.service_end = service_end
             if van.service_end == minute:
                 finish_service(van_id, van)
             else:
