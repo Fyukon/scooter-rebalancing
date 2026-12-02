@@ -105,8 +105,7 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
   if (view.loading) return;
   pause();
   view.loading = true;
-  get("notice").hidden = true;
-  get("retry").hidden = true;
+  get("run-error").hidden = true;
   scenarioSelect.value = preset;
   renderControls();
   try {
@@ -137,9 +136,8 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
     seek(minute);
   } catch (error) {
     get("notice").textContent = `Could not load the run. ${error.message}`;
-    get("notice").hidden = false;
+    get("run-error").hidden = false;
     get("retry").onclick = () => loadRun({preset, method, events, minute, road});
-    get("retry").hidden = false;
     if (!view.data) get("network-summary").textContent = "Scenario unavailable.";
   } finally {
     view.loading = false;
@@ -236,6 +234,7 @@ function step(direction) {
 }
 
 function renderSnapshot() {
+  const frameChanged = view.renderedFrame !== currentFrame();
   view.renderedFrame = currentFrame();
   view.renderedFinish = finished();
   const history = view.data.result.frames.slice(0, view.index + 1).flatMap(
@@ -267,7 +266,7 @@ function renderSnapshot() {
   get("fleet-shortage").textContent = Object.entries(view.data.scenario.zones).reduce(
     (sum, [id, zone]) => sum + Math.max(0, zone.target - frame.stocks[id]), 0,
   );
-  renderMapEvents(frame);
+  if (frameChanged) renderMapEvents(frame);
   renderUpdate(history);
   renderFleet(failed);
   renderEvents(history);
@@ -664,6 +663,11 @@ function drawMap() {
     balances.get(zone.node_id).push({id, delta: frame.stocks[id] - zone.target});
   }
   const occupied = Object.values(layout.points).map(p => ({ x: p.x - 8, y: p.y - 8, w: 16, h: 16 }));
+  for (const segment of layout.segments) {
+    if (!frame.blocked_edges.includes(segment.id)) continue;
+    const p = pointOn(segment, .55);
+    occupied.push({ x: p.x - 11, y: p.y - 11, w: 22, h: 22 });
+  }
   for (const [id, point] of Object.entries(layout.points)) {
     occupied.push(drawNode(point, id, balances.get(id), id === targetNode));
   }
@@ -939,6 +943,10 @@ function syncFullscreen() {
   for (const item of document.querySelectorAll(".topbar, .dispatch > :not(.deck), .fleet")) {
     item.inert = fallback;
   }
+  if (fullMap.getAttribute("aria-pressed") !== String(active)) {
+    layout = null;
+    drawMap();
+  }
   fullMap.setAttribute("aria-pressed", String(active));
   fullMap.textContent = active ? "Exit full screen" : "Full screen";
 }
@@ -1037,6 +1045,7 @@ function showComparison() {
   add("Extra trials", p => p.trials ?? "Unknown");
   for (const [phase, label] of [["forecast", "Open roads"], ["result", "Replay"]]) {
     add(label + " · status", p => p[phase].status);
+    rows.at(-1).style = "phase";
     if (plans.some(p => p[phase].reason)) add(label + " · reason", p => p[phase].reason || "—");
     add(label + " · deadline", p => p[phase].deadline_met ? "Met" : "Missed");
     add("Missing at deadline", p => p[phase].deficit_at_deadline);

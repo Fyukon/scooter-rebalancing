@@ -4,6 +4,14 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Carry replay review fixes into optimized dispatch**. Preserved the optimizer and price contract while incorporating the comparison, marker and fullscreen fixes from the map branch. Checked 92 Python tests, 14 Chrome tests and the hosted build.
+
+- **Keep replay distances within the browser's numeric range**. Adopted #9's range guard and integer and fractional regressions in the simulator. Totals outside the finite browser range raise ValueError before JSON serialization. All 68 Python tests and the hosted build passed.
+
+- **Fix comparison ranking and fullscreen replay feedback**. Brought the shared exact fleet distance, explicit null validation, phase outcomes and cached playback controls from #16 into the map branch. The optimizer remains a stub here. Moved retry controls into the fullscreen panel, refreshed the projection on fullscreen changes, retained expanded captions for the same frame and reserved space for closed-road markers. Verified 66 Python tests, 12 Chrome replay tests, JavaScript syntax, the hosted build and the staged diff. The phone marker and unchanged-size fullscreen regressions failed before the fixes.
+
+- **Merge the JSON scenario loader and balances into map replay**. Retained both changelog histories while integrating main through #15. The shared planner now uses scenario-provider balances and the JSON demo runs alongside the map. All 64 Python tests passed.
+
 - **Show each station balance at shared map nodes**. Group stations by road node and draw a labeled line per zone. Opposite balances remain visible regardless of input order. Checked 11 Chrome regressions including two stations sharing one junction.
 
 - **Keep exact route prices through evaluator wrappers**. The simulator attaches the exact fractional fleet total to its numeric price. Hill climbing and the trip reference use that sum directly. Custom price replacements take precedence and JSON still exposes a number. The new wrapped evaluator regression failed before the fix. All 92 Python tests passed afterwards. Checked strict JSON for both methods in all five presets, a deep copy of a fractional price and the staged whitespace diff.
