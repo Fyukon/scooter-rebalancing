@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-03
 
+- **Compare two algorithms and replay their maps on a shared clock**. Replaced the mixed ranking and validation panels with two matched selectors, mean fleet distance and last-van finish time. Added synchronized replays and a lookup for existing cde789e recordings. Updated local asset serving and documentation. All 127 unit tests and 24 browser tests passed. Verified identical inputs and delivery totals for all 1,000 archived case pairs and inspected the desktop layouts.
+
 - **Restore the dashboard from PR 20**. Reverted the comparison interface, README and browser tests from 6a4a914. Verified that all tracked files except this log match be312e9. All 127 unit tests passed.
 
 - **Compare matched algorithms across individual benchmark runs**. Replaced validation details and mixed rankings with a replay table and signed distance and finish-time charts for each case. Added matched comparisons, filters and sorting in both languages. Updated the replay tests and README. All 127 unit tests and 23 browser tests passed. Verified the desktop layout and left all stored benchmark records unchanged.

@@ -21,9 +21,11 @@ The default planner runs greedy assignment followed by hill climbing. A complete
 
 Both maps support English and Russian. The language selector preserves the current replay position. Use `?lang=ru` or `?lang=en` to share a language-specific view. Without a URL preference the page uses the saved choice, then the browser language. Scenario and road IDs stay unchanged.
 
-The home page replays all 1,000 cases in the pinned V2 archive. Use **Browse cases** to filter by group, period or ID. The default case is `easy_morning_s11`. Click a comparison row to inspect the same van and minute (capped at that run’s finish). Switch to **All 1000** for means over cases completed by all four methods. The map stays on the individual case. The adaptive row uses Relay A*, while the three fixed plans use evaluator routing. Another case, `medium_night_s36`, starts with 13 scooters already picked up at minute zero. Select the gold reroute at 3.12 min to see van v2 avoid the road that closed at minute 2.
+The map replays all 1,000 pinned V2 cases. Choose a difficulty, period and case number. The download contains the adaptive Relay submission.
 
-**Results & method** compares actual A* routes against the previous release and pre-departure stop plans against our baseline and archive greedy. Try `easy_morning_s11` and select the reassignment at minute 2. It separates explicit routes from stop plans with evaluator routing. Download the team's explicit solution for the selected case from that section. See [Benchmark v2](docs/benchmark-v2.md) for the data contract, measured results, limitations and regeneration steps. The hosted and local benchmark pages read the same static records.
+**Compare** shows mean fleet distance and last-van finish time for two methods across the full suite, one group or a single scenario. Both methods must complete. The highlighted percentage is the reduction relative to the larger value for that metric. Switching between routing families also changes the opponent to keep the comparison valid.
+
+**Two maps** plays the selected case on a shared clock. Each map stops at its own finish. Both views support three evaluator-routed initial plans and two explicit Relay A* releases. Previous-release replays use the existing shards from cde789e through a separate lookup. The clock measures simulated travel. See [Benchmark v2](docs/benchmark-v2.md) for the data contract and regeneration steps.
 
 ## Innopolis map
 

@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#132e30">
   <title data-ru="Relay · Сценарии Benchmark v2">Relay · Benchmark v2 replay</title>
-  <link rel="stylesheet" href="/benchmark/style.css?v=local-review8">
+  <link rel="stylesheet" href="/benchmark/style.css?v=duel1">
   <script defer src="/language.js?v=adaptive1"></script>
   <script defer src="/benchmark/map.js"></script>
-  <script defer src="/benchmark/app.js?v=local-review8"></script>
+  <script defer src="/benchmark/duel.js?v=duel1"></script>
+  <script defer src="/benchmark/app.js?v=duel1"></script>
 </head>
 <body>
 <header class="top">
@@ -20,19 +21,20 @@
   </nav>
 </header>
 <main class="wrap">
+  <div id="views">
+    <button data-view="map" data-ru="Карта">Map</button>
+    <button data-view="compare" data-ru="Сравнение">Compare</button>
+    <button data-view="race" data-ru="Две карты">Two maps</button>
+  </div>
   <div class="intro">
-    <div><h1 data-ru="Доставка самокатов">Scooter deliveries</h1><p data-ru="Задача — перевезти лишние самокаты туда, где их не хватает, и успеть к сроку. Сравните наши планы Relay с Greedy из архива.">Move spare scooters to the stations running short before the deadline. Compare our Relay plans with archive greedy.</p></div>
+    <div><h1 data-ru="Доставка самокатов">Scooter deliveries</h1><p data-ru="Задача — перевезти лишние самокаты туда, где их не хватает, и успеть к сроку. ">Move spare scooters to the stations running short before the deadline. </p></div>
     <div class="picker">
       <div class="case-filters">
         <label><span data-ru="Сложность">Difficulty</span><select id="inline-group" disabled></select></label>
         <label><span data-ru="Время суток">Period</span><select id="inline-period" disabled></select></label>
         <label><span data-ru="Номер кейса">Case number</span><select id="inline-case" disabled></select></label>
       </div>
-      <label><span data-ru="Режим проверки">Recorded run</span> <select id="method" disabled>
-        <option value="team" data-ru="Адаптивный · A*">Adaptive · A*</option>
-        <option value="baseline" data-ru="Базовый · оценщик">Baseline · Evaluator</option>
-        <option value="greedy" data-ru="Greedy · оценщик">Archive greedy · Evaluator routes</option>
-      </select></label>
+
     </div>
   </div>
   <p id="message" role="status">Loading verified replays…</p>
@@ -69,21 +71,15 @@
       </div>
     </div>
     <aside class="inspector">
-      <section id="compare-runs" aria-labelledby="compare-title">
-        <div class="split">
-          <h2 id="compare-title" data-ru="Сравнение">Compare plans</h2>
-        </div>
-        <p class="sub" id="compare-complete"></p>
-        <table id="run-table" aria-labelledby="compare-title">
-          <thead><tr>
-            <th scope="col" data-ru="Показать на карте">Show on map</th>
-            <th scope="col" title="Combined distance of all vans" data-ru-title="Общий пробег всех фургонов" data-ru="Пробег, км">Fleet km</th>
-            <th scope="col" title="Time until the last delivery" data-ru-title="Время до последней доставки" data-ru="Финиш, мин">Finish, min</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table>
-
-        <p id="plan-description" class="sub"></p>
+      <section id="single-run">
+      <label><span data-ru="Режим проверки">Recorded run</span> <select id="method" disabled>
+        <option value="team" data-ru="Адаптивный · A*">Adaptive · A*</option>
+        <option value="stops" data-ru="Hill climbing · оценщик">Hill climbing · evaluator</option>
+        <option value="baseline" data-ru="Базовый · оценщик">Baseline · Evaluator</option>
+        <option value="greedy" data-ru="Greedy · оценщик">Archive greedy · Evaluator routes</option>
+      </select></label>
+        <p class="sub" id="plan-description"></p>
+        <button id="download" data-ru="Маршрут адаптивного Relay ↓ JSON">Adaptive Relay route ↓ JSON</button>
       </section>
 
       <section>
@@ -105,54 +101,36 @@
     <dialog id="details"><header class="split"><h2 id="detail-title"></h2><button data-close aria-label="Close" data-ru-aria-label="Закрыть">×</button></header><div id="detail-body"></div></dialog>
   </section>
 
-  <section id="report" hidden>
-    <header class="split"><h2 data-ru="Результаты проверки">Benchmark results</h2><a href="#" data-ru="К карте ↑">Back to replay ↑</a></header>
-    <div class="results-controls" aria-label="Results scope" data-ru-aria-label="Область результатов">
-      <button id="results-case" aria-pressed="true" data-ru="Текущий кейс">Current case</button>
-      <button id="results-suite" aria-pressed="false" data-ru="Сводка по набору">Suite summary</button>
-      <label id="results-group-wrap" hidden><span data-ru="Сложность">Difficulty</span> <select id="results-group"></select></label>
+  <section id="duel" hidden>
+    <div id="scope-wrap">
+      <select id="scope" aria-label="Scope" data-ru-aria-label="Выбор сценариев">
+        <option value="" data-ru="Среднее · все сценарии">Mean · All scenarios</option>
+        <option value="easy" data-ru="Среднее · лёгкие">Mean · Easy</option>
+        <option value="medium" data-ru="Среднее · средние">Mean · Medium</option>
+        <option value="hard" data-ru="Среднее · сложные">Mean · Hard</option>
+        <option value="edge" data-ru="Среднее · контрольные">Mean · Controls</option>
+        <option value="case" data-ru="Сценарий на карте">Current scenario</option>
+      </select>
     </div>
-    <div id="visible-results"></div>
-        <div class="download-tools"><button id="download" data-ru="Скачать маршрут Relay в JSON">Download Relay route JSON</button>
-<span class="download-help" tabindex="0" aria-describedby="download-tooltip">*<span id="download-tooltip" role="tooltip" data-ru="Файл решения Relay: фургоны, порядок остановок, объёмы погрузки и разгрузки и рёбра маршрута. Его можно передать оценщику.">The Relay solution: vans, ordered stops, pickup and drop quantities, and road IDs. The evaluator can score it.</span></span></div>
-    <details id="historical-results"><summary data-ru="Подробности проверки">Validation details</summary>
-    <p id="suite-summary"></p>
-    <div class="reports">
-      <article>
-        <h3 data-ru="01 · Проверка всего маршрута">01 · Full route check</h3>
-        <p data-ru="Обе версии используют A*. Теперь hill climbing сокращает пробег, сохраняя прогноз времени в пределах исходного плана. При перекрытии можно передать ещё не начатый рейс другому фургону. Прежняя версия (cde789e) отдавала приоритет пробегу и только искала объезд.">Both versions use A*. Hill climbing now limits forecast finish time to that of the initial plan. A closure can trigger a transfer of unstarted trips. The previous release (cde789e) prioritized distance and only rerouted around closures.</p>
-        <p id="previous-note"></p><div id="previous-counts"></div>
-        <div id="team-report"></div>
-        <div id="group-means"></div>
-      </article>
-      <article>
-        <h3 data-ru="02 · Сравнение остановок">02 · Stop plans only</h3>
-        <p data-ru="Здесь сравниваются планы до выезда. Дороги выбирает оценщик, рейсы при перекрытии не перераспределяются. Сравните наш результат после hill climbing с исходным планом или с Greedy из архива. При равном пробеге оптимизатор предпочитает более раннее завершение. Он не знает о будущих перекрытиях.">The evaluator routes all three pre-departure plans without reassigning trips. Compare hill climbing with our initial plan or archive greedy. The optimizer prefers an earlier finish when distances tie. It has no advance knowledge of closures.</p>
-        <div id="paired"></div>
-        <label><span data-ru="Сравнить Hill climbing с">Compare hill climbing with</span>
-          <select id="opponent">
-            <option value="baseline" data-ru="Наш базовый план">Our baseline</option>
-            <option value="greedy" data-ru="Greedy из архива">Archive greedy</option>
-          </select>
-        </label>
-        <p id="paired-note"></p>
-        <div id="pair-counts"></div>
-      </article>
+    <div id="pair-head">
+      <label><b>A</b><select id="side-a" aria-label="Algorithm A" data-ru-aria-label="Алгоритм A"></select></label>
+      <button id="swap" title="Swap sides" data-ru-title="Поменять местами" aria-label="Swap sides" data-ru-aria-label="Поменять местами">⇄</button>
+      <label><b>B</b><select id="side-b" aria-label="Algorithm B" data-ru-aria-label="Алгоритм B"></select></label>
     </div>
-    </details>
+    <p id="pair-caption" role="status"></p>
+    <div id="stats" aria-live="polite"></div>
+    <div id="race" hidden>
+      <div id="tracks"></div>
+      <div id="race-controls">
+        <button id="race-play"></button>
+        <output id="race-clock"></output>
+        <input id="race-time" type="range" min="0" step="any" aria-label="Elapsed minutes" data-ru-aria-label="Прошло минут">
+        <select id="race-speed" aria-label="Speed" data-ru-aria-label="Скорость">
+          <option value="1">1×</option><option value="3" selected>3×</option><option value="8">8×</option>
+        </select>
+      </div>
+    </div>
   </section>
-<section id="algorithm-guide"><h2 data-ru="Как работают алгоритмы">How the algorithms work</h2><div class="guide-panels">
-<details id="guide-baseline"><summary data-ru="Базовый">Baseline</summary><p class="guide-intro" data-ru="Greedy назначает рейсы, A* строит путь между остановками. В сохранённом базовом прогоне этой сборки дороги выбирает оценщик.">Greedy assigns trips and A* finds roads between stops. The stored baseline here uses evaluator routing.</p><div class="algorithm-flow"><div class="flow-node " data-ru="В A есть 8 лишних самокатов. В C не хватает 8.">A has 8 spare scooters. C needs 8.</div><div class="flow-node " data-ru="Greedy назначает погрузку в A и доставку в C.">Greedy assigns pickup at A and delivery at C.</div><div class="flow-node decision" data-ru="Фургон уже в A?">Is the van at A?</div><div class="flow-branch"><div class="flow-node " data-ru="Да → погрузить 8">Yes → load 8</div><div class="flow-node " data-ru="Нет → A* строит путь до A, затем погрузка">No → A* routes to A, then load 8</div></div><div class="flow-node " data-ru="A* строит путь A → B → C.">A* finds A → B → C.</div><div class="flow-node decision" data-ru="Можно въехать на B → C?">Can the van enter B → C?</div><div class="flow-branch"><div class="flow-node " data-ru="Да → ехать в C">Yes → drive to C</div><div class="flow-node " data-ru="Нет → построить объезд B → D → C">No → reroute B → D → C</div></div><div class="flow-node " data-ru="Выгрузить 8 в C.">Unload 8 at C.</div></div><p data-ru="Greedy выбирает самое раннее допустимое завершение доставки. A* минимизирует время до следующей остановки, при равенстве — километры. В базовой записи этой сборки дороги построены оценщиком.">Greedy chooses the earliest feasible delivery. A* minimizes time to the next stop, then distance. This build's saved baseline uses evaluator routing.</p></details>
-<details id="guide-team"><summary data-ru="Улучшенный">Improved</summary><p class="guide-intro" data-ru="Greedy строит первый план, hill climbing улучшает распределение рейсов, A* прокладывает дороги.">Greedy builds the first plan, hill climbing improves it and A* routes the vans.</p><div class="algorithm-flow"><div class="flow-node " data-ru="Greedy назначает рейс A → C первому фургону.">Greedy assigns A → C to the first van.</div><div class="flow-node " data-ru="Hill climbing пробует передать рейс второму фургону.">Hill climbing tries moving the trip to the second van.</div><div class="flow-node decision" data-ru="Допустимо, пробег меньше и финиш в пределах лимита?">Feasible, shorter, and within the finish-time bound?</div><div class="flow-branch"><div class="flow-node " data-ru="Да → принять новое назначение">Yes → accept the new assignment</div><div class="flow-node " data-ru="Нет → сохранить лучший план">No → keep the best plan</div></div><div class="flow-node " data-ru="Выбранный фургон забирает 8 в A. A* строит путь к C.">Selected van loads 8 at A. A* routes toward C.</div><div class="flow-node decision" data-ru="Можно въехать на B → C?">Can the van enter B → C?</div><div class="flow-branch"><div class="flow-node " data-ru="Да → ехать в C">Yes → drive to C</div><div class="flow-node " data-ru="Нет → построить объезд B → D → C">No → reroute B → D → C</div></div><div class="flow-node " data-ru="Выгрузить 8 в C.">Unload 8 at C.</div></div><p data-ru="Hill climbing сокращает общий пробег в пределах ограничения на время завершения. A* выбирает дороги. Адаптивный прогон также может переназначать будущие рейсы после перекрытия.">Hill climbing reduces fleet distance within the finish-time bound. A* chooses roads. Adaptive replay can also reassign pending trips after a closure.</p></details>
-<details id="guide-greedy"><summary data-ru="Архивный">Archive</summary><p class="guide-intro" data-ru="Архивный greedy начинает с наибольшего исходного дефицита. Оценщик строит дороги по сохранённым остановкам.">Archive greedy starts with larger initial shortages. The evaluator routes the saved stops.</p><div class="algorithm-flow"><div class="flow-node " data-ru="Из архива получен план: забрать 8 в A, отвезти в C.">Archive plan: pick up 8 at A and deliver to C.</div><div class="flow-node " data-ru="Оценщик читает список остановок.">Evaluator reads the stop list.</div><div class="flow-node " data-ru="Фургон в A. Оценщик записывает погрузку.">At A the evaluator records pickup.</div><div class="flow-node " data-ru="Маршрутизатор оценщика выбирает путь A → B → C.">Evaluator routing chooses A → B → C.</div><div class="flow-node decision" data-ru="B → C закрыта к моменту въезда?">Is B → C closed at entry?</div><div class="flow-branch"><div class="flow-node " data-ru="Да → оценщик ищет открытый путь B → D → C">Yes → evaluator finds B → D → C</div><div class="flow-node " data-ru="Нет → ехать B → C">No → drive B → C</div></div><div class="flow-node " data-ru="Оценщик проверяет разгрузку и считает итог.">Evaluator checks unloading and scores the run.</div></div><p data-ru="Архивный greedy отдаёт приоритет станциям с большим исходным дефицитом.">Archive greedy prioritizes stations with larger initial shortages.</p></details>
-</div><div class="method-matrix"><table><caption data-ru="Функционал методов">Method capabilities</caption>
-<thead><tr><th data-ru="Функция">Capability</th><th data-ru="Базовый">Baseline</th><th data-ru="Улучшенный">Improved</th><th data-ru="Архивный">Archive</th></tr></thead>
-<tbody>
-<tr><th data-ru="Назначает фургон и объём перевозки">Assigns vans and quantities</th><td data-ru="Наш greedy">Relay greedy</td><td data-ru="Наш greedy">Relay greedy</td><td data-ru="Greedy из архива">Archive greedy</td></tr>
-<tr><th data-ru="Улучшает начальный план через hill climbing">Improves the initial plan with hill climbing</th><td data-ru="Нет">No</td><td data-ru="Да">Yes</td><td data-ru="Нет">No</td></tr>
-<tr><th data-ru="Прокладывает путь между остановками в этой записи">Routes between stops in this replay</th><td data-ru="Оценщик">Evaluator</td><td>A*</td><td data-ru="Оценщик">Evaluator</td></tr>
-<tr><th data-ru="Ищет объезд при перекрытии">Finds a detour after a closure</th><td data-ru="Да, оценщик">Yes, evaluator</td><td data-ru="Да, A*">Yes, A*</td><td data-ru="Да, оценщик">Yes, evaluator</td></tr>
-<tr><th data-ru="Может передать ещё не начатый рейс">Can reassign a pending trip</th><td data-ru="Нет">No</td><td data-ru="Да">Yes</td><td data-ru="Нет">No</td></tr>
-</tbody></table></div></section></main>
+</main>
 </body>
 </html>
