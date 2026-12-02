@@ -73,6 +73,29 @@ class ReplayTests(unittest.TestCase):
                 expect(self.el("#distance")).to_have_text(f"{km} km")
                 expect(self.el("#makespan")).to_have_text(f"{finish} min")
 
+    def test_replay_does_not_show_the_next_representable_frame_early(self):
+        # Close an unused road just before the van arrives at B on Normal.
+        self.page.evaluate('''() => loadRun({preset: "normal", events: [
+            {id: "near-arrival", minute: 1.9999999999999998, edges: ["BD"]}
+        ]})''')
+        self.el("#next").click()
+        expect(self.el("#map-events")).to_contain_text("Closed")
+        self.el("#next").click()
+        expect(self.el("#map-events")).to_contain_text("Arrived at University")
+        self.el("#previous").click()
+        expect(self.el("#map-events")).to_contain_text("Closed")
+        self.page.evaluate("seek(3.9999999999999996)")
+        expect(self.el("#fleet-delivered")).to_have_text("0")
+        expect(self.el("#fleet-onboard")).to_have_text("8")
+        expect(self.el("#fleet-shortage")).to_have_text("8")
+        expect(self.el("#run-state")).to_have_text("Paused")
+        expect(self.el("#next")).to_be_enabled()
+        self.el("#next").click()
+        expect(self.el("#fleet-delivered")).to_have_text("8")
+        expect(self.el("#fleet-onboard")).to_have_text("0")
+        expect(self.el("#fleet-shortage")).to_have_text("0")
+        expect(self.el("#run-state")).to_have_text("Completed")
+
     def test_fullscreen_and_captions_follow_the_replay(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.select("morning")

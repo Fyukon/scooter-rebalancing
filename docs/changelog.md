@@ -4,7 +4,15 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Apply exact event-frame playback to the benchmark release**. On the interactive Innopolis page, seeking to the last instant before minute four shows eight scooters aboard and eight still needed. At minute four the van unloads all eight, the shortage falls to zero and playback completes. The scored Benchmark v2 data stays intact. The coordinator ran 121 Python tests, the JSON scenario CLI and `npm run build` on this combined version.
+
+- **Replay and compare all 1,000 Benchmark v2 scenarios**. Reserved for the #17 merge into main. The benchmark dashboard lets users replay and compare 1,000 precomputed scenarios on their own road networks. The separate Innopolis page lets users close roads and step through the resulting replay.
+
 - **Refresh benchmark routes after decimal A* ranking**. Re-evaluated all 3,000 runs. Nine additional explicit submissions changed, with zero unmet demand. Added a live HTTP regression for shards exported after server startup and checked the full Python suite.
+
+- **Integrate dispatch, hill climbing and road-closure replay**. The greedy plan and its optional hill-climbing improvement use the same A* router and closure replay on the server and in the bundled worker. Eight scooters arrive at the inclusive 0.3-minute deadline over roads of 0.1 and 0.2 minutes. A positive leg too small to advance the clock receives no delivery credit. Checked 112 Python tests, 15 Chromium tests, the JSON CLI, four JavaScript entry points, the static build and all five presets with both methods on both transports.
+
+- **Keep replay stock and cargo on the current event frame**. Playback now steps through distinct closure and arrival timestamps in either direction. The dashboard keeps eight scooters aboard until the drop-off frame, even when seeking to the preceding representable minute. The new Chromium regression failed before the fix and passed afterward; all 15 browser tests passed.
 
 - **Compare A* travel times and distances as exact decimal costs**. The heuristic and path ranking share the same time units. Checked the 2 km alternative at 0.3 minutes, a strictly slower alternative, 500 small graphs and the Python suite. Includes the range handling from #16.
 
