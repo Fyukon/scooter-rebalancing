@@ -8,6 +8,10 @@ from sys import float_info
 from typing import Optional
 
 
+class FleetDistanceError(ValueError):
+    """The total fleet distance cannot be represented in browser replay."""
+
+
 def fleet_distance(roads, van_snapshots):
     """Sum completed road lengths exactly using each input's decimal spelling."""
     total = 0
@@ -367,7 +371,7 @@ def simulate(scenario, plan, find_path, events=()):
         status, reason = "partial", " ".join(unreachable) or f"Target stocks are short by {final_deficit} scooters."
     total_distance = fleet_distance(roads, frames[-1]["vans"])
     if total_distance > float_info.max:
-        raise ValueError("Fleet distance exceeds the supported range for browser replay.")
+        raise FleetDistanceError("Fleet distance exceeds the supported range for browser replay.")
     distance = int(total_distance) if total_distance.denominator == 1 else float(total_distance)
 
     return {

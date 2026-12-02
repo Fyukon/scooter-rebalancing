@@ -4,6 +4,7 @@ from backend.comparison import compare
 from backend.dispatch import run_demo
 from backend.providers.planner import build_plan
 from backend.providers.routing import find_path
+from backend.simulator import FleetDistanceError
 
 
 class ComparisonTests(unittest.TestCase):
@@ -57,3 +58,26 @@ class ComparisonTests(unittest.TestCase):
             row = rows[name]
             self.assertEqual(row["order"], order)
             self.assertEqual((row["forecast"]["distance_km"], row["forecast"]["makespan_min"]), (0.7, finish))
+
+    def test_reference_skips_an_order_outside_the_replay_distance_range(self):
+        distances = dict(HA=1, HB=1e308, AD=1, BD=1, DA=1e308, DB=1)
+        scenario = {
+            "graph": {"nodes": {n: {} for n in "HABD"}, "edges": {
+                road: dict(start=road[0], end=road[1], km=km, minutes=1)
+                for road, km in distances.items()
+            }},
+            "zones": {n: dict(node_id=n, stock=stock, target=target)
+                      for n, stock, target in [("A", 1, 0), ("B", 1, 0), ("D", 0, 2)]},
+            "vans": {"v1": dict(node_id="H", capacity=1)},
+            "deadline_min": 10,
+        }
+        plan = build_plan(scenario, find_path)
+        with self.assertRaisesRegex(FleetDistanceError, "Fleet distance exceeds the supported range"):
+            compare(scenario, plan, [], find_path, 0, imported=[2, 1])
+
+        rows = compare(scenario, plan, [], find_path, 0)
+        for row in rows.values():
+            self.assertEqual(row["order"], [1, 2])
+            for run in (row["forecast"], row["result"]):
+                self.assertEqual((run["status"], run["distance_km"]), ("completed", 4))
+        self.assertEqual(rows["reference"]["trials"], 2)

@@ -3,7 +3,7 @@
 from itertools import permutations
 from time import perf_counter
 
-from backend.simulator import _ranking_distance, evaluate_plan, simulate
+from backend.simulator import FleetDistanceError, _ranking_distance, evaluate_plan, simulate
 
 
 def rank(result, scenario=None):
@@ -55,7 +55,12 @@ def compare(scenario, plan, closures, find_path, planning_ms, imported=None):
     start = perf_counter()
     best = None
     for count, order in enumerate(permutations(ids), 1):
-        forecast = evaluate_plan(scenario, assign(order), find_path)
+        try:
+            forecast = evaluate_plan(scenario, assign(order), find_path)
+        except FleetDistanceError:
+            if count == 1:
+                raise
+            continue
         if count == 1:
             original = forecast
         if forecast["status"] != "invalid" and (best is None or rank(forecast, scenario) < rank(best, scenario)):
