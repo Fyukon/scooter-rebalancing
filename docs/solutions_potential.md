@@ -135,3 +135,26 @@ Start with two moves: relocate a transfer's pickup and delivery to new positions
 ## Local dashboard implementation choice (2026-12-01)
 
 The integration prototype uses a local Python HTTP server and a browser canvas. The reference scenario can run offline with Python alone, including playback and interaction. The event engine and its frames can also support the proposed Streamlit interface if the team later adopts it.
+
+## Benchmark dashboard visualization handoff
+
+The dashboard replays saved Benchmark V2 evaluations. This proposal is an implementation handoff for the main benchmark dashboard. Preserve the existing route and scoreboard data and verify the UI in English and Russian.
+
+### Requested changes
+
+- Add a **Show the working day** control. For a case family with matching snapshots, present morning (07:00), daytime (10:00), evening (17:00), and night (22:00), in that order. Keep the case family and active planning mode. Show current stock, target, and shortage or surplus on the map or in the selected station panel for each snapshot. Label the sequence as separate benchmark snapshots. Keep the existing elapsed-time playback controls for each run. Some case families and controls lack matching periods. Disable or clearly identify missing periods without switching to an unrelated case.
+- Add a prominent **Baseline / Improved** planning selector. Compare Relay greedy assignment with Relay greedy assignment followed by hill climbing. Hold the router and incident/reassignment policy constant across the pair. The existing `baseline` and `stops` evaluator-routed records already provide a planning-only pair. Use these for the selector or generate both records with matching A* and incident settings if offering an A* pair. Keep adaptive dispatch and archive Greedy identifiable in the comparison table.
+- Replace the fullscreen text button with a fullscreen icon and the Play/Pause text with play/pause icons. Retain localized accessible names, keyboard focus, and fullscreen exit behavior.
+- Center the previous/next event icons and align the playback controls. Align each legend marker with its label, including surplus, shortage, balanced, route and closed, across responsive widths.
+- Align the speed selector with adjacent controls and offer 1×, 1.5×, 2× and 4×. Use 1× as the default. The optional 8× is outside the initial change.
+
+### Acceptance checks
+
+- From `medium_night_s36`, the day sequence opens the four matching `medium_*_s36` snapshots in chronological order, updates station values from each case, and keeps time-of-day distinct from replay elapsed time.
+- The baseline and improved playback labels identify the planning method and router. Switching between them on a case selects the corresponding stored run and shows its actual metrics.
+- At desktop and mobile widths, the icon controls, speed selector, and legend align without clipping or overlap. Play/pause, event stepping, fullscreen and keyboard operation remain usable. Verify both locales.
+
+### Open discussion
+
+- The case picker filters by difficulty and the results section already aggregates saved complete runs by group. The browser has no batch recompute. Decide separately whether users need a filtered group report, a playlist of saved cases, or an offline command that re-scores a selected group. No batch feature is requested in this handoff.
+- Station inspection currently follows the selected van's next stop or a manually selected station. It exposes current stock, target, balance and pickup/drop history. Retain it pending a decision on its presentation.

@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Document benchmark dashboard visualization follow-ups**. Added a documentation handoff for the working-day view, planning selector, and replay controls. Checked the current dashboard labels and exporter arguments against the proposal.
+
 - **Compare four benchmark plans beside the replay map**. The case and suite table selects a recorded plan while retaining the van and elapsed time up to its finish. It shows fleet distance, last delivery and paired completion, with signed differences and a routing explanation. Incidents appear chronologically. The default case demonstrates a reassignment. Verified 130 Python tests, 23 Chromium tests, JavaScript syntax, the hosted build and desktop fullscreen. Scores are unchanged.
 
 - **Bound forecast finish time and reassign pending trips at closures**. Both planning and live dispatch now guard forecast completion time. Only unstarted trips can change vans. Benchmark v2 preserves pre-departure stop plans and compares adaptive explicit routes to cde789e. Fixed catalogue cache compatibility and preserved stop scoring on forecast overflow. Verified 1,000 forecast ceilings, 4,000 complete evaluations, 130 Python tests, 22 Chromium tests, the JSON example, JavaScript syntax and the hosted build.
