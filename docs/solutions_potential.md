@@ -232,3 +232,17 @@ Review references:
 - [review-period-spacing](benchmark-ui-references/review-period-spacing.png)
 - [review-station-list-before](benchmark-ui-references/review-station-list-before.png)
 - [review-station-list-target](benchmark-ui-references/review-station-list-target.png)
+
+### Hard case and scenario picker follow-up
+
+- Keep Hard networks readable at normal desktop size. Allocate more canvas height for dense graphs and reduce unused projection margins while preserving aspect ratio and map hit targets.
+- Make the station inventory a collapsed-by-default disclosure. Keep the existing inventory rows inside it.
+- Move the selected plan's archive comparison below the replay. Keep the three plan rows spacious and remove the play marker from the separate information icon.
+- Make under-map stock counts and their labels readable against the dark map panel. Keep semantic colors secondary to explicit labels.
+- Place Difficulty, Period and Case Number selectors above the map. Populate dependent choices directly from the catalogue. Offer only case IDs that exist for the selected group and period. Preserve a discoverable list for control-case hints.
+- Implement the supplied flowcharts in code with labeled decisions and connected branches. Precede each flowchart with a short overview and follow it with a specific explanation of each algorithm's role. Prototype a compact comparison by trip assignment, hill climbing and road routing separately from score tables. Confirm the final comparison columns with the owner.
+
+References:
+- [hard-map-scale](benchmark-ui-references/hard-map-scale.png)
+- [station-disclosure](benchmark-ui-references/station-disclosure.png)
+- [archive-comparison-placement](benchmark-ui-references/archive-comparison-placement.png)

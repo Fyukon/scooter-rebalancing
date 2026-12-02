@@ -4,6 +4,9 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Record dense map and scenario picker review notes**. Added requirements and screenshots for Hard maps, validated scenario controls, disclosures, contrast and algorithm documentation. Checked the documentation diff.
+
+
 - **Record local benchmark preview review corrections**. Captured the compact map, scrollable sidebar, three comparison modes, flowchart navigation, fleet and station layout, and sequential daytime playback requirements with screenshot references. Checked the documentation diff.
 
 
