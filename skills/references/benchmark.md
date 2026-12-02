@@ -1,6 +1,6 @@
 # External benchmark and adapter
 
-The counts and score below describe the `benchmarks.zip` used for the December 1 [PR #5 audit](https://github.com/Fyukon/scooter-rebalancing/pull/5) at `2d8761b`. For the same input, ask the PR author for that original ZIP through the team’s private channel. The commit identifies the audit, not the archive bytes: the repository contains neither the ZIP nor a verified archive version or SHA-256. Before comparing runs, compute `shasum -a 256 benchmarks.zip` on the original and the candidate copy and compare the digests.
+The December 1 [PR #5 audit](https://github.com/Fyukon/scooter-rebalancing/pull/5) records the scenario counts and scoring rules below. To reproduce the counts, request `benchmarks.zip` from the PR author through the team’s private channel. The verified copy has SHA-256 `680b4d55b9619baac17385a8ef12834a83fa0b804f02e243edd1293334e04c4c`. Run `shasum -a 256 benchmarks.zip` before comparing results; the ZIP is not redistributed in this repository.
 
 That snapshot contains 991 standard scenarios, 9 edge cases, an evaluator and saved baseline results. Confirm which version the teams adopt. Report archive scores separately from the brief’s requirements.
 
