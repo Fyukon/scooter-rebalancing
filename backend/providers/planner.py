@@ -19,20 +19,7 @@ evaluator at the deadline.
 """
 
 
-def compute_balances(scenario):
-    """Split zones into surpluses and deficits relative to their target stock.
-
-    Returns two dictionaries keyed by zone ID with positive integer amounts.
-    Balanced zones appear in neither.
-    """
-    surplus, deficit = {}, {}
-    for zone_id, zone in sorted(scenario["zones"].items()):
-        difference = zone["stock"] - zone["target"]
-        if difference > 0:
-            surplus[zone_id] = difference
-        elif difference < 0:
-            deficit[zone_id] = -difference
-    return surplus, deficit
+from backend.providers.scenario import compute_balances
 
 
 class _TravelTimes:

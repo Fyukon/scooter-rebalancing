@@ -4,6 +4,10 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Verify zone balances are independent across calls**: The JSON scenario test now updates the first surplus and deficit dictionaries and verifies that a second call's results and the scenario remain intact. All 59 Python tests passed. A test double that reuses the same dictionaries triggered the new assertion.
+
+- **Expose initial zone balances from the scenario provider**: Moved the existing balance calculation to the scenario provider so preset and JSON callers can obtain the same surplus and deficit maps used by the planner. Added coverage for distinct zone and graph node IDs, an on-target zone and an unchanged input snapshot. All 59 Python tests and the hosted build passed. A Chrome check of the loaded scenario showed surplus 14, deficit 8 and the third zone on target.
+
 - **Sync scenario loader with the greedy planner and router**: Integrated main at `670d114` and preserved both changelog histories. The service clock regression now passes an explicit eight-scooter plan to the simulator so deadline filtering in the greedy planner cannot bypass the overflow guard. It still checks strict JSON and the retained cargo. Clarified the custom file example's entry point. All 58 Python tests, five Chrome replay tests, the hosted build and the diff whitespace check passed.
 
 - **Guard against service clock overflow**: The simulator rejects a stop whose accumulated completion time is non-finite before recording a service event or reserving stock. Added a JSON-loaded detour regression where each service duration is finite but the second would overflow the common clock. The invalid replay retains the collected scooters and serializes with `allow_nan=False`. All 40 Python tests and five Chrome replay tests passed.
