@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Showed station balances and van cargo in full-screen replay**. Replaced zoom with full-screen controls, persistent scooter counts, transfer feedback and stranded-van markers. Reset collapsed captions and covered expansion during playback. Checked 46 Python tests, seven Chrome regressions, the hosted build and desktop and phone screenshots.
+
 - **Synced map replay with the upstream A* router**. Retained both sets of changelog entries. Rebuilt and checked the standard suite and Chrome replay regressions with the merged router.
 
 - **Expanded the Innopolis map and captioned replay events**. Spaced out nodes and directed lanes, added zoom and pan, and placed timestamped frame events inside the map. Incident descriptions appear first. Opening a crowded frame pauses playback. Checked 44 Python tests, six Chrome replay tests, the hosted build and visual captures at 390 and 1320 px.

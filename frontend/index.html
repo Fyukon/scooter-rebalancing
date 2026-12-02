@@ -63,28 +63,30 @@
             <h2 id="network-title">Innopolis · Route map</h2>
             <p id="network-summary">Loading scenario…</p>
           </div>
+          <button id="full-map" class="button" aria-pressed="false">Full screen</button>
           <span class="status-pill" id="run-state"><i></i><span>Loading</span></span>
         </header>
+        <div class="map-focus">
+        <div id="van-tabs" class="van-tabs" role="group" aria-label="Select a van" hidden></div>
+          <p id="map-task"></p>
+        </div>
         <div class="map" id="map">
           <section class="map-feed" aria-label="Events at the current replay frame">
             <div class="map-stamp"><time id="map-time"></time><button id="map-count" aria-expanded="false" aria-controls="map-events"></button></div>
             <ul id="map-events" tabindex="0" aria-label="Current events"></ul>
           </section>
-          <div id="map-window" tabindex="0" role="region" aria-label="Route map. When zoomed, drag or use arrow keys to pan.">
+          <div id="map-window">
             <canvas id="road-map" role="img" aria-label="Directed road network and van positions"></canvas>
           </div>
           <div class="map-tools">
+          <span>Move extra scooters to stations that need them.</span>
           <div class="legend" aria-label="Map legend">
             <span><i class="legend-road open"></i>Open</span>
             <span><i class="legend-road upcoming"></i>Upcoming</span>
             <span><i class="legend-road traveled"></i>Traveled</span>
             <span><i class="legend-road closed">×</i>Closed</span>
           </div>
-          <select id="map-zoom" aria-label="Map zoom" title="Zoom the map, then drag to pan">
-            <option value="1">Fit map</option>
-            <option value="1.5">150%</option>
-            <option value="2">200%</option>
-          </select>
+
           </div>
         </div>
         <div class="map-source"><span>Simulated routes · Not to scale</span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
@@ -120,7 +122,6 @@
           <h3 id="update-title">Preparing delivery</h3>
           <p id="update-detail">Loading the dispatch simulator…</p>
         </div>
-        <div id="van-tabs" class="van-tabs" role="group" aria-label="Select a van" hidden></div>
         <div id="van-status" class="van-status"><p class="empty">Waiting for the run.</p></div>
         <section class="stock" aria-labelledby="stock-title">
           <header><h3 id="stock-title">Station stocks</h3><span>Current / target</span></header>

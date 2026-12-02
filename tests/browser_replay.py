@@ -48,24 +48,57 @@ class ReplayTests(unittest.TestCase):
         self.el("#close-road").click()
         expect(self.el(f"#road-select option[value={road}]")).to_be_disabled()
 
-    def test_zoom_and_captions_follow_the_replay(self):
+    def test_fullscreen_and_captions_follow_the_replay(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.select("morning")
         self.seek(4.5)
         rows = self.el("#map-events li")
         expect(rows.first).to_contain_text("Detour")
         expect(rows).to_have_count(5)
+        self.el("#play").click()
+        expect(self.el("#play")).to_have_text("Pause")
         self.el("#map-count").click()
+        expect(self.el("#play")).to_have_text("Play")
         expect(self.el("#map-count")).to_have_attribute("aria-expanded", "true")
-        self.el("#map-zoom").select_option("2")
-        self.assertGreater(self.el("#map-window").evaluate("el => el.scrollLeft"), 0)
+        button = self.el("#full-map")
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(self.el("#map-task")).to_contain_text("10 scooters aboard")
+        self.el("[data-van=v2]").click()
+        expect(self.el("#map-task")).to_contain_text("Van 2")
         self.seek(4)
         expect(rows.first).to_contain_text("Closed")
         expect(self.el("#map-count")).to_have_attribute("aria-expanded", "false")
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "false")
         self.select("detour")
-        expect(self.el("#map-zoom")).to_have_value("1")
         self.seek(7)
         expect(self.el("#map-events")).to_contain_text("Delivered 8 to Popov Technopark")
+
+    def test_map_balances_and_load_follow_service_completion(self):
+        self.select("morning")
+        # Capture the text painted on the map, including the cargo and station tags.
+        self.canvas.evaluate("""canvas => {
+            const ctx = canvas.getContext('2d');
+            const paint = ctx.fillText.bind(ctx);
+            ctx.fillText = (text, ...args) => {
+                canvas.labels.push(text);
+                paint(text, ...args);
+            };
+            canvas.labels = [];
+        }""")
+        for minute, extra, aboard in [(1, 18, 0), (2.5, 8, 10), (1, 18, 0)]:
+            self.canvas.evaluate("canvas => canvas.labels = []")
+            self.seek(minute)
+            labels = self.canvas.evaluate("canvas => canvas.labels")
+            self.assertIn(f"Extra {extra}", labels)
+            self.assertIn("Needs 18", labels)
+            self.assertIn(str(aboard), labels)
+            expect(self.el("#map-task")).to_contain_text(f"{aboard} scooters aboard")
+        self.select("unreachable")
+        self.seek(2)
+        self.assertIn("Van 1 · Blocked", self.canvas.evaluate("canvas => canvas.labels"))
+        expect(self.el("#map-task")).to_contain_text("8 scooters aboard")
 
     def test_pause_between_frames_matches_scrubbing_to_the_stopped_clock(self):
         for preset in ("normal", "morning"):  # Mid-edge and mid-service, respectively.

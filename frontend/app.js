@@ -10,6 +10,7 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let activeServices = {};
 let stockChanges = {};
 let closedAt = {};
+const blockedVans = new Set();
 
 const view = {
   preset: "morning",
@@ -24,7 +25,6 @@ const view = {
   playing: false,
   animation: 0,
   renderedFrame: null,
-  selectedVanFailed: false,
 };
 
 const eventTitles = {
@@ -108,7 +108,6 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
   try {
     const data = await requestRun({ preset, method, events });
     if (!data.result?.frames?.length) throw new Error("The simulator returned no snapshots.");
-    if (preset !== view.preset) setZoom(1);
     Object.assign(view, { data, preset, method, customEvents: events, selectedRoad: road });
     const vans = Object.keys(data.scenario.vans);
     if (!vans.includes(view.selectedVan)) view.selectedVan = vans[0] ?? null;
@@ -233,11 +232,12 @@ function renderSnapshot() {
   );
   const actual = history.filter((event) => event.van_id === view.selectedVan);
   const failed = actual.some((event) => event.kind === "unreachable" || event.kind === "invalid");
-  view.selectedVanFailed = failed;
   activeServices = {};
   stockChanges = {};
   closedAt = {};
+  blockedVans.clear();
   for (const event of history) {
+    if (event.kind === "unreachable" || event.kind === "invalid") blockedVans.add(event.van_id);
     if (event.kind === "service_start") activeServices[event.van_id] = event;
     else if (event.kind === "pickup" || event.kind === "dropoff") {
       delete activeServices[event.van_id];
@@ -270,8 +270,11 @@ function mapCaption(event) {
   switch (event.kind) {
     case "depart": return `Heading to ${nodeName(edges[event.edge_id].end)}`;
     case "arrive": return `Arrived at ${nodeName(event.node_id)}`;
-    case "pickup": return `Picked up ${event.quantity} at ${location}`;
-    case "dropoff": return `Delivered ${event.quantity} to ${location}`;
+    case "pickup":
+    case "dropoff": {
+      const action = event.kind === "pickup" ? `Picked up ${event.quantity} at` : `Delivered ${event.quantity} to`;
+      return `${action} ${location} · ${event.load_before} → ${event.load_after} aboard`;
+    }
     case "service_start":
       return `${event.action === "pickup" ? "Loading" : "Unloading"} ${event.quantity} at ${location}`;
     case "closure": {
@@ -316,6 +319,7 @@ get("map-count").addEventListener("click", () => {
   const expanded = get("map-events").classList.toggle("expanded");
   get("map-count").setAttribute("aria-expanded", String(expanded));
   if (expanded && view.playing) play();
+  if (!expanded) get("map-events").scrollTop = 0;
 });
 new ResizeObserver(updateCaptionControl).observe(get("map-events"));
 
@@ -394,6 +398,7 @@ function renderFleet(failed) {
   const panel = get("van-status");
   const van = frame.vans[view.selectedVan];
   if (!van) {
+    get("map-task").textContent = "No vans assigned";
     panel.replaceChildren(node("p", "empty", "No vans assigned."));
   } else {
     const edge = scenario.graph.edges[van.edge_id];
@@ -419,6 +424,8 @@ function renderFleet(failed) {
       ? `${actionName(nextStop.action)} ${nextStop.quantity} · ${zoneName(nextStop.zone_id)}`
       : service ? "Final stop in progress" : route?.stops.length ? "All stops served" : "No stops assigned";
     stop.append(node("span", "", (failed || finished()) && nextStop ? "Unfinished" : "Next stop"), node("strong", "", stopLabel));
+    const intent = failed ? "Blocked · " + stopLabel : nextStop ? "Next · " + stopLabel : stopLabel;
+    get("map-task").textContent = `${vanName(view.selectedVan)} · ${van.load} scooters aboard · ${intent}`;
     panel.replaceChildren(heading, load, stop);
   }
 
@@ -559,10 +566,9 @@ function mapLayout(width, height) {
   pen.font = "700 12px system-ui";
   const outerLabels = nodes.filter(([, p]) => p.x === xMin || p.x === xMax);
   const labelInset = Math.max(...outerLabels.map(([id]) => pen.measureText(nodeName(id)).width / 2)) + 12;
-  const zoom = Number(get("map-zoom").value);
-  const inset = Math.min(width * .12, labelInset * zoom);
-  const top = 166 * zoom;
-  const bottom = height - 64 * zoom;
+  const inset = Math.min(width * .12, labelInset);
+  const top = 154;
+  const bottom = height - 60;
   const sx = (width - 2 * inset) / (xMax - xMin || 1);
   const sy = (bottom - top) / (yMax - yMin || 1);
   const project = (x, y) => ({
@@ -632,57 +638,29 @@ function drawMap() {
   const selected = frame.vans[view.selectedVan];
   const nextStop = route?.stops[selected.next_stop_index + (activeServices[view.selectedVan] ? 1 : 0)];
   const targetNode = nextStop && view.data.scenario.zones[nextStop.zone_id]?.node_id;
-  const stationNodes = new Set(Object.values(view.data.scenario.zones).map((zone) => zone.node_id));
-  for (const [id, point] of Object.entries(layout.points)) {
-    drawNode(point, nodeName(id), stationNodes.has(id));
-    if (id === targetNode) drawDestination(point, nextStop, finished() || view.selectedVanFailed);
-
-    const change = stockChanges[id];
-    if (!change || change.delta === 0) continue;
-    const age = view.minute - change.minute;
-    if (age < 0 || age > .9) continue;
-    pen.save();
-    pen.globalAlpha = reducedMotion.matches ? 1 : Math.min(1, (1 - age) * 3);
-    const y = point.y - 20 - (reducedMotion.matches ? 0 : age * 10);
-    const x = point.x + 23;
-    pen.font = "bold 12px system-ui";
-    const text = change.delta > 0 ? "+" + change.delta : String(change.delta);
-    const width = pen.measureText(text).width + 10;
-    pen.fillStyle = change.delta > 0 ? "#b9edb7" : "#ffd691";
-    pen.beginPath();
-    pen.roundRect(x - width / 2, y - 9, width, 18, 8);
-    pen.fill();
-    pen.fillStyle = "#15342e";
-    pen.textAlign = "center"; pen.textBaseline = "middle";
-    pen.fillText(text, x, y);
-    pen.restore();
+  const balances = new Map();
+  for (const [id, zone] of Object.entries(view.data.scenario.zones)) {
+    balances.set(zone.node_id, frame.stocks[id] - zone.target);
   }
-  const positions = new Map();
+  const occupied = [];
+  for (const [id, point] of Object.entries(layout.points)) {
+    occupied.push(drawNode(point, id, balances.get(id), id === targetNode));
+  }
   for (const [id, van] of Object.entries(frame.vans)) {
     const line = layout.segments.find((segment) => segment.id === van.edge_id);
     const fraction = line ? Math.max(0, Math.min(1, (displayedMinute - van.entry_min) / (van.exit_min - van.entry_min))) : 0;
     const point = line ? pointOn(line, fraction) : layout.points[van.node_id];
     if (!point) continue;
-    const key = `${Math.round(point.x / 16)},${Math.round(point.y / 16)}`;
-    if (!positions.has(key)) positions.set(key, []);
-    positions.get(key).push({ point, id, facingLeft: line && Math.cos(line.angle) < -.01 });
-  }
-  for (const group of positions.values()) {
-    const spacing = 44;
-    const span = (group.length - 1) * spacing;
-    const left = Math.max(22, Math.min(group[0].point.x - span / 2, width - 22 - span));
-    group.forEach(({ point, id, facingLeft }, index) => {
-      const service = activeServices[id];
-      if (service) {
-        const progress = (displayedMinute - service.service_start_min) / (service.service_end_min - service.service_start_min);
-        pen.beginPath();
-        pen.strokeStyle = "#9ee3c8";
-        pen.lineWidth = 3;
-        pen.arc(point.x, point.y, 13, -Math.PI / 2, (2 * progress - .5) * Math.PI);
-        pen.stroke();
-      }
-      drawVan(left + spacing * index, point.y - (service ? 19 : 8), id, facingLeft);
-    });
+    const service = activeServices[id];
+    if (service) {
+      const progress = (displayedMinute - service.service_start_min) / (service.service_end_min - service.service_start_min);
+      pen.beginPath();
+      pen.strokeStyle = "#9ee3c8";
+      pen.lineWidth = 3;
+      pen.arc(point.x, point.y, 13, -Math.PI / 2, (2 * progress - .5) * Math.PI);
+      pen.stroke();
+    }
+    drawVan(point, id, van.load, line && Math.cos(line.angle) < -.01, occupied);
   }
 }
 
@@ -756,68 +734,112 @@ function drawRoad(segment, state, displayedMinute) {
   }
 }
 
-function drawNode(point, label, station) {
+function drawNode(point, id, balance, target) {
+  const station = balance !== undefined;
+  const color = !station ? "#c2dade" : balance < 0 ? "#ff9d9d" : balance > 0 ? "#87e7ca" : "#ceeca0";
   pen.beginPath();
-  pen.fillStyle = station ? "#fff0c3" : "#c2dade";
-  pen.strokeStyle = "#1c3640";
-  pen.lineWidth = station ? 3 : 2;
+  pen.fillStyle = color;
+  pen.strokeStyle = target ? "#ffe4a8" : "#132b38";
+  pen.lineWidth = target ? 4 : 2;
   pen.arc(point.x, point.y, station ? 8 : 5, 0, Math.PI * 2);
   pen.fill();
   pen.stroke();
 
+  let label = nodeName(id);
   if (layout.width < 520) label = label.replace(/ (Center|Complex|Technopark|St)$/, "");
+  const status = balance < 0 ? `Needs ${-balance}` : balance > 0 ? `Extra ${balance}` : "✓ Balanced";
   const size = layout.width < 450 ? 11 : 13;
-  pen.font = `${station ? 700 : 550} ${size}px system-ui, "Segoe UI", Arial, sans-serif`;
-  const maxWidth = layout.width / 2 - 16;
-  const labelWidth = Math.min(pen.measureText(label).width, maxWidth) + 12;
-  const x = Math.max(labelWidth / 2 + 4, Math.min(point.x, layout.width - labelWidth / 2 - 4));
-  pen.fillStyle = "#152d38";
-  pen.beginPath();
-  pen.roundRect(x - labelWidth / 2, point.y + 13, labelWidth, size + 8, 4);
-  pen.fill();
-  pen.textAlign = "center";
-  pen.textBaseline = "middle";
-  pen.fillStyle = station ? "#fff2cc" : "#e5f1ee";
-  pen.fillText(label, x, point.y + 17 + size / 2, maxWidth);
-}
-
-function drawDestination(point, stop, unfinished) {
-  pen.save();
-  pen.strokeStyle = "#ffda88";
-  pen.lineWidth = 2;
-  for (let quarter = 0; quarter < 4; quarter++) {
-    pen.beginPath();
-    const start = quarter * Math.PI / 2 + .12;
-    pen.arc(point.x, point.y, 13, start, start + .98);
-    pen.stroke();
-  }
-  const action = unfinished ? "Unserved" : actionName(stop.action);
-  const text = `${action} ${stop.quantity}`;
-  pen.font = "650 11px system-ui";
-  pen.textAlign = "center";
-  pen.textBaseline = "middle";
-  const w = pen.measureText(text).width + 12;
-  pen.fillStyle = "#ffe4a8";
-  pen.beginPath();
+  pen.font = `${station ? 700 : 550} ${size}px system-ui`;
+  const w = Math.max(pen.measureText(label).width, station ? pen.measureText(status).width : 0) + 14;
   const x = Math.max(w / 2 + 4, Math.min(point.x, layout.width - w / 2 - 4));
-  pen.roundRect(x - w / 2, point.y + 38, w, 17, 4);
+  const h = station ? 2 * size + 12 : size + 8;
+  const y = point.y + 14;
+  const change = stockChanges[id];
+  const flash = change && view.minute - change.minute < .9 && change.delta !== 0;
+  pen.fillStyle = flash ? (change.delta > 0 ? "#b9edb7" : "#ffd691") : "#122b31";
+  pen.beginPath();
+  pen.roundRect(x - w / 2, y, w, h, 6);
   pen.fill();
-  pen.fillStyle = "#312b1d";
-  pen.fillText(text, x, point.y + 46);
-  pen.restore();
+  pen.lineWidth = target ? 2 : 1;
+  pen.strokeStyle = target ? "#ffe4a8" : "#587675";
+  pen.stroke();
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.fillStyle = flash ? "#142c31" : "#f1f6f3";
+  pen.fillText(label, x, y + 4 + size / 2);
+  if (station) {
+    pen.fillStyle = flash ? "#142c31" : color;
+    pen.fillText(status, x, y + h - 4 - size / 2);
+  }
+  return { x: x - w / 2, y, w, h };
 }
 
-function drawVan(x, y, id, facingLeft) {
-  pen.save();
-  pen.translate(x, y);
-  if (id === view.selectedVan) {
-    pen.strokeStyle = "#fff0bc";
-    pen.lineWidth = 2;
-    pen.beginPath();
-    pen.roundRect(-19, -20, 38, 22, 6);
-    pen.stroke();
+// Keep cargo tags apart when vans share a junction. A leader marks the actual position.
+function vanBox(point, w, occupied) {
+  const h = 41;
+  let best, least = Infinity;
+  for (const dy of [-56, -36, -78, 12, 57, -104]) {
+    for (const dx of [0, -w * .68, w * .68, -w - 5, w + 5]) {
+      const x = Math.max(4, Math.min(point.x + dx - w / 2, layout.width - w - 4));
+      const y = point.y + dy;
+      if (y < 96 || y + h > layout.height - 4) continue;
+      let overlap = 0;
+      for (const box of occupied) {
+        const sharedX = Math.min(x + w, box.x + box.w + 4) - Math.max(x, box.x - 4);
+        const sharedY = Math.min(y + h, box.y + box.h + 4) - Math.max(y, box.y - 4);
+        if (sharedX > 0 && sharedY > 0) overlap += sharedX * sharedY;
+      }
+      if (overlap < least) {
+        best = { x, y, w, h };
+        least = overlap;
+        if (!overlap) return best;
+      }
+    }
   }
+  return best;
+}
+
+function drawVan(point, id, load, facingLeft, occupied) {
+  const service = activeServices[id];
+  const activity = service ? (service.action === "pickup" ? "Loading" : "Unloading") : "";
+  const blocked = blockedVans.has(id);
+  const title = blocked ? vanName(id) + " · Blocked" : service
+    ? `${vanName(id)} · ${activity} ${service.quantity}` : vanName(id);
+  pen.font = "bold 11px system-ui";
+  const box = vanBox(point, Math.max(83, pen.measureText(title).width + 12), occupied);
+  occupied.push(box);
+  const color = blocked ? "#ff9d9d" : id === view.selectedVan ? "#ffda86" : "#deeeef";
   pen.save();
+  pen.beginPath();
+  pen.moveTo(point.x, point.y);
+  pen.lineTo(box.x + box.w / 2, box.y + box.h / 2);
+  pen.strokeStyle = color;
+  pen.lineWidth = 2;
+  pen.stroke();
+  pen.beginPath();
+  pen.arc(point.x, point.y, 4, 0, Math.PI * 2);
+  pen.fillStyle = color;
+  pen.fill();
+  pen.translate(box.x + box.w / 2, box.y);
+  pen.beginPath();
+  pen.roundRect(-box.w / 2, 0, box.w, box.h, 8);
+  pen.fill();
+  pen.fillStyle = "#132c31";
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.fillText(title, 0, 10);
+  pen.font = "bold 14px system-ui";
+  pen.fillText(String(load), 27, 28);
+  // Scooter silhouette beside the live load count.
+  pen.strokeStyle = "#132c31";
+  pen.lineWidth = 1.7;
+  pen.beginPath();
+  pen.moveTo(1, 31); pen.lineTo(11, 31); pen.lineTo(9, 21); pen.lineTo(5, 21);
+  pen.stroke();
+  for (const x of [0, 12]) {
+    pen.beginPath(); pen.arc(x, 33, 2, 0, Math.PI * 2); pen.fill();
+  }
+  pen.translate(-21, 36);
   if (facingLeft) pen.scale(-1, 1);
   pen.fillStyle = id === view.selectedVan ? "#ffcf70" : "#c2d4d7";
   pen.strokeStyle = "#152a33";
@@ -832,10 +854,6 @@ function drawVan(x, y, id, facingLeft) {
     pen.beginPath(); pen.arc(wheel, -3, 3, 0, Math.PI * 2); pen.fill();
     pen.strokeStyle = "#fff2c6"; pen.lineWidth = 1; pen.stroke();
   }
-  pen.restore();
-  pen.font = "bold 11px system-ui";
-  pen.textAlign = "center"; pen.fillStyle = "#fff4d4";
-  pen.fillText(vanName(id), 0, -28);
   pen.restore();
 }
 
@@ -879,40 +897,41 @@ get("road-control").addEventListener("submit", (event) => {
   const command = { id, minute: view.minute, edges: [view.selectedRoad] };
   loadRun({ events: [...view.customEvents, command], minute: view.minute, road: view.selectedRoad });
 });
-const mapWindow = get("map-window");
-function setZoom(zoom) {
-  const centerX = (mapWindow.scrollLeft + mapWindow.clientWidth / 2) / mapWindow.scrollWidth;
-  const centerY = (mapWindow.scrollTop + mapWindow.clientHeight / 2) / mapWindow.scrollHeight;
-  layout = null;
-  get("map-zoom").value = zoom;
-  mapWindow.classList.toggle("zoomed", zoom > 1);
-  canvas.style.width = canvas.style.height = `${zoom * 100}%`;
-  mapWindow.scrollLeft = mapWindow.scrollWidth * centerX - mapWindow.clientWidth / 2;
-  mapWindow.scrollTop = mapWindow.scrollHeight * centerY - mapWindow.clientHeight / 2;
-  drawMap();
-}
-get("map-zoom").addEventListener("change", event => setZoom(Number(event.target.value)));
+const network = document.querySelector(".network");
+const fullMap = get("full-map");
 
-let drag;
-canvas.addEventListener("pointerdown", event => {
-  drag = null;
-  if (event.pointerType !== "mouse" || event.button !== 0 || !mapWindow.classList.contains("zoomed")) return;
-  drag = { x: event.clientX, y: event.clientY, left: mapWindow.scrollLeft, top: mapWindow.scrollTop };
-  canvas.setPointerCapture(event.pointerId);
+function syncFullscreen() {
+  const active = document.fullscreenElement === network || network.classList.contains("expanded-map");
+  const fallback = network.classList.contains("expanded-map");
+  for (const item of document.querySelectorAll(".topbar, .dispatch > :not(.deck), .fleet")) {
+    item.inert = fallback;
+  }
+  fullMap.setAttribute("aria-pressed", String(active));
+  fullMap.textContent = active ? "Exit full screen" : "Full screen";
+}
+document.addEventListener("fullscreenchange", syncFullscreen);
+fullMap.addEventListener("click", async () => {
+  if (document.fullscreenElement === network) return document.exitFullscreen();
+  if (network.classList.contains("expanded-map")) {
+    network.classList.remove("expanded-map");
+  } else {
+    try {
+      await network.requestFullscreen();
+    } catch {
+      // Embedded browsers and some phones only support filling the page viewport.
+      network.classList.add("expanded-map");
+    }
+  }
+  syncFullscreen();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && network.classList.contains("expanded-map")) fullMap.click();
 });
 canvas.addEventListener("click", (event) => {
-  if (drag?.moved) return;
   const road = mayCloseRoad() ? roadAt(event) : null;
   if (road) selectRoad(road.id);
 });
 canvas.addEventListener("pointermove", (event) => {
-  if (drag && canvas.hasPointerCapture(event.pointerId)) {
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
-    if (Math.hypot(dx, dy) > 4) drag.moved = true;
-    if (drag.moved) mapWindow.scrollTo(drag.left - dx, drag.top - dy);
-    return;
-  }
   canvas.style.cursor = mayCloseRoad() && roadAt(event) ? "pointer" : "";
 });
 const narrowLayout = matchMedia("(max-width: 760px)");
