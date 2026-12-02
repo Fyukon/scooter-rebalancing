@@ -120,6 +120,23 @@ class ScenarioFileTests(unittest.TestCase):
             load_scenario_file(self.path)
         self.assertIn("scenario.json: service_minutes_per_scooter:", str(error.exception))
 
+    def test_dispatch_preserves_finite_frames_when_service_time_overflows(self):
+        scenario = load_scenario("detour")
+        scenario["service_minutes_per_scooter"] = 1.2e307
+        self.write_scenario(scenario)
+        loaded = load_scenario_file(self.path)
+        with patch("backend.dispatch.load_scenario", return_value=loaded):
+            run = run_demo({"preset": "detour"})
+
+        json.dumps(run, allow_nan=False)
+        result = run["result"]
+        self.assertEqual(result["status"], "invalid")
+        self.assertIn("service completion time", result["reason"])
+        self.assertIsNone(result["makespan_min"])
+        final = result["frames"][-1]
+        self.assertEqual(final["stocks"], {"A": 0, "C": 0})
+        self.assertEqual(final["vans"]["v1"]["load"], 8)
+
     def test_custom_zone_ids_work_with_a_matching_plan(self):
         scenario = load_scenario("detour")
         scenario["zones"]["campus"] = scenario["zones"].pop("A")

@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Guard against service clock overflow**: The simulator rejects a stop whose accumulated completion time is non-finite before recording a service event or reserving stock. Added a JSON-loaded detour regression where each service duration is finite but the second would overflow the common clock. The invalid replay retains the collected scooters and serializes with `allow_nan=False`. All 40 Python tests and five Chrome replay tests passed.
+
 - **Sync scenario loader branch with main**: Integrated the public routing contract tests from main and preserved both changelog histories. All 39 Python tests passed with `python3 -m unittest`, and the diff whitespace check passed.
 
 - **Fix scenario loader review findings**: Duplicate keys and out-of-range JSON numbers now report the full field path. The loader also rejects a service rate whose duration at the largest van capacity would be non-finite. Documented and tested running a custom file with explicit van and zone IDs through the simulator. All 35 tests passed with `python3 -m unittest`, and the documented example completed in 7 minutes over 4 km.
