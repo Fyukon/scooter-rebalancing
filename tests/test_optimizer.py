@@ -130,6 +130,35 @@ class OptimizerTests(unittest.TestCase):
                 self.assertEqual(result["distance_km"], 2)
                 self.assertEqual(result["makespan_min"], 1)
 
+    def test_skips_relocation_when_fleet_distance_overflows(self):
+        scenario = self.scenario
+        scenario["graph"] = {
+            "nodes": {node: {} for node in "HAB"},
+            "edges": {
+                start + end: {"start": start, "end": end, "km": 1e308, "minutes": 1}
+                for start, end in ("HA", "AB")
+            },
+        }
+        scenario["zones"] = {zone: scenario["zones"][zone] for zone in "AB"}
+        scenario["vans"]["v2"] = {"node_id": "H", "load": 0, "capacity": 10}
+        self.baseline["routes"][0]["stops"] = self.baseline["routes"][0]["stops"][2:]
+        base_result = evaluate_plan(scenario, self.baseline, find_path)
+        self.assertTrue(base_result["deadline_met"])
+        self.assertEqual(float(base_result["distance_km"]), 1e308)
+        evaluate = Mock(wraps=evaluate_plan)
+
+        improved = improve_plan(scenario, self.baseline, find_path, evaluate)
+
+        self.assertEqual(improved, self.baseline)
+        self.assertEqual(evaluate.call_count, 2)
+
+    def test_propagates_other_evaluation_errors_for_candidates(self):
+        baseline_result = evaluate_plan(self.scenario, self.baseline, find_path)
+        evaluate = Mock(side_effect=(baseline_result, ValueError("Evaluator failed.")))
+
+        with self.assertRaisesRegex(ValueError, "Evaluator failed"):
+            improve_plan(self.scenario, self.baseline, find_path, evaluate)
+
     def test_rejects_relocation_to_a_van_with_insufficient_capacity(self):
         self.scenario["vans"]["v2"] = {"node_id": "C", "load": 0, "capacity": 1}
         self.scenario["zones"]["C"]["stock"] = 2

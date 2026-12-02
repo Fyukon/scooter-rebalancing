@@ -3,7 +3,7 @@ from copy import deepcopy
 from itertools import combinations, islice
 from math import inf
 
-from backend.simulator import _ranking_distance
+from backend.simulator import FleetDistanceError, _ranking_distance
 
 
 _MAX_EVALUATIONS = 256  # Includes the baseline evaluation.
@@ -129,7 +129,11 @@ def improve_plan(scenario, base_plan, find_path, evaluate_plan):
         starting_score = best_score
         for candidate in islice(_neighbors(best_plan, scenario["vans"]), remaining):
             remaining -= 1
-            score = _score(scenario, evaluate_plan(scenario, candidate, find_path))
+            try:
+                result = evaluate_plan(scenario, candidate, find_path)
+            except FleetDistanceError:
+                continue
+            score = _score(scenario, result)
             if score is not None and score < best_score:
                 best_plan, best_score = candidate, score
 
