@@ -11,12 +11,12 @@ Feasibility rules that keep the plan valid for the simulator:
 - drop off only at zones with a deficit, and never more than the remaining deficit;
 - carry at most the van's free capacity on each trip;
 - skip unreachable zones and transfers that cannot finish before the deadline.
+
+Finish times follow the simulator's clock exactly: each road is added edge by edge
+from the departure minute, service adds rate * quantity, and the deadline is
+compared without tolerance. A planned delivery is therefore counted by the
+evaluator at the deadline.
 """
-
-from math import floor
-
-# Absorbs binary rounding such as 0.1 + 0.2 when comparing against the deadline.
-EPSILON = 1e-9
 
 
 def compute_balances(scenario):
@@ -36,22 +36,41 @@ def compute_balances(scenario):
 
 
 class _TravelTimes:
-    """Cache path results so each origin, destination and departure is searched once."""
+    """Cache road legs so each origin, destination and departure is searched once."""
 
     def __init__(self, graph, find_path):
         self.graph = graph
         self.find_path = find_path
         self.cache = {}
 
-    def minutes(self, start, end, departure_min):
+    def arrival(self, start, end, departure_min):
+        """Return the arrival minute at `end`, or None if it cannot be reached."""
         key = (start, end, departure_min)
         if key not in self.cache:
             # The planner only knows the roads that are open now. Closures that
             # appear later are handled by the simulator when they happen.
             result = self.find_path(self.graph, start, end, departure_min, frozenset())
-            ok = isinstance(result, dict) and result.get("status") == "ok"
-            self.cache[key] = result["total_minutes"] if ok else None
+            if isinstance(result, dict) and result.get("status") == "ok":
+                # Add each road in order from the departure minute, as the simulator does.
+                minute = departure_min
+                for duration in result["minutes"]:
+                    minute += duration
+                self.cache[key] = minute
+            else:
+                self.cache[key] = None
         return self.cache[key]
+
+
+def _finish(van, source_node, destination_node, quantity, rate, travel):
+    """Return the minute a transfer's dropoff ends, or None if a leg is unreachable."""
+    at_source = travel.arrival(van["node_id"], source_node, van["ready_min"])
+    if at_source is None:
+        return None
+    # The loaded leg departs once this load is aboard, so its timing depends on the quantity.
+    at_destination = travel.arrival(source_node, destination_node, at_source + rate * quantity)
+    if at_destination is None:
+        return None
+    return at_destination + rate * quantity
 
 
 def _price_transfer(van, source, destination, quantity, scenario, travel):
@@ -59,34 +78,24 @@ def _price_transfer(van, source, destination, quantity, scenario, travel):
 
     The timeline matches the simulator: drive to the source, load each scooter,
     drive to the destination, then unload each scooter. When the full quantity
-    would miss the deadline, the largest quantity that still fits is returned.
+    would miss the deadline, smaller loads are priced again at their own departure
+    and the largest one that still finishes by the deadline is returned.
     """
     zones = scenario["zones"]
     rate = scenario.get("service_minutes_per_scooter", 0)
     deadline = scenario["deadline_min"]
+    source_node, destination_node = zones[source]["node_id"], zones[destination]["node_id"]
 
-    to_source = travel.minutes(van["node_id"], zones[source]["node_id"], van["ready_min"])
-    if to_source is None:
-        return None
-    arrive_source = van["ready_min"] + to_source
-    # Departure depends on loading time, so price the loaded leg after loading the full quantity.
-    to_destination = travel.minutes(
-        zones[source]["node_id"], zones[destination]["node_id"], arrive_source + rate * quantity)
-    if to_destination is None:
-        return None
-
-    driving = to_source + to_destination
-    finish = van["ready_min"] + driving + 2 * rate * quantity
-    if finish <= deadline + EPSILON:
-        return quantity, finish
-    if rate <= 0:
-        return None
-    # Service time limits the load: keep as many scooters as can still be handled.
-    spare = deadline - van["ready_min"] - driving
-    fits = min(quantity, floor(spare / (2 * rate) + EPSILON))
-    if fits < 1:
-        return None
-    return fits, van["ready_min"] + driving + 2 * rate * fits
+    for load in range(quantity, 0, -1):
+        finish = _finish(van, source_node, destination_node, load, rate, travel)
+        if finish is None:
+            return None
+        if finish <= deadline:
+            return load, finish
+        if rate <= 0:
+            # Without service time a smaller load departs and arrives at the same minutes.
+            return None
+    return None
 
 
 def build_plan(scenario, find_path):

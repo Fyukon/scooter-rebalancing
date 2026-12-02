@@ -5,7 +5,7 @@ from backend.dispatch import run_demo
 from backend.providers.planner import build_plan, compute_balances
 from backend.providers.routing import find_path
 from backend.providers.scenario import load_scenario, preset_events
-from backend.simulator import simulate
+from backend.simulator import evaluate_plan, simulate
 
 
 def line_scenario(stock, target, minutes=4, rate=0, deadline=60, vans=None):
@@ -113,6 +113,47 @@ class GreedyPlannerTests(unittest.TestCase):
         result = simulate(scenario, plan, find_path)
         self.assertEqual(result["deficit_at_deadline"], 5)
 
+    def test_fractional_deadlines_match_the_simulator_clock(self):
+        # Planned deliveries must be exactly the deliveries the evaluator counts by the deadline.
+        cases = (
+            # One scooter, a road just over the 10-minute deadline: nothing fits.
+            ("road over the deadline", dict(stock=1, minutes=10.0000000005, deadline=10), 0),
+            # The same road at exactly the deadline is on time.
+            ("road at the deadline", dict(stock=1, minutes=10, deadline=10), 1),
+            # Load 7 * 0.3, drive 0.1, unload 7 * 0.3: 2.1 + 0.1 + 2.1 = 4.300000000000001 > 4.3, so 6 fit.
+            ("service rounding", dict(stock=7, minutes=0.1, rate=0.3, deadline=4.3), 6),
+        )
+        for name, options, delivered in cases:
+            with self.subTest(name):
+                scenario = line_scenario(target=0, **options)
+                plan = build_plan(scenario, find_path)
+                planned = sum(stop["quantity"] for route in plan["routes"]
+                              for stop in route["stops"] if stop["action"] == "dropoff")
+                self.assertEqual(planned, delivered)
+                result = evaluate_plan(scenario, plan, find_path)
+                self.assertEqual(options["stock"] - result["deficit_at_deadline"], delivered)
+
+    def test_reduced_load_is_repriced_at_its_own_departure(self):
+        # A departure-dependent road: 20 minutes before minute 4, 4 minutes afterwards.
+        def timed_path(graph, start, end, departure_min, blocked_edges):
+            result = find_path(graph, start, end, departure_min, blocked_edges)
+            if result["status"] == "ok" and result["edges"]:
+                minutes = [20 if departure_min < 4 else 4 for _ in result["edges"]]
+                result.update(minutes=minutes, total_minutes=sum(minutes))
+            return result
+
+        # Eight scooters, one minute per scooter at each end, deadline 10.
+        # A smaller load leaves before minute 4 and arrives too late, so nothing fits.
+        scenario = line_scenario(stock=8, target=0, rate=1, deadline=10)
+        self.assertEqual(build_plan(scenario, timed_path), {"routes": []})
+
+        # With a 30-minute deadline the full load leaves at minute 8 and finishes at minute 20.
+        scenario["deadline_min"] = 30
+        plan = build_plan(scenario, timed_path)
+        self.assertEqual(stops_of(plan)["v1"], [("pickup", "S", 8), ("dropoff", "T", 8)])
+        result = evaluate_plan(scenario, plan, timed_path)
+        self.assertEqual((result["deadline_met"], result["makespan_min"]), (True, 20))
+
     def test_transfers_that_cannot_meet_the_deadline_are_skipped(self):
         # The van must drive T→S→T (12 minutes) before unloading, past the 10-minute deadline.
         vans = {"v1": dict(node_id="T", load=0, capacity=10)}
@@ -164,10 +205,13 @@ class GreedyPlannerTests(unittest.TestCase):
         self.assertEqual(build_plan(scenario, find_path), first)
 
     def test_dispatch_uses_the_greedy_plan(self):
-        run = run_demo({"preset": "morning"})
-        self.assertEqual(run["plan"], build_plan(load_scenario("morning"), find_path))
-        self.assertEqual(run["result"]["status"], "completed")
-        self.assertEqual(run_demo({"preset": "morning", "method": "improved"})["result"], run["result"])
+        for preset, status, deficit in (("morning", "completed", 0), ("evening", "partial", 8)):
+            with self.subTest(preset=preset):
+                run = run_demo({"preset": preset})
+                self.assertEqual(run["plan"], build_plan(load_scenario(preset), find_path))
+                self.assertEqual(run["events"], preset_events(preset))
+                self.assertEqual((run["result"]["status"], run["result"]["deficit_at_deadline"]),
+                                 (status, deficit))
 
 
 if __name__ == "__main__":

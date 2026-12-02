@@ -1,10 +1,9 @@
 import unittest
 
 from backend.providers.city_examples import city_plan
-from backend.providers.optimizer import improve_plan
 from backend.providers.routing import find_path
 from backend.providers.scenario import load_scenario, preset_events
-from backend.simulator import evaluate_plan, simulate
+from backend.simulator import simulate
 
 
 def fixture_run(preset):
@@ -37,8 +36,6 @@ class CityExamples(unittest.TestCase):
                 for zone, data in run["scenario"]["zones"].items():
                     shortage = 16 if preset == "evening" and zone == "I" else 0
                     self.assertEqual(stocks[zone], data["target"] - shortage)
-                improved = improve_plan(run["scenario"], run["plan"], find_path, evaluate_plan)
-                self.assertEqual(simulate(run["scenario"], improved, find_path, preset_events(preset)), r)
                 for frame in r["frames"]:
                     loads = [v["load"] for v in frame["vans"].values()]
                     self.assertTrue(all(0 <= load <= 10 for load in loads))

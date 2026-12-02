@@ -17,13 +17,13 @@ These are the dictionaries and callbacks wired by [run_demo](../../backend/dispa
 
 ## Plan: owner 2 to owners 4 and 5
 
-[build_plan(scenario, find_path)](../../backend/providers/planner.py) returns a `dict` of ordered stops, not paths or actual deliveries. It currently returns fixture assignments and does not call the supplied router. For example:
+[build_plan(scenario, find_path)](../../backend/providers/planner.py) returns a `dict` of ordered stops, not paths or actual deliveries. It prices candidate transfers with the supplied router and commits them greedily by earliest finish. For example:
 
 ```json
 {"routes":[{"van_id":"v1","stops":[{"zone_id":"A","action":"pickup","quantity":8},{"zone_id":"C","action":"dropoff","quantity":8}]}]}
 ```
 
-The return value contains only the routes. The evaluator reports any outstanding demand. A van has at most one route; omitted vans are idle. Repeat visits are valid. Each stop names an existing zone, one of the two actions above, and a positive integer `quantity`. The proposed greedy planner reserves projected quantities. During execution, a pickup reserves available stock at service start and transfers it to the van at service completion. The [planned allocation algorithm](../planning/SKILL.md) should return a partial plan if no feasible transfer remains. A malformed stop, insufficient stock or a capacity violation produces an `invalid` simulation result, not a successful partial delivery.
+The return value contains only the routes. The evaluator reports any outstanding demand. A van has at most one route; omitted vans are idle. Repeat visits are valid. Each stop names an existing zone, one of the two actions above, and a positive integer `quantity`. The greedy planner reserves projected quantities. During execution, a pickup reserves available stock at service start and transfers it to the van at service completion. The [allocation algorithm](../planning/SKILL.md) returns a partial plan if no feasible transfer remains. A malformed stop, insufficient stock or a capacity violation produces an `invalid` simulation result, not a successful partial delivery.
 
 ## PathResult: owner 3 to planning, optimization and simulation
 
