@@ -86,3 +86,51 @@ class ProviderTests(unittest.TestCase):
         for provider in (city_scenario, city_plan):
             with self.assertRaises(ValueError):
                 provider("mornign")
+
+
+class RoutingContractTests(unittest.TestCase):
+    def _route_choice_graph(self):
+        return {
+            "nodes": {node: {} for node in ("S", "A", "B", "C", "G")},
+            "edges": {
+                edge: dict(start=edge[0], end=edge[1], minutes=minutes, km=km)
+                for edge, minutes, km in (
+                    ("SA", 2, 2), ("AG", 3, 2),
+                    ("SB", 3, 1), ("BG", 3, 1),
+                    ("SC", 4, 2), ("CG", 1, 1),
+                )
+            },
+        }
+
+    def test_routes_minimize_time_then_distance(self):
+        route = find_path(self._route_choice_graph(), "S", "G", 0, [])
+        self.assertEqual(route, dict(
+            status="ok", edges=["SC", "CG"], minutes=[4, 1], total_minutes=5, km=3,
+        ))
+
+    def test_closure_selects_best_remaining_route(self):
+        route = find_path(self._route_choice_graph(), "S", "G", 0, ["CG"])
+        self.assertEqual(route, dict(
+            status="ok", edges=["SA", "AG"], minutes=[2, 3], total_minutes=5, km=4,
+        ))
+
+    def test_better_prefix_replaces_discovered_path(self):
+        for direct_minutes, direct_km in ((5, 1), (4, 5)):
+            with self.subTest(direct_minutes=direct_minutes, direct_km=direct_km):
+                graph = {"nodes": {n: {} for n in "SAXG"}, "edges": {
+                    "direct": dict(start="S", end="X", minutes=direct_minutes, km=direct_km),
+                    "via-A": dict(start="S", end="A", minutes=1, km=2),
+                    "to-X": dict(start="A", end="X", minutes=3, km=2),
+                    "finish": dict(start="X", end="G", minutes=2, km=1),
+                }}
+                self.assertEqual(find_path(graph, "S", "G", 0, []),
+                                 dict(status="ok", edges=["via-A", "to-X", "finish"],
+                                      minutes=[1, 3, 2], total_minutes=6, km=5))
+
+    def test_unreachable_route_returns_full_result(self):
+        graph = {"nodes": {"A": {}, "B": {}}, "edges": {
+            "AB": dict(start="A", end="B", minutes=1, km=1),
+        }}
+        expected = dict(status="unreachable", edges=[], minutes=[], total_minutes=None, km=0)
+        self.assertEqual(find_path(graph, "A", "B", 0, ["AB"]), expected)
+        self.assertEqual(find_path(graph, "A", "?", 0, []), expected)
