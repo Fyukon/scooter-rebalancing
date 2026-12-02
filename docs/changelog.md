@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Keep benchmark cargo and incident markers in sync with the dashboard**. The benchmark map now uses the evaluator's 1e-9 minute tolerance. A Chromium regression checks the panel and painted cargo before and at the detour drop-off. Confirmed the regression failed before the fix. All 121 Python tests, 21 Chromium tests, JavaScript syntax checks and the site build passed. No scoring inputs or results changed.
+
 - **Apply exact event-frame playback to the benchmark release**. On the interactive Innopolis page, seeking to the last instant before minute four shows eight scooters aboard and eight still needed. At minute four the van unloads all eight, the shortage falls to zero and playback completes. The scored Benchmark v2 data stays intact. The coordinator ran 121 Python tests, the JSON scenario CLI and `npm run build` on this combined version.
 
 - **Replay and compare all 1,000 Benchmark v2 scenarios**. Reserved for the #17 merge into main. The benchmark dashboard lets users replay and compare 1,000 precomputed scenarios on their own road networks. The separate Innopolis page lets users close roads and step through the resulting replay.

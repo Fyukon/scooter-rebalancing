@@ -9,7 +9,7 @@
   const control = { A: [0, 0.53], X: [0.40, 0.53], C: [0.66, 0.08], D: [0.73, 0.53], B: [1, 0.78] };
   const font = 'ui-monospace, "SFMono-Regular", Consolas, monospace';
   const canvases = new WeakMap();
-  const epsilon = 1e-8;
+  const epsilon = 1e-9; // Match the evaluator and the dashboard event tolerance.
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 

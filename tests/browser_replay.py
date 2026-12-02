@@ -331,6 +331,24 @@ class ReplayTests(unittest.TestCase):
         self.el("#incidents .decision").click()
         expect(self.el("#feed")).to_contain_text("Evaluator reroute at X")
 
+    def test_benchmark_cargo_matches_the_panel_at_dropoff(self):
+        self.page.goto(self.url + "/?case=edge_closure_detour")
+        expect(self.el("#case-id")).to_have_text("edge_closure_detour")
+        for minute, load in [(8 - 5e-9, 6), (8, 0)]:
+            labels = self.page.evaluate("""minute => {
+                const ctx = document.querySelector('#graph').getContext('2d');
+                const paint = ctx.fillText, labels = [];
+                ctx.fillText = function(text, ...args) {
+                    labels.push(text);
+                    paint.call(this, text, ...args);
+                };
+                seek(minute);
+                ctx.fillText = paint;
+                return labels;
+            }""", minute)
+            expect(self.el("#following")).to_have_text(f"Van v0 · {load} aboard")
+            self.assertIn(f"{load}/10", labels)
+
     def test_benchmark_catalogue_balanced_and_dense_replay(self):
         self.page.goto(self.url + "/?case=edge_balanced")
         expect(self.el("#case-id")).to_have_text("edge_balanced")
