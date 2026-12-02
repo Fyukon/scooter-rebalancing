@@ -4,6 +4,9 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Add dashboard design references and worked flowcharts**. Specified shared navigation and station inventory, added six references and three executable Mermaid diagrams for the handoff. Checked the documentation diff.
+
+
 - **Document fleet overview and incident readability**. Added requirements for all-van status, page scrolling and incident wording with a screenshot reference. Checked the documentation diff.
 
 

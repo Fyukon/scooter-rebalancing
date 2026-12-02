@@ -204,3 +204,16 @@ Additional reference screenshots:
 - Replace the selected-van-only sidebar card with one row per scenario van, including idle vans. At the current replay time show cargo/capacity, current activity and next stop when available. Derive states from recorded visits and traversals. Keep map selection and highlighting behavior intact.
 - Remove nested vertical scrolling from the sidebar. Let the desktop grid grow with its content and stack the sidebar below the map at narrow widths. Test a five-van case with a long event list and normal page scrolling.
 - Give incident rows explicit action labels: Road closed, Trip reassigned, Detour started. Explain closure direction, distinguish reassignment of an unstarted trip from physical handover, and name the junction where a detour begins. Clicking an event should retain existing replay navigation. [Reference](benchmark-ui-references/incident-wording.png)
+
+### Shared navigation and station inventory
+
+- Use the Benchmark header as the common Relay header on both pages. Render Benchmark V2 and Innopolis as sibling navigation tabs with a visible active state. Preserve the locale when navigating. Put a compact, consistently styled RU/EN selector at the right edge, using the supplied header and selector references. Keep page-specific actions accessible.
+- Replace the single-station summary with the Innopolis-style station inventory list: station name or ID, shortage/surplus/balanced label, and right-aligned stock / target. Update all rows at the current replay time. Keep station selection and history accessible from the list.
+- Use the concrete [algorithm flowcharts](benchmark-algorithm-flowcharts.md) in the collapsible guide. Put the algorithm objectives immediately below their diagram and localize diagrams and captions in English and Russian.
+
+- [innopolis-station-inventory](benchmark-ui-references/innopolis-station-inventory.png)
+- [innopolis-header](benchmark-ui-references/innopolis-header.png)
+- [benchmark-header](benchmark-ui-references/benchmark-header.png)
+- [language-selector-reference](benchmark-ui-references/language-selector-reference.png)
+- [brief-fleet](benchmark-ui-references/brief-fleet.png)
+- [brief-routing](benchmark-ui-references/brief-routing.png)
