@@ -1,6 +1,9 @@
 from copy import deepcopy
-from itertools import combinations
+from itertools import combinations, islice
 from math import inf
+
+
+_MAX_EVALUATIONS = 256  # Includes the baseline evaluation.
 
 
 def _score(scenario, result):
@@ -67,15 +70,22 @@ def _neighbors(plan, vans):
 
 
 def improve_plan(scenario, base_plan, find_path, evaluate_plan):
-    """Select the best single trip swap or relocation using the shared evaluator."""
+    """Repeat the best improving move within a fixed simulation budget."""
     best_plan = deepcopy(base_plan)
     best_score = _score(scenario, evaluate_plan(scenario, best_plan, find_path))
     if best_score is None:
         return best_plan
 
-    for candidate in _neighbors(best_plan, scenario["vans"]):
-        score = _score(scenario, evaluate_plan(scenario, candidate, find_path))
-        if score is not None and score < best_score:
-            best_plan, best_score = candidate, score
+    remaining = _MAX_EVALUATIONS - 1
+    while remaining > 0:
+        starting_score = best_score
+        for candidate in islice(_neighbors(best_plan, scenario["vans"]), remaining):
+            remaining -= 1
+            score = _score(scenario, evaluate_plan(scenario, candidate, find_path))
+            if score is not None and score < best_score:
+                best_plan, best_score = candidate, score
+
+        if best_score == starting_score:
+            break
 
     return best_plan

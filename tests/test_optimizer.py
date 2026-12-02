@@ -1,5 +1,6 @@
 import unittest
 from copy import deepcopy
+from unittest.mock import Mock, patch
 
 from backend.providers.optimizer import improve_plan
 from backend.providers.routing import find_path
@@ -196,3 +197,50 @@ class OptimizerTests(unittest.TestCase):
                     {"van_id": "v1", "stops": first_trip},
                     {"van_id": "v2", "stops": stops},
                 ]}, evaluated)
+
+    def test_continues_from_an_improved_plan_until_no_move_helps(self):
+        for van_id in ("v2", "v3"):
+            self.scenario["vans"][van_id] = {"node_id": "A", "load": 0, "capacity": 10}
+        self.scenario["zones"]["A"]["stock"] = 3
+        self.scenario["zones"]["B"]["target"] = 3
+        self.scenario["zones"]["C"]["stock"] = 0
+        self.scenario["zones"]["D"]["target"] = 0
+        stops = self.baseline["routes"][0]["stops"]
+        stops[:] = [deepcopy(stop) for _ in range(3) for stop in stops[2:]]
+        original = deepcopy(self.baseline)
+        baseline = evaluate_plan(self.scenario, self.baseline, find_path)
+        self.assertEqual((baseline["distance_km"], baseline["makespan_min"]), (5, 5))
+
+        improved = improve_plan(self.scenario, self.baseline, find_path, evaluate_plan)
+        result = evaluate_plan(self.scenario, improved, find_path)
+        self.assertTrue(result["deadline_met"])
+        self.assertEqual((result["distance_km"], result["makespan_min"]), (3, 1))
+        self.assertEqual(self.baseline, original)
+        self.assertEqual(
+            improve_plan(self.scenario, self.baseline, find_path, evaluate_plan),
+            improved,
+        )
+
+    def test_stops_on_tied_neighbors(self):
+        metrics = evaluate_plan(self.scenario, self.baseline, find_path)
+        evaluated = []
+
+        def evaluate(scenario, plan, router):
+            evaluated.append(plan)
+            return metrics
+
+        self.assertEqual(improve_plan(self.scenario, self.baseline, find_path, evaluate), self.baseline)
+        self.assertEqual(len(evaluated), 2)
+
+    def test_preserves_best_move_when_budget_ends_mid_round(self):
+        self.scenario["vans"]["v2"] = {"node_id": "C", "load": 0, "capacity": 10}
+        for budget, distance in ((2, 3), (3, 2)):
+            with self.subTest(budget=budget):
+                evaluate = Mock(wraps=evaluate_plan)
+                with patch("backend.providers.optimizer._MAX_EVALUATIONS", budget):
+                    improved = improve_plan(self.scenario, self.baseline, find_path, evaluate)
+
+                self.assertEqual(evaluate.call_count, budget)
+                result = evaluate_plan(self.scenario, improved, find_path)
+                self.assertTrue(result["deadline_met"])
+                self.assertEqual(result["distance_km"], distance)
