@@ -4,6 +4,9 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Document fleet overview and incident readability**. Added requirements for all-van status, page scrolling and incident wording with a screenshot reference. Checked the documentation diff.
+
+
 - **Document collapsible benchmark algorithm guide**. Specified the mode-specific information links, worked flowcharts and timing objectives in the visualization handoff. Added four reference screenshots and checked the documentation diff.
 
 - **Document benchmark walkthrough and map status references**. Added requirements for the algorithm walkthroughs, localized control hints, JSON export icon and under-map status. Linked the supplied screenshots. Checked the documentation diff.

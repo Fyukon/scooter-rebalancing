@@ -198,3 +198,9 @@ Additional reference screenshots:
 - [Dashboard context](benchmark-ui-references/dashboard-context.png)
 - [Van details](benchmark-ui-references/van-details.png)
 - [Station details](benchmark-ui-references/station-details.png)
+
+### Fleet overview and incident wording
+
+- Replace the selected-van-only sidebar card with one row per scenario van, including idle vans. At the current replay time show cargo/capacity, current activity and next stop when available. Derive states from recorded visits and traversals. Keep map selection and highlighting behavior intact.
+- Remove nested vertical scrolling from the sidebar. Let the desktop grid grow with its content and stack the sidebar below the map at narrow widths. Test a five-van case with a long event list and normal page scrolling.
+- Give incident rows explicit action labels: Road closed, Trip reassigned, Detour started. Explain closure direction, distinguish reassignment of an unstarted trip from physical handover, and name the junction where a detour begins. Clicking an event should retain existing replay navigation. [Reference](benchmark-ui-references/incident-wording.png)
