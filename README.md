@@ -40,6 +40,18 @@ Choose One closure under Guided examples. Follow the van as it picks up eight sc
 | Detour | 4 km | 7 min | 0 |
 | Both exits from B closed | 1 km | Incomplete | 8 |
 
+## Run the JSON scenario example
+
+From the repository root, run:
+
+```sh
+python3 -m examples.scenario_demo
+```
+
+The [Innopolis scenario](examples/innopolis-detour.json) starts with a surplus of 14 at Campus 5, a deficit of 8 at Popov Technopark, and the target stock at Sports Complex. The command loads the file, prints the initial balances, and runs the planner and simulator. With BC closed at minute 1, the van delivers eight scooters via AB → BD → DC in 7 minutes over 4 km. The deadline deficit is zero.
+
+To demonstrate validation, copy the example to another file, set `graph.edges.BC.end` to `"missing"`, and run `python3 -m examples.scenario_demo path/to/your-copy.json`. The error identifies the filename, the field `graph.edges.BC.end`, and the unknown node.
+
 ## Course references
 
 The team selects only algorithms taught in Introduction to AI. This is stricter than the [revised Week 14 brief](skills/references/brief.md), which allows limited use of additional methods. Each proposal must name the problem it solves and cite the lecture, tutorial, lab or assignment that teaches the method. Methods without a course source stay outside the implementation plan, including as comparison solvers.

@@ -1,0 +1,28 @@
+{
+  "id": "innopolis-detour-example",
+  "graph": {
+    "basemap": "innopolis",
+    "nodes": {
+      "A": {"label": "Campus 5", "x": -30, "y": 102},
+      "B": {"label": "University", "x": 325, "y": 158},
+      "C": {"label": "Popov Technopark", "x": 806, "y": 340},
+      "D": {"label": "Sports Complex", "x": 156, "y": 385}
+    },
+    "edges": {
+      "AB": {"start": "A", "end": "B", "km": 1, "minutes": 2},
+      "BC": {"start": "B", "end": "C", "km": 1, "minutes": 2},
+      "BD": {"start": "B", "end": "D", "km": 1, "minutes": 2},
+      "DC": {"start": "D", "end": "C", "km": 2, "minutes": 3}
+    }
+  },
+  "zones": {
+    "campus": {"node_id": "A", "stock": 24, "target": 10},
+    "tech-park": {"node_id": "C", "stock": 4, "target": 12},
+    "sports-complex": {"node_id": "D", "stock": 7, "target": 7}
+  },
+  "vans": {
+    "v1": {"node_id": "A", "capacity": 10, "load": 0}
+  },
+  "deadline_min": 10,
+  "service_minutes_per_scooter": 0
+}

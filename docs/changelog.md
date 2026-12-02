@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Merge the JSON scenario loader and balances into map replay**. Retained both changelog histories while integrating main through #15. The shared planner now uses scenario-provider balances and the JSON demo runs alongside the map. All 64 Python tests passed.
+
 - **Compare fixed trips and preserve map proportions**. Added an optional comparison request to dispatch and a dashboard replay selector. Adapted the “Exact check for small instances” proposal to enumerate up to six paired trips with fixed slot counts per van. Score on open roads and replay the same incidents. Validate imported trip orders without calling a model. Use uniform projection, a pixel budget and live stock bars in desktop fullscreen. Checked 48 Python tests, eight Chrome regressions, the hosted build and phone and widescreen screenshots. No model timing or global optimum is claimed.
 
 - **Showed station balances and van cargo in full-screen replay**. Replaced zoom with full-screen controls, persistent scooter counts, transfer feedback and stranded-van markers. Reset collapsed captions and covered expansion during playback. Checked 46 Python tests, seven Chrome regressions, the hosted build and desktop and phone screenshots.
@@ -11,6 +13,26 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 - **Synced map replay with the upstream A* router**. Retained both sets of changelog entries. Rebuilt and checked the standard suite and Chrome replay regressions with the merged router.
 
 - **Expanded the Innopolis map and captioned replay events**. Spaced out nodes and directed lanes, added zoom and pan, and placed timestamped frame events inside the map. Incident descriptions appear first. Opening a crowded frame pauses playback. Checked 44 Python tests, six Chrome replay tests, the hosted build and visual captures at 390 and 1320 px.
+
+- **Clarify deadline outcomes in the scenario demo**: Include the simulator's deadline flag and reason in the JSON summary, and document the fixed BC closure in command help. Make examples a regular Python package to avoid import ambiguity. Added a regression whose 7-minute detour finishes after a 5-minute deadline. All 62 Python tests passed, and the help text was checked.
+
+- **Report invalid scenario demos as CLI errors**: The example command now surfaces the simulator's reason and the input path with a nonzero status when a replay is invalid. Added command-level tests for the renamed BC road and the checked-in detour's route, distance, makespan and deadline deficit. The invalid replay test reproduced the old zero exit code before the fix. All 61 Python tests passed.
+
+- **Add an Innopolis JSON scenario demo**: Added a three-zone JSON fixture and a command to print initial balances and replay the BC closure with the shared planner, router and simulator. The scenario-balance regression now reads that checked-in file. All 59 Python tests passed. The documented command reported surplus 14, deficit 8, and a 4 km detour taking 7 minutes with zero deadline deficit. A temporary copy with an unknown endpoint returned a field-specific error.
+
+- **Verify zone balances are independent across calls**: The JSON scenario test now updates the first surplus and deficit dictionaries and verifies that a second call's results and the scenario remain intact. All 59 Python tests passed. A test double that reuses the same dictionaries triggered the new assertion.
+
+- **Expose initial zone balances from the scenario provider**: Moved the existing balance calculation to the scenario provider so preset and JSON callers can obtain the same surplus and deficit maps used by the planner. Added coverage for distinct zone and graph node IDs, an on-target zone and an unchanged input snapshot. All 59 Python tests and the hosted build passed. A Chrome check of the loaded scenario showed surplus 14, deficit 8 and the third zone on target.
+
+- **Sync scenario loader with the greedy planner and router**: Integrated main at `670d114` and preserved both changelog histories. The service clock regression now passes an explicit eight-scooter plan to the simulator so deadline filtering in the greedy planner cannot bypass the overflow guard. It still checks strict JSON and the retained cargo. Clarified the custom file example's entry point. All 58 Python tests, five Chrome replay tests, the hosted build and the diff whitespace check passed.
+
+- **Guard against service clock overflow**: The simulator rejects a stop whose accumulated completion time is non-finite before recording a service event or reserving stock. Added a JSON-loaded detour regression where each service duration is finite but the second would overflow the common clock. The invalid replay retains the collected scooters and serializes with `allow_nan=False`. All 40 Python tests and five Chrome replay tests passed.
+
+- **Sync scenario loader branch with main**: Integrated the public routing contract tests from main and preserved both changelog histories. All 39 Python tests passed with `python3 -m unittest`, and the diff whitespace check passed.
+
+- **Fix scenario loader review findings**: Duplicate keys and out-of-range JSON numbers now report the full field path. The loader also rejects a service rate whose duration at the largest van capacity would be non-finite. Documented and tested running a custom file with explicit van and zone IDs through the simulator. All 35 tests passed with `python3 -m unittest`, and the documented example completed in 7 minutes over 4 km.
+
+- **Load and validate JSON scenarios**: Added a Python file entry point for the existing Scenario shape. It preserves map data for the Innopolis dashboard and reports invalid values and unknown nodes with the relevant field path. Named presets and closure commands keep their existing dispatch path. All 32 tests passed with `python3 -m unittest -v`. A local Chrome smoke test replayed the JSON-loaded detour and showed the station label from the file, 4 km, 7 minutes and zero deficit.
 
 - **Sync A* with the baseline planner**. Resolved the changelog conflict and kept the routing and planner entries. The combined branch passed all 46 Python unit tests and the diff whitespace check.
 

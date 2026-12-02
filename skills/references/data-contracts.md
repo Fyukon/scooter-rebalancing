@@ -13,7 +13,11 @@ These are the dictionaries and callbacks wired by [run_demo](../../backend/dispa
 | `vans` | Van ID → `{node_id, capacity, load}`. Counts are in scooters; the brief's vans start empty with capacity 10. |
 | `deadline_min`, `service_minutes_per_scooter` | Time limit and duration of service per scooter. Servicing a stop takes the rate times its quantity. |
 
-**Current limit:** the loader constructs fixed presets; dispatch rejects an unknown preset. There is no general file validator. The proposed loader should identify invalid fields and unknown IDs. Period-specific travel times are selected when constructing a preset; a wall-clock start, within-run traffic changes and depot-return rules are not current fields. Handle archive-specific inputs through the [benchmark adapter proposal](benchmark.md).
+[load_scenario_file(path)](../../backend/scenario_io.py) reads a UTF-8 JSON file containing one `Scenario` and returns a fresh dictionary. It raises `ValueError` with the filename and a field path for schema errors (for example, `graph.edges.BC.end`). Missing `label` uses the node ID in the dashboard. Missing `load` and `service_minutes_per_scooter` default to zero in the simulator. Set `graph.basemap` to `"innopolis"` to use the city backdrop with matching display coordinates. Directed road distances and travel times remain explicit inputs.
+
+The file loader is a Python entry point. [Run a custom file with an explicit plan](../scenario/SKILL.md#run-a-custom-file) whose IDs match the scenario. The dispatch API still selects named presets, with closure commands supplied separately. Each scenario carries travel times for one period. See the [benchmark adapter proposal](benchmark.md) for the external archive format.
+
+[compute_balances(scenario)](../../backend/providers/scenario.py) returns `(surplus, deficit)` as fresh dictionaries keyed by zone ID. Counts are positive integers and zones at their initial target appear in neither. Planning can update these projections while keeping the initial scenario intact.
 
 ## Plan: owner 2 to owners 4 and 5
 
