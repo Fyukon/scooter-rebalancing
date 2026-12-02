@@ -19,29 +19,46 @@ The evaluator rejects disconnected or closed submitted paths, late arrivals and 
 
 1. [The adapter](../backend/benchmark_v2.py) maps stations to zones and trucks to vans. It retains the original IDs and uses each edge's selected-period travel time and distance.
 2. [Our planner](../backend/providers/planner.py) considers every available source, destination and van for the next pickup–delivery pair. It chooses the earliest feasible finish, with deterministic ID tie breaks. The archived greedy method orders destinations by their initial shortage before choosing a source and van. Neither strategy guarantees minimum total distance.
-3. [Dispatch](../backend/dispatch.py) runs [hill climbing](../backend/providers/optimizer.py) on the initial plan. It swaps whole trips or moves them between vans and selects improving candidates within 256 evaluations including the baseline. Feasible on-time plans rank by distance, then finish time. The budget may expire before a local optimum. The baseline skips this step.
-4. Relay prices paths with [A*](../backend/providers/routing.py). The planner sees no future closures. Simulation applies incidents and records reroutes at junctions. The adapter collects the edges actually traversed since the last stop, including an empty list for a stop at the current node.
+3. [Dispatch](../backend/dispatch.py) runs [hill climbing](../backend/providers/optimizer.py) on the initial plan. It swaps whole trips or moves them between vans and selects improving candidates within 256 evaluations including the baseline. A completed starting plan sets an upper bound on finish time. Within that limit, feasible on-time plans rank by distance, then finish time. The budget may expire before a local optimum. The baseline skips this step.
+4. Relay prices paths with [A*](../backend/providers/routing.py). The planner sees no future closures. At each newly reported closure, simulation can reassign unstarted pairs and reroute at junctions. The adapter collects the edges actually traversed since the last stop, including an empty list for a stop at the current node.
 5. [The exporter](../scripts/export_benchmark_v2.py) validates path mode for every stop and runs the archive's unchanged evaluator. A rejected submission carries an error instead of a zero score. If Relay cannot export an explicit route, the evaluator still scores the original stops plan independently.
 6. [Playback](../frontend/benchmark/app.js) derives stock and load from the evaluator's visits and interpolates positions between traversal timestamps. The [map](../frontend/benchmark/map.js) preserves both coordinate axes at one scale. The nine controls have fixed schematic positions. Screen distances never determine road costs.
 
+## Online dispatch
+
+A trip begins when the van leaves for pickup or starts loading. At each closure the simulator freezes those trips and completed work. It forecasts the unchanged continuation and candidate assignments from copies of the current clock, reservations, cargo, stocks, active services and entered roads. Only closures already reported are visible. A completed continuation sets a fresh finish-time ceiling. If it cannot finish, the usual completion and deficit priorities apply. Each search can evaluate up to 256 plans.
+
+V2 stores no waiting time. After minute zero, a van that has already finished its last stop cannot receive a new trip in this format. The interactive simulator allows such a van to restart. The explicit export uses actual deliveries and roads. The separate stops-only export preserves the plan before any closures.
+
 ## Results
 
-The optimizer changed 917 explicit submissions relative to the baseline release. The unoptimized and archived stop runs reproduced the previous evaluator records exactly.
+All 1,000 initial forecasts respected the baseline limits on finish time and distance. All 4,000 scored runs completed on time with zero shortage. Percentages compare means. Ties use an absolute tolerance of 1e-9.
 
-**Full route check.** All 1,000 Relay submissions with explicit roads were accepted and complete, with zero shortage. Total distance was 77,066.95 km. Mean makespan was 55.57 min. The team simulator recorded 46 reroutes in 46 cases. The evaluator's reroute counter is zero for explicit routes because it only validates those roads. The separate decision log supplies the original and replacement paths for playback. The archive has no live callback to independently certify when a team learned of a closure.
+### Actual routes using Relay A*
 
-**Stop plans only.** The same evaluator chooses the roads for all three planners. All completed all 1,000 cases. Each percentage compares means. Ties use an absolute tolerance of 1e-9 before display rounding.
+The previous release is `cde789e`, with distance-first hill climbing and junction detours. Its explicit metrics are preserved by case ID in `frontend/benchmarks/cde789e.json`. The fixed-plan comparison uses the new initial plan and the same router and incidents with online reassignment disabled. Use `solve(case, adaptive=False)` and score the explicit solution to reproduce that comparison.
 
-| Metric | Hill climbing mean | Comparator | Comparator mean | Relative change | Lower / tied / higher |
+| Metric | New mean | Comparison | Prior mean | Change | Lower / tied / higher |
 |---|---:|---|---:|---:|---:|
-| Distance | 77.07 km | Relay baseline | 78.70 km | −2.07% | 834 / 121 / 45 |
-| Makespan | 55.57 min | Relay baseline | 55.53 min | +0.07% | 321 / 389 / 290 |
-| Distance | 77.07 km | Archive greedy | 101.24 km | −23.88% | 883 / 17 / 100 |
-| Makespan | 55.57 min | Archive greedy | 65.71 min | −15.44% | 765 / 13 / 222 |
+| Distance | 75.51 km | Previous release | 77.07 km | -2.02% | 638 / 215 / 147 |
+| Makespan | 52.12 min | Previous release | 55.57 min | -6.20% | 603 / 363 / 34 |
+| Distance | 75.51 km | New fixed plan | 77.29 km | -2.29% | 657 / 343 / 0 |
+| Makespan | 52.12 min | New fixed plan | 53.88 min | -3.27% | 445 / 555 / 0 |
 
-The optimizer ranks forecasts on open roads. Realized distance can increase after closures or with evaluator routing. All 45 cases with higher distance than the baseline contained closures. Across all cases the last delivery averaged 2.17 seconds later. In `easy_morning_s11`, distance fell from 19.39 to 15.09 km and finish time rose from 27.83 to 35.23 minutes.
+Relay revised assignments or trip order 1014 times in 702 cases. Trips changed vans in 516 cases. Relay recorded 48 junction detours. The evaluator scores final routes and cannot independently verify when the team learned of incidents. The replay stores decisions and before/after assignment lists separately. In `easy_morning_s11`, v1 hands the seven-scooter s005 → s001 trip to v0 at minute 2.
 
-These figures measure simulated travel, not algorithm runtime. The archived greedy solutions contain no explicit paths. They cannot serve as full-route competitors. The dashboard keeps the two modes separate.
+### Pre-departure plans using evaluator routing
+
+Here the evaluator chooses all roads and cannot reassign trips. These figures isolate initial stop planning. Our unoptimized and archived records matched the previous release exactly.
+
+| Metric | New mean | Comparison | Prior mean | Change | Lower / tied / higher |
+|---|---:|---|---:|---:|---:|
+| Distance | 77.29 km | Relay baseline | 78.70 km | -1.80% | 749 / 207 / 44 |
+| Makespan | 53.88 min | Relay baseline | 55.53 min | -2.97% | 411 / 536 / 53 |
+| Distance | 77.29 km | Archive greedy | 101.24 km | -23.66% | 873 / 19 / 108 |
+| Makespan | 53.88 min | Archive greedy | 65.71 min | -18.00% | 836 / 14 / 150 |
+
+Forecast limits apply to the roads known at each decision. Later closures and different routing tie breaks can change the actual outcome. Makespan measures the simulated last arrival. Algorithm runtime is outside this comparison.
 
 ## Reproduce and inspect
 

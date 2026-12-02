@@ -113,10 +113,10 @@ class OptimizerTests(unittest.TestCase):
 
         baseline = metrics(12, 30)
         partial = metrics(12, None, "partial", False, 2, 1)
-        fractional = metrics(12.5, 35)
+        fractional = metrics(12.5, 30)
         fractional["frames"][0]["events"] = [{"kind": "arrive", "minute": 1, "edge_id": "AB"}]
         cases = (
-            ("distance first", baseline, metrics(10, 35), True),
+            ("shorter but slower", baseline, metrics(10, 35), False),
             ("evaluator supplies fractional km", metrics(13, 30), fractional, True),
             ("late", baseline, metrics(9, 41, on_time=False, deficit=1), False),
             ("invalid", baseline, metrics(9, None, "invalid", False), False),
@@ -346,7 +346,7 @@ class OptimizerTests(unittest.TestCase):
                 improved = improve_plan(scenario, baseline, find_path, evaluate_plan)
                 result = evaluate_plan(scenario, improved, find_path)
                 self.assertEqual(result["distance_km"], 0.7)
-                self.assertEqual(result["makespan_min"], 5 if shorter else 3)
+                self.assertEqual(result["makespan_min"], 3)
 
     def test_first_neighbor_opens_only_one_relocation_stream(self):
         vans = {f"v{i}": {} for i in range(100)}
@@ -429,9 +429,10 @@ class OptimizerTests(unittest.TestCase):
     def test_distance_across_different_roads_breaks_only_real_ties_by_time(self):
         scenario = self.two_van_approach_scenario()
         # Both totals serialize as 0.7. Only the second approach saves distance.
-        for approach_km, winner, minutes in [(0.3, "v1", 3), (0.29999999999999993, "v2", 5)]:
+        for approach_km, winner, minutes in [(0.3, "v1", 3), (0.29999999999999993, "v2", 3)]:
             with self.subTest(approach_km=approach_km):
                 scenario["graph"]["edges"]["BS"]["km"] = approach_km
+                scenario["graph"]["edges"]["BS"]["minutes"] = 2
                 baseline = build_plan(scenario, find_path)
                 improved = improve_plan(scenario, baseline, find_path, evaluate_plan)
                 result = evaluate_plan(scenario, improved, find_path)
@@ -441,6 +442,7 @@ class OptimizerTests(unittest.TestCase):
     def test_wrapping_the_evaluator_preserves_the_strictly_shorter_route(self):
         scenario = self.two_van_approach_scenario()
         scenario["graph"]["edges"]["BS"]["km"] = 0.29999999999999993
+        scenario["graph"]["edges"]["BS"]["minutes"] = 2
         baseline = build_plan(scenario, find_path)
         wrapped = Mock(wraps=evaluate_plan)
         improved = improve_plan(scenario, baseline, find_path, wrapped)

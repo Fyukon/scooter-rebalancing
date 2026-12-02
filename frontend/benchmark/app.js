@@ -7,6 +7,7 @@ const periodName = key => tr(key, {morning:"утро", daytime:"день", eveni
 const canvas = el("graph");
 const desk = el("desk");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+let previousRelease = {};
 let catalogue, shard, record, scenario, run, mode, trucks, roads, stations;
 let minute, truckId, stationId, events, animation, lastEvent;
 const byId = list => new Map(list.map(item => [item.id, item]));
@@ -137,6 +138,16 @@ function startRun() {
     btn.className = "decision";
     el("incidents").append(btn);
   }
+  if (mode === "team") for (const change of record.reassignments ?? []) {
+    const t = change.at_minute, label = tripChanges(change);
+    events.push({t, text: label, reassignment: true});
+    const btn = button(num(t) + tr(" min · ", " мин · ") + label, () => {
+      follow(Object.keys(change.after)[0]);
+      jump(t);
+    });
+    btn.className = "decision reassignment";
+    el("incidents").append(btn);
+  }
   el("vans").replaceChildren(...run.routes.map(r => {
     for (const v of r.visits) {
       const completed = [v.drop && tr("Delivered ", "Доставил ") + v.drop, v.pickup && tr("Picked up ", "Забрал ") + v.pickup].filter(Boolean).join(" · ");
@@ -264,7 +275,7 @@ function seek(t) {
   if (lastEvent !== current || lastTruck !== truckId) {
     const group = current ? events.filter(e => Math.abs(e.t - current.t) <= eps) : [];
     el("feed").replaceChildren(node("strong", num(current?.t || 0)),
-      (group.find(e => !e.van) || group.find(e => e.van === truckId) || group[0])?.text || (run.makespan_minutes ? tr("Dispatch starts · Follow the gold route.", "Начало рейса · Путь выделен жёлтым.") : tr("No movement required.", "Перевозка не требуется.")));
+      (group.find(e => e.reassignment) || group.find(e => !e.van) || group.find(e => e.van === truckId) || group[0])?.text || (run.makespan_minutes ? tr("Dispatch starts · Follow the gold route.", "Начало рейса · Путь выделен жёлтым.") : tr("No movement required.", "Перевозка не требуется.")));
     if (group.length > 1) el("feed").append(button("+" + (group.length - 1) + tr(" more", " ещё"), () => eventList(tr("Simultaneous events", "Одновременные события"), group)));
   }
   const done = minute >= run.makespan_minutes;
@@ -350,6 +361,13 @@ function reportSuite() {
   showCaseResults(false);
   el("group-means").replaceChildren();
   reportPairs();
+  const own = catalogue.map(row => ({team: row.metrics.team, previous: previousRelease[row.id]}))
+    .filter(p => p.team.complete && p.previous?.complete);
+  el("previous-note").textContent = own.length
+    ? tr("Versus previous hill climbing · ", "Относительно прежнего hill climbing · ") + own.length + tr(" completed pairs", " завершённых сценариев")
+    : tr("Previous scores unavailable", "Прошлые результаты недоступны");
+  el("previous-counts").replaceChildren();
+  if (own.length) comparePairs(own, "team", "previous", "previous-counts");
   const teams = catalogue.map(row => row.metrics.team);
   const valid = teams.filter(r => !r.error);
   const full = valid.filter(r => r.complete);
@@ -372,18 +390,22 @@ function reportPairs() {
   const opponent = el("opponent").value;
   el("pair-counts").replaceChildren();
   const pairs = catalogue.map(row => row.metrics).filter(p => p.stops.complete && p[opponent].complete);
+  el("paired-note").textContent = tr("Both completed · ", "Оба плана выполнены · ") + pairs.length;
+  comparePairs(pairs, "stops", opponent, "pair-counts");
+}
+
+function comparePairs(pairs, method, opponent, container) {
   function compare(metric) {
-    const deltas = pairs.map(p => p.stops[metric] - p[opponent][metric]);
+    const deltas = pairs.map(p => p[method][metric] - p[opponent][metric]);
     return [deltas.filter(v => v < -eps).length, deltas.filter(v => Math.abs(v) <= eps).length, deltas.filter(v => v > eps).length];
   }
-  el("paired-note").textContent = tr("Across ", "Оба плана выполнены в ") + pairs.length + tr(" cases completed by both", " сценариях");
   for (const [label, key] of [[tr("Distance", "Пробег"), "distance_km"], [tr("Finish time", "Время рейсов"), "makespan_minutes"]]) {
     const [lower, tied, higher] = compare(key);
     const row = node("div");
     row.className = "comparison";
     const sum = method => pairs.reduce((total, p) => total + p[method][key], 0);
     const reference = sum(opponent);
-    const change = reference ? 100 * (sum("stops") / reference - 1) : null;
+    const change = reference ? 100 * (sum(method) / reference - 1) : null;
     const delta = change === null ? "—" : (change > 0 ? "+" : "") + change.toFixed(2).replace(".", tr(".", ",")) + "%";
     row.append(node("b", label + tr(" · mean ", " · в среднем ") + delta), node("span", lower + tr(" lower · ", " меньше · ") + tied + tr(" tied · ", " поровну · ") + higher + tr(" higher", " больше")));
     const bar = node("div");
@@ -393,7 +415,7 @@ function reportPairs() {
       bar.append(part);
     }
     row.append(bar);
-    el("pair-counts").append(row);
+    el(container).append(row);
   }
 }
 
@@ -403,7 +425,9 @@ function reportCase() {
     return [label, score(result), result.unmet_target ?? "—",
       result.error ? "—" : num(result.distance_km), result.error ? "—" : num(result.makespan_minutes)];
   }
-  el("team-report").replaceChildren(node("p", scenario.id), table(headers, [metrics("Relay", record.team)]));
+  const own = [metrics(tr("Now", "Сейчас"), record.team)];
+  if (previousRelease[scenario.id]) own.push(metrics(tr("Previous", "Раньше"), previousRelease[scenario.id]));
+  el("team-report").replaceChildren(node("p", scenario.id), table(headers, own));
   el("paired").replaceChildren(node("p", scenario.id), table(headers, [metrics("Hill climbing", record.stops), metrics(tr("Baseline", "Базовый"), record.baseline), metrics("Greedy", record.greedy)]));
   el("download").disabled = !record.solution || !!record.team.error;
   showCaseResults(true);
@@ -470,7 +494,10 @@ window.refreshLanguage = () => {
 async function init() {
   message(tr("Loading verified replays…", "Загружаем проверенные маршруты…"));
   try {
-    catalogue = await (await asset("index.json")).json();
+    [catalogue, previousRelease] = await Promise.all([
+      asset("index.json?v=adaptive1").then(r => r.json()),
+      asset("cde789e.json").then(r => r.json()).catch(() => ({})),
+    ]);
     reportSuite();
     const query = new URLSearchParams(location.search);
     el("method").value = ["team","stops","baseline","greedy"].includes(query.get("run")) ? query.get("run") : "team";

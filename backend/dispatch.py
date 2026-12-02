@@ -4,7 +4,7 @@ import math
 from time import perf_counter
 
 from backend.comparison import compare
-from backend.providers.optimizer import improve_plan
+from backend.providers.optimizer import improve_plan, reassign_trips
 from backend.providers.planner import build_plan
 from backend.providers.routing import find_path
 from backend.providers.scenario import load_scenario, preset_events
@@ -64,7 +64,8 @@ def run_demo(request):
 
     start = perf_counter()
     plan = plan_dispatch(scenario, find_path, optimize=method == "improved")
+    reassign = reassign_trips if method == "improved" else None
     if comparing:
-        return compare(scenario, plan, closures, find_path, (perf_counter() - start) * 1000, request.get("order"))
-    result = simulate(scenario, plan, find_path, closures)
+        return compare(scenario, plan, closures, find_path, (perf_counter() - start) * 1000, request.get("order"), reassign=reassign)
+    result = simulate(scenario, plan, find_path, closures, reassign=reassign)
     return dict(scenario=scenario, method=method, plan=plan, events=closures, result=result)

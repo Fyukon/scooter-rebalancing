@@ -54,8 +54,7 @@ class ReplayTests(unittest.TestCase):
         expect(self.el("#route-van")).to_have_text("Van 1")
         for method, quantities, times, roads, km, finish in [
             ("Baseline", [10], ["02:30", "14:00"], "AB BE EF FC", 15, 25),
-            ("Improved", [8, 10], ["02:00", "13:00", "19:30", "31:00"],
-             "AB BE EF FC CB BA AB BE EF FC", 14, 31),
+            ("Improved", [10], ["02:30", "14:00"], "AB BE EF FC", 15, 25),
         ]:
             with self.subTest(method=method):
                 button = self.el(f'[data-method="{method.lower()}"]')
@@ -319,9 +318,21 @@ class ReplayTests(unittest.TestCase):
         }"""), 1)
 
     def test_hill_climbing_and_baseline_use_separate_replays(self):
+        # The old unversioned URL can still be cached without baseline metrics.
+        self.page.route("**/benchmarks/index.json", lambda route: route.fulfill(json=[
+            {"id": "easy_morning_s11", "metrics": {"team": {}, "stops": {}, "greedy": {}}}
+        ]))
         self.page.goto(self.url + "/?case=easy_morning_s11")
         expect(self.el("#method")).to_have_value("team")
-        expect(self.el("#totals")).to_have_text("15.09 km · 35.23 min")
+        expect(self.el("#totals")).to_have_text("13.40 km · 21.16 min")
+        expect(self.el("#team-report")).to_contain_text("15.09")
+        expect(self.el("#previous-counts .comparison")).to_have_count(2)
+        expect(self.el(".reassignment")).to_contain_text("Reassigned")
+        self.el(".reassignment").click()
+        expect(self.el("#clock")).to_have_text("2.00 min")
+        self.el("#method").select_option("stops")
+        expect(self.el(".reassignment")).to_have_count(0)
+        expect(self.el("#totals")).to_have_text("15.05 km · 26.78 min")
         self.el("#method").select_option("baseline")
         expect(self.el("#totals")).to_have_text("19.39 km · 27.83 min")
         summary = self.el("#pair-counts").inner_text()

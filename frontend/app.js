@@ -35,6 +35,7 @@ const eventTitles = {
   dropoff: ["Scooters dropped off", "Самокаты доставлены"],
   invalid: ["Run error", "Ошибка"],
   pickup: ["Scooters picked up", "Самокаты забраны"],
+  reassign: ["Pending trips revised", "Изменены будущие рейсы"],
   reroute: ["Remaining route replanned", "Маршрут перестроен"],
   service_start: ["Service started", "Начало обслуживания"],
   unreachable: ["Destination unreachable", "Нет пути до станции"],
@@ -336,6 +337,7 @@ function mapCaption(event) {
       const roads = event.edge_ids.map(id => `${nodeName(edges[id].start)} → ${nodeName(edges[id].end)}`);
       return tr("Closed · ", "Перекрыто · ") + roads.join(", ");
     }
+    case "reassign": return tripChanges(event, zoneName);
     case "reroute": {
       const first = edges[event.remaining_edges_after[0]];
       return first ? tr("Detour via ", "Объезд через ") + nodeName(first.end) : tr("No detour available", "Нет объезда");
@@ -350,7 +352,7 @@ function renderMapEvents(frame) {
   const count = frame.events.length;
   get("map-time").textContent = time(frame.minute);
   get("map-count").textContent = eventCount(count);
-  const urgent = e => ["unreachable", "invalid", "closure", "reroute"].includes(e.kind);
+  const urgent = e => ["unreachable", "invalid", "closure", "reassign", "reroute"].includes(e.kind);
   const events = [...frame.events].sort((a, b) => Number(urgent(b)) - Number(urgent(a)));
   list.replaceChildren(...events.map(event => {
     const row = node("li", event.kind);
@@ -383,18 +385,18 @@ function renderUpdate(history) {
   const van = frame.vans[view.selectedVan];
   const road = view.data.scenario.graph.edges;
   const important = history.filter(e => !e.van_id || e.van_id === view.selectedVan)
-    .filter(e => ["closure", "reroute", "unreachable", "invalid", "pickup", "dropoff", "service_start"].includes(e.kind));
+    .filter(e => ["closure", "reassign", "reroute", "unreachable", "invalid", "pickup", "dropoff", "service_start"].includes(e.kind));
   const incident = frame.events.findLast(e => e.kind === "closure");
   const outcome = incident && frame.events.findLast(e =>
     e.van_id === view.selectedVan && ["reroute", "unreachable", "invalid"].includes(e.kind)
   );
-  const event = outcome || incident || important.at(-1);
+  const event = outcome || frame.events.find(e => e.kind === "reassign") || incident || important.at(-1);
   let title = tr("Awaiting dispatch", "Ожидаем отправки");
   let detail = tr("Step through the route to follow the next event.", "Перейдите к следующему событию на маршруте.");
   let tone = "info";
   if (event) {
     title = eventTitle(event.kind);
-    detail = localReason(event.message);
+    detail = event.kind === "reassign" ? tripChanges(event, zoneName) : localReason(event.message);
     if (event.kind === "service_start") {
       title = event.action === "pickup" ? tr("Loading scooters", "Погрузка самокатов") : tr("Unloading scooters", "Разгрузка самокатов");
       detail = tr(`${vanName(event.van_id)} is handling ${event.quantity} scooters at ${zoneName(event.zone_id)}.`,
@@ -460,7 +462,7 @@ function renderFleet(failed) {
     panel.replaceChildren(node("p", "empty", tr("No vans assigned.", "Фургоны не назначены.")));
   } else {
     const edge = scenario.graph.edges[van.edge_id];
-    const route = plan.routes.find((item) => item.van_id === view.selectedVan);
+    const route = (frame.routes || plan.routes).find((item) => item.van_id === view.selectedVan);
     const service = activeServices[view.selectedVan];
     const nextStop = route?.stops[van.next_stop_index + (service ? 1 : 0)];
     const capacity = scenario.vans[view.selectedVan].capacity;
@@ -534,6 +536,8 @@ function renderEvents(history) {
       detail.append(node("p", "", names.join(", ")));
     } else if (event.kind === "service_start") {
       detail.append(node("p", "", `${actionName(event.action)} ${event.quantity} · ${zoneName(event.zone_id)}`));
+    } else if (event.kind === "reassign") {
+      detail.append(node("p", "", tripChanges(event, zoneName)));
     } else if (event.message) {
       detail.append(node("p", "", localReason(event.message)));
     }
@@ -569,7 +573,7 @@ function renderRoute(actual, failed) {
     return;
   }
   get("route-van").textContent = vanName(view.selectedVan);
-  const stops = view.data.plan.routes.find((route) => route.van_id === view.selectedVan)?.stops ?? [];
+  const stops = (currentFrame().routes || view.data.plan.routes).find((route) => route.van_id === view.selectedVan)?.stops ?? [];
   const service = actual.filter((event) => event.kind === "pickup" || event.kind === "dropoff");
   const stopRows = stops.map((stop, index) => {
     const done = service[index];
@@ -705,7 +709,7 @@ function drawMap() {
     const color = frame.blocked_edges.includes(segment.id) ? "closed" : upcoming.has(segment.id) ? "upcoming" : traveled.has(segment.id) ? "traveled" : "open";
     drawRoad(segment, color);
   }
-  const route = view.data.plan.routes.find(item => item.van_id === view.selectedVan);
+  const route = (currentFrame().routes || view.data.plan.routes).find(item => item.van_id === view.selectedVan);
   const selected = frame.vans[view.selectedVan];
   const nextStop = route?.stops[selected.next_stop_index + (activeServices[view.selectedVan] ? 1 : 0)];
   const targetNode = nextStop && view.data.scenario.zones[nextStop.zone_id]?.node_id;

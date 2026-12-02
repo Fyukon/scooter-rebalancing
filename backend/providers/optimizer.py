@@ -120,7 +120,10 @@ def _neighbors(plan, vans):
 def improve_plan(scenario, base_plan, find_path, evaluate_plan):
     """Repeat the best improving move within a fixed simulation budget."""
     best_plan = deepcopy(base_plan)
-    best_score = _score(scenario, evaluate_plan(scenario, best_plan, find_path))
+    initial = evaluate_plan(scenario, best_plan, find_path)
+    finish_limit = initial["makespan_min"] if initial["status"] == "completed" else None
+    best_score = _score(scenario, initial)
+    del initial
     if best_score is None:
         return best_plan
 
@@ -133,6 +136,9 @@ def improve_plan(scenario, base_plan, find_path, evaluate_plan):
                 result = evaluate_plan(scenario, candidate, find_path)
             except FleetDistanceError:
                 continue
+            if finish_limit is not None and (result.get("makespan_min") is None
+                                             or result["makespan_min"] > finish_limit):
+                continue
             score = _score(scenario, result)
             if score is not None and score < best_score:
                 best_plan, best_score = candidate, score
@@ -141,3 +147,34 @@ def improve_plan(scenario, base_plan, find_path, evaluate_plan):
             break
 
     return best_plan
+
+
+def reassign_trips(scenario, vans, minute, forecast, *, allow_idle=True):
+    """Search only untouched pairs. In-flight pickups commit the whole trip."""
+    prefix = {}
+    routes = []
+    for key, van in vans.items():
+        if van.failed or not _has_paired_stops(van.stops):
+            continue
+        index = van.next_stop_index
+        if index % 2:
+            index += 1
+        elif van.edge_id is not None or van.service_end is not None:
+            index += 2
+        # V2 cannot encode waiting between stops or a delayed first departure.
+        if not allow_idle and minute > 0 and van.next_stop_index == len(van.stops):
+            continue
+        prefix[key] = van.stops[:index]
+        routes.append({"van_id": key, "stops": van.stops[index:]})
+    if not any(route["stops"] for route in routes):
+        return {}
+
+    def join(plan):
+        return {r["van_id"]: prefix[r["van_id"]] + r["stops"] for r in plan["routes"]}
+
+    def evaluate(_, plan, router):
+        return forecast(join(plan))
+
+    eligible = {key: scenario["vans"][key] for key in prefix}
+    best = improve_plan(dict(scenario, vans=eligible), {"routes": routes}, None, evaluate)
+    return {key: stops for key, stops in join(best).items() if stops != vans[key].stops}

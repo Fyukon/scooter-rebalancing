@@ -82,6 +82,20 @@ class BenchmarkExportTests(unittest.TestCase):
     def _record(self, row):
         return json.loads(decompress((self.output / row["shard"]).read_bytes()))[row["id"]]
 
+    def test_overflow_in_initial_forecast_keeps_independent_stop_scores(self):
+        case = json.loads(self.members[_CASE])
+        for edge in case["edges"]:
+            edge["distance_km"] = 1e308
+        self.members[_CASE] = json.dumps(case).encode()
+        manifest = json.loads(self.members[_MANIFEST])
+        manifest["cases"][0]["sha256"] = sha256(self.members[_CASE]).hexdigest()
+        self.members[_MANIFEST] = json.dumps(manifest).encode()
+        self._export(self._archive("overflow"))
+        scores = self._row()["metrics"]
+        self.assertIn("Fleet distance exceeds", scores["team"]["error"])
+        self.assertEqual(scores["stops"], scores["baseline"])
+        self.assertEqual(scores["stops"]["distance_km"], 2)
+
     def test_explicit_replay_error_still_submits_the_original_stops(self):
         self._export(self.original)
         row = self._row()

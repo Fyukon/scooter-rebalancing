@@ -121,7 +121,8 @@ def _case_payload(evaluator, solve, row, case_data, baseline_data):
         "team": team_run,
         "stops": stops_run,
         "greedy": _evaluate(evaluator, case, saved_baseline, explicit=False),
-        "decisions": decisions,
+        "decisions": [d for d in decisions if d.get("kind") != "reassign"],
+        "reassignments": [d for d in decisions if d.get("kind") == "reassign"],
         "solution": solution,
     }
 

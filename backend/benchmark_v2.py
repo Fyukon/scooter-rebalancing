@@ -1,11 +1,13 @@
 """Export the team's replay in both Benchmark V2 solution formats."""
 
 from fractions import Fraction
+from functools import partial
 from math import inf, nextafter
 
 from backend.dispatch import plan_dispatch
+from backend.providers.optimizer import reassign_trips
 from backend.providers.routing import find_path
-from backend.simulator import simulate
+from backend.simulator import FleetDistanceError, simulate
 
 
 _EVALUATOR_EPS = 1e-9
@@ -55,8 +57,8 @@ def _submission_stop(zone_id, action, quantity):
     return {"station_id": zone_id, "pickup" if action == "pickup" else "drop": quantity}
 
 
-def solve(case, *, optimize=True):
-    """Return an explicit solution or error, the planned stops and online reroutes."""
+def solve(case, *, optimize=True, adaptive=True):
+    """Return the actual route, pre-departure stops and online decisions."""
     scenario = _scenario(case)
     paths = {}
 
@@ -67,7 +69,14 @@ def solve(case, *, optimize=True):
             paths[key] = find_path(graph, start, end, departure_min, blocked)
         return paths[key]
 
-    plan = plan_dispatch(scenario, route, optimize=optimize)
+    try:
+        plan = plan_dispatch(scenario, route, optimize=optimize)
+    except FleetDistanceError as exc:
+        # The evaluator can still route the unoptimized stops independently.
+        if not optimize:
+            raise
+        _, baseline_stops, _ = solve(case, optimize=False)
+        return {"error": f"{case['id']}: {exc}"}, baseline_stops, []
     stops_only = {"routes": [
         {
             "truck_id": van["van_id"],
@@ -80,16 +89,19 @@ def solve(case, *, optimize=True):
         for index, event in enumerate(case["events"])
     ]
     try:
-        replay = simulate(scenario, plan, route, closures)
+        replay = simulate(scenario, plan, route, closures,
+                          reassign=partial(reassign_trips, allow_idle=False) if optimize and adaptive else None)
     except ValueError as exc:
         return {"error": f"{case['id']}: {exc}"}, stops_only, []
     if replay["status"] == "invalid":
         return {"error": f"{case['id']}: {replay['reason']}"}, stops_only, []
 
     roads = scenario["graph"]["edges"]
-    stops = {van["van_id"]: [] for van in plan["routes"]}
+    final_routes = replay["frames"][-1].get("routes", plan["routes"])
+    stops = {van["van_id"]: [] for van in final_routes}
     legs = {truck_id: [] for truck_id in stops}
     decisions = []
+    reported_minutes = {cmd["minute"]: event["at_minute"] for cmd, event in zip(closures, case["events"])}
     for frame in replay["frames"]:
         for event in frame["events"]:
             action = event["kind"]
@@ -101,6 +113,9 @@ def solve(case, *, optimize=True):
                     **_submission_stop(event["zone_id"], action, event["quantity"]), "edge_ids": legs[truck_id],
                 })
                 legs[truck_id] = []
+            elif action == "reassign":
+                decisions.append({"kind": action, "at_minute": reported_minutes[event["minute"]],
+                                  "before": event["before"], "after": event["after"]})
             elif action == "reroute":
                 before = event["remaining_edges_before"]
                 decisions.append({
@@ -112,7 +127,7 @@ def solve(case, *, optimize=True):
                 })
 
     explicit_routes = []
-    for van in plan["routes"]:
+    for van in final_routes:
         truck_id = van["van_id"]
         delivered_stops = stops[truck_id]
         if len(delivered_stops) != len(van["stops"]):

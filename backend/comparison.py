@@ -16,7 +16,7 @@ def rank(result):
     )
 
 
-def compare(scenario, plan, closures, find_path, planning_ms, imported=None):
+def compare(scenario, plan, closures, find_path, planning_ms, imported=None, *, reassign=None):
     trips = []
     for route in plan["routes"]:
         stops = route["stops"]
@@ -37,11 +37,11 @@ def compare(scenario, plan, closures, find_path, planning_ms, imported=None):
             for route in plan["routes"]
         ]}
 
-    def replay(order, forecast, elapsed, count):
+    def replay(order, forecast, elapsed, count, adaptive=None):
         candidate = assign(order)
         return dict(order=order, plan=candidate, planning_ms=elapsed, trials=count,
                     forecast={k: v for k, v in forecast.items() if k != "frames"},
-                    result=simulate(scenario, candidate, find_path, closures))
+                    result=simulate(scenario, candidate, find_path, closures, reassign=adaptive))
 
     if imported is not None:
         if (not isinstance(imported, list) or len(imported) != len(ids)
@@ -68,5 +68,5 @@ def compare(scenario, plan, closures, find_path, planning_ms, imported=None):
     elapsed = (perf_counter() - start) * 1000
     if best is None:
         raise ValueError("No valid trip order.")
-    return dict(ours=replay(ids, original, planning_ms, 0),
+    return dict(ours=replay(ids, original, planning_ms, 0, reassign),
                 reference=replay(list(best_order), best, planning_ms + elapsed, count))

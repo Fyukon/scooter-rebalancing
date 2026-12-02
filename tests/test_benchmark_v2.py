@@ -36,7 +36,7 @@ def _case(roads, closures):
 
 class BenchmarkV2Tests(unittest.TestCase):
     def test_default_optimizer_reassigns_the_trip_to_save_distance(self):
-        case = _case([("B", "A", 1), ("C", "A", 2), ("A", "D", 1)], [])
+        case = _case([("B", "A", 1), ("C", "A", 1), ("A", "D", 1)], [])
         case["edges"][0]["distance_km"] = 5
         case["trucks"][0]["start_node_id"] = "B"
         case["trucks"][1]["start_node_id"] = "C"

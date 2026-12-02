@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#132e30">
   <title data-ru="Relay · Сценарии Benchmark v2">Relay · Benchmark v2 replay</title>
   <link rel="stylesheet" href="/benchmark/style.css">
-  <script defer src="/language.js"></script>
+  <script defer src="/language.js?v=adaptive1"></script>
   <script defer src="/benchmark/map.js"></script>
-  <script defer src="/benchmark/app.js"></script>
+  <script defer src="/benchmark/app.js?v=adaptive1"></script>
 </head>
 <body>
 <header class="top">
@@ -26,7 +26,7 @@
     <div class="picker">
       <label><span data-ru="Сценарий">Scenario</span> <button id="browse" disabled data-ru="Выбрать">Browse cases</button></label>
       <label><span data-ru="Режим проверки">Recorded run</span> <select id="method" disabled>
-        <option value="team" data-ru="Hill climbing · A*">Hill climbing · A*</option>
+        <option value="team" data-ru="Адаптивный · A*">Adaptive · A*</option>
         <option value="stops" data-ru="Hill climbing · оценщик">Hill climbing · Evaluator</option>
         <option value="baseline" data-ru="Базовый · оценщик">Baseline · Evaluator</option>
         <option value="greedy" data-ru="Greedy · оценщик">Archive greedy · Evaluator routes</option>
@@ -95,14 +95,15 @@
     <div class="reports">
       <article>
         <h3 data-ru="01 · Проверка всего маршрута">01 · Full route check</h3>
-        <p data-ru="Relay выбирает фургон и пару станций по самому раннему завершению доставки. Hill climbing меняет порядок рейсов и их распределение между фургонами, чтобы сократить пробег. A* находит путь и строит объезд при перекрытии. Оценщик проверяет каждую дорогу.">Relay assigns pickup and delivery pairs by earliest finish. Hill climbing reorders and reassigns trips to reduce distance. Our A* router selects roads and responds to closures. The evaluator checks every submitted road.</p>
+        <p data-ru="Обе версии используют A*. Теперь hill climbing сокращает пробег, сохраняя прогноз времени в пределах исходного плана. При перекрытии можно передать ещё не начатый рейс другому фургону. Прежняя версия (cde789e) отдавала приоритет пробегу и только искала объезд.">Both versions use A*. Hill climbing now limits forecast finish time to that of the initial plan. A closure can trigger a transfer of unstarted trips. The previous release (cde789e) prioritized distance and only rerouted around closures.</p>
+        <p id="previous-note"></p><div id="previous-counts"></div>
         <div id="team-report"></div>
         <button id="download" data-ru="Скачать маршруты Relay в JSON">Download this case’s Relay routes</button>
         <div id="group-means"></div>
       </article>
       <article>
         <h3 data-ru="02 · Сравнение остановок">02 · Stop plans only</h3>
-        <p data-ru="Для всех трёх планов дороги выбирает оценщик. Сравните наш результат после hill climbing с исходным планом или с Greedy из архива. При равном пробеге оптимизатор предпочитает более раннее завершение. Он не знает о будущих перекрытиях.">The evaluator routes all three stop plans. Compare hill climbing with our initial plan or archive greedy. The optimizer prefers an earlier finish when distances tie. It has no advance knowledge of closures.</p>
+        <p data-ru="Здесь сравниваются планы до выезда. Дороги выбирает оценщик, рейсы при перекрытии не перераспределяются. Сравните наш результат после hill climbing с исходным планом или с Greedy из архива. При равном пробеге оптимизатор предпочитает более раннее завершение. Он не знает о будущих перекрытиях.">The evaluator routes all three pre-departure plans without reassigning trips. Compare hill climbing with our initial plan or archive greedy. The optimizer prefers an earlier finish when distances tie. It has no advance knowledge of closures.</p>
         <div id="paired"></div>
         <label><span data-ru="Сравнить Hill climbing с">Compare hill climbing with</span>
           <select id="opponent">
@@ -117,7 +118,7 @@
     <details><summary data-ru="Что и как проверяется">What the benchmark tests</summary>
       <p data-ru="В наборе 991 синтетический сценарий буднего дня и 9 контрольных примеров. У станций есть начальный и целевой запасы. Фургон вмещает 10 самокатов. Время проезда зависит от выбранного периода, пробег — от длины каждой направленной дороги. В контрольных примерах расположение узлов условное.">Benchmark v2 contains 991 synthetic weekday networks and 9 control cases. Each station has a starting stock and a target. Vans carry up to 10 scooters. The selected period fixes road travel times. Distance comes from directed road weights. The 9 controls use schematic positions.</p>
       <p data-ru="С момента перекрытия въехать на дорогу нельзя. Фургон, который уже едет по ней, может доехать. Погрузка и разгрузка мгновенные. Опоздание, перегруз или попытка забрать больше доступного делают маршрут недопустимым. Для полного решения нужно устранить дефицит, обслужить все остановки и разгрузить все фургоны. Время — момент окончания движения последнего фургона, даже если задача решена частично.">A closure blocks new entries, including at the minute it starts. Vans already on that road can finish crossing. Transfers are instantaneous. Exceeding the deadline, capacity or available stock invalidates the route. Completion requires zero shortage, all stops served and all vans empty. Finish is the last van’s elapsed time, even for a partial run.</p>
-      <p><span data-ru="Карта воспроизводит записи оценщика. В режиме Relay пунктир меняется в момент выбора объезда. В режиме оценщика он показывает записанный путь. Решения Relay об объезде хранятся отдельно. Сам по себе принятый маршрут не доказывает реакцию на перекрытие в реальном времени. Ручные перекрытия и поиск улучшений доступны в демо">This page replays saved evaluator records. In Relay’s own routes, the dotted path updates when the van reroutes. With evaluator routing it previews the recorded path. Relay's own reroute decisions are logged separately. An accepted road sequence alone cannot prove how a plan responded in real time. For manual closures and hill climbing use the</span> <a href="/innopolis.html" data-ru="Иннополис">Innopolis demo</a>.</p>
+      <p><span data-ru="Карта воспроизводит записи оценщика. В режиме Relay пунктир меняется в момент выбора объезда. В режиме оценщика он показывает записанный путь. Передачи рейсов отмечены в списке событий. Проверяющая программа воспроизводит итоговые назначения. Формат не позволяет фургону ждать следующего рейса после завершения маршрута. Сам по себе принятый маршрут не доказывает реакцию на перекрытие в реальном времени. Ручные перекрытия и поиск улучшений доступны в демо">This page replays saved evaluator records. In Relay’s own routes, the dotted path updates when the van reroutes. With evaluator routing it previews the recorded path. Relay's own reroute decisions are logged separately. An accepted road sequence alone cannot prove how a plan responded in real time. For manual closures and hill climbing use the</span> <a href="/innopolis.html" data-ru="Иннополис">Innopolis demo</a>.</p>
     </details>
   </section>
 </main>

@@ -1,5 +1,7 @@
 # Connecting the dispatch algorithm to the existing map
 
+> Historical proposal before the optimizer was merged. See [current dispatch results](optimization-results.md) and [Benchmark v2](benchmark-v2.md) for current behavior.
+
 Use **Morning rush → Van 1** to demonstrate the difference between greedy planning and hill climbing. The existing page already replays the plan returned by Python. The missing piece on `main` is the optimizer: selecting `improved` still returns a copy of the greedy plan. PR #9 supplies the replacement without changing the plan format. Neither a new page nor the comparison dialog is required. With #9 connected, Van 1 gains a second pickup and delivery; the fleet drives 14 km instead of 15, but finishes in 31 minutes instead of 25.
 
 ## What is in the repository

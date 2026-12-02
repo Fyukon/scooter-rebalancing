@@ -1,6 +1,7 @@
 """Replay scooter transfers and road closures on a common simulation clock."""
 
 from collections import defaultdict, deque
+from copy import deepcopy
 from dataclasses import dataclass, field
 from fractions import Fraction
 from math import isfinite
@@ -171,7 +172,7 @@ def _path(result, roads, start, end, blocked):
     return deque(zip(edges, minutes))
 
 
-def simulate(scenario, plan, find_path, events=()):
+def simulate(scenario, plan, find_path, events=(), *, reassign=None, _state=None):
     """Return chronological frames and metrics without changing the inputs."""
     graph = scenario["graph"]
     roads = graph["edges"]
@@ -195,6 +196,16 @@ def simulate(scenario, plan, find_path, events=()):
     deficit_at_deadline = None
     frame_events = []
 
+    revised_routes = None
+
+    def forecast(updated):
+        # Fork the current clock, reservations, cargo and entered edges. No future events.
+        trial = deepcopy(vans)
+        for key, stops in updated.items():
+            trial[key].stops = stops
+        state = minute, trial, stocks.copy(), reserved_pickups.copy(), blocked.copy()
+        return simulate(scenario, {"routes": []}, find_path, _state=state)
+
     def deficit():
         return sum(max(0, zone["target"] - stocks[zone_id]) for zone_id, zone in zones.items())
 
@@ -207,6 +218,7 @@ def simulate(scenario, plan, find_path, events=()):
             "events": frame_events,
             "stocks": dict(stocks),
             "blocked_edges": sorted(blocked),
+            **({"routes": revised_routes} if revised_routes is not None else {}),
             "vans": {van_id: van.snapshot() for van_id, van in vans.items()},
         }
 
@@ -252,6 +264,9 @@ def simulate(scenario, plan, find_path, events=()):
     for van_id, stops in routes.items():
         vans[van_id].stops = stops
 
+    if _state is not None:
+        minute, vans, stocks, reserved_pickups, blocked = _state
+
     while True:
         for command_id, edges in closures.pop(minute, []):
             newly_closed = [edge for edge in edges if edge not in blocked]
@@ -259,6 +274,16 @@ def simulate(scenario, plan, find_path, events=()):
                 blocked.update(newly_closed)
                 log("closure", f"Closed roads {', '.join(newly_closed)}.",
                     command_id=command_id, edge_ids=newly_closed)
+
+        if reassign and frame_events and not errors and minute <= deadline:
+            changed = reassign(scenario, vans, minute, forecast)
+            if changed:
+                previous = {key: vans[key].stops for key in changed}
+                for key, stops in changed.items():
+                    vans[key].stops = stops
+                revised_routes = [{"van_id": key, "stops": v.stops} for key, v in vans.items() if v.stops]
+                log("reassign", "Replanned pending trips for " + ", ".join(changed) + ".",
+                    before=previous, after=changed)
 
         for van_id, van in vans.items():
             if van.exit_min == minute:

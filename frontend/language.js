@@ -4,6 +4,32 @@ function tr(en, ru) {
   return document.documentElement.lang === "ru" ? ru : en;
 }
 
+// Count identical trips separately and omit unchanged assignments.
+function tripChanges(event, zone = id => id) {
+  function trips(stops) {
+    const result = [];
+    for (let n = 0; n < stops.length; n += 2) {
+      result.push(zone(stops[n].zone_id) + " → " + zone(stops[n+1].zone_id) + " × " + stops[n].quantity);
+    }
+    return result;
+  }
+  const removed = [], added = [];
+  for (const id of Object.keys(event.before)) {
+    const after = trips(event.after[id]);
+    for (const trip of trips(event.before[id])) {
+      const index = after.indexOf(trip);
+      if (index < 0) removed.push({id, trip});
+      else after.splice(index, 1);
+    }
+    added.push(...after.map(trip => ({id, trip})));
+  }
+  if (!removed.length) return tr("Trips reordered · ", "Изменён порядок рейсов · ") + Object.keys(event.after).join(", ");
+  return tr("Reassigned · ", "Передача рейса · ") + removed.map(({id, trip}) => {
+    const [to] = added.splice(added.findIndex(item => item.trip === trip), 1);
+    return id + " → " + to.id + " (" + trip + ")";
+  }).join(", ");
+}
+
 (() => {
   const picker = document.getElementById("language");
   const labels = [];

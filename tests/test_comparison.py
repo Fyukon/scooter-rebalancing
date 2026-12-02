@@ -26,7 +26,7 @@ class ComparisonTests(unittest.TestCase):
         self.assertNotEqual(base["reference"]["result"], changed["reference"]["result"])
         self.assertEqual(base["ours"]["forecast"], changed["ours"]["forecast"])
         forecast = base["ours"]["forecast"]
-        self.assertEqual((forecast["distance_km"], forecast["makespan_min"]), (9, 21))
+        self.assertEqual((forecast["distance_km"], forecast["makespan_min"]), (10, 20))
         ordinary = run_demo(dict(request, compare=False))
         self.assertEqual(changed["ours"]["plan"], ordinary["plan"])
         self.assertEqual(changed["ours"]["result"], ordinary["result"])

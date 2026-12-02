@@ -65,7 +65,7 @@ class CityExamples(unittest.TestCase):
                 )
                 if preset == "morning":
                     self.assertEqual(
-                        (baseline_metrics["distance_km"], improved_metrics["distance_km"]), (10, 9)
+                        (baseline_metrics["distance_km"], improved_metrics["distance_km"]), (10, 10)
                     )
                 else:
                     self.assertEqual(
