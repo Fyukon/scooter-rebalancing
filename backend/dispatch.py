@@ -1,7 +1,9 @@
 """Shared dispatch entry point for the local server and hosted browser runtime."""
 
 import math
+from time import perf_counter
 
+from backend.comparison import compare
 from backend.providers.optimizer import improve_plan
 from backend.providers.planner import build_plan
 from backend.providers.routing import find_path
@@ -18,6 +20,9 @@ def run_demo(request):
         raise ValueError("Unknown demo scenario.")
     if method not in ("baseline", "improved"):
         raise ValueError("Unknown planning method.")
+    comparing = request.get("compare") is True
+    if comparing and "order" in request and request["order"] is None:
+        raise ValueError("Expected a list of trip numbers for order.")
 
     scenario = load_scenario(preset)
     closures = preset_events(preset)
@@ -33,21 +38,29 @@ def run_demo(request):
         edges = event.get("edges")
         if not isinstance(event_id, str) or not event_id:
             raise ValueError("A closure needs an event ID.")
-        if type(minute) not in (int, float) or not math.isfinite(minute) or minute < 0:
+        try:
+            valid_minute = (type(minute) is int or type(minute) is float) and minute >= 0 and math.isfinite(minute)
+        except OverflowError:
+            valid_minute = False
+        if not valid_minute:
             raise ValueError("A closure needs a valid simulation minute.")
         if not isinstance(edges, list) or not edges or any(
             not isinstance(edge, str) or edge not in scenario["graph"]["edges"] for edge in edges
         ):
             raise ValueError("Select an existing directed road.")
         if event_id in known:
-            if known[event_id] != event:
+            first = known[event_id]
+            if first["minute"] != minute or set(first["edges"]) != set(edges):
                 raise ValueError("This closure ID is already in use.")
             continue
         closures.append(event)
         known[event_id] = event
 
+    start = perf_counter()
     plan = build_plan(scenario, find_path)
     if method == "improved":
         plan = improve_plan(scenario, plan, find_path, evaluate_plan)
+    if comparing:
+        return compare(scenario, plan, closures, find_path, (perf_counter() - start) * 1000, request.get("order"))
     result = simulate(scenario, plan, find_path, closures)
     return dict(scenario=scenario, method=method, plan=plan, events=closures, result=result)

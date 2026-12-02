@@ -1,5 +1,9 @@
 # External benchmark and adapter
 
+Use [Benchmark v2](../../docs/benchmark-v2.md) for the current graph-based replay. The audit below applies only to the earlier archive.
+
+## Legacy archive
+
 The December 1 [PR #5 audit](https://github.com/Fyukon/scooter-rebalancing/pull/5) records the scenario counts and scoring rules below. To reproduce the counts, request `benchmarks.zip` from the PR author through the team’s private channel. The verified copy has SHA-256 `680b4d55b9619baac17385a8ef12834a83fa0b804f02e243edd1293334e04c4c`. Run `shasum -a 256 benchmarks.zip` before comparing results; the ZIP is not redistributed in this repository.
 
 That snapshot contains 991 standard scenarios, 9 edge cases, an evaluator and saved baseline results. Confirm which version the teams adopt. Report archive scores separately from the brief’s requirements.

@@ -27,11 +27,11 @@ class ReplayTests(unittest.TestCase):
         cls.addClassCleanup(cls.browser.close)
 
     def setUp(self):
-        self.page = self.browser.new_page(reduced_motion="reduce")
+        self.page = self.browser.new_page(reduced_motion="reduce", locale="en-US")
         self.addCleanup(self.page.close)
         self.page.clock.install(time="2026-01-01T00:00:00Z")
         self.page.clock.pause_at("2026-01-01T00:01:00Z")
-        self.page.goto(self.url)
+        self.page.goto(self.url + "/innopolis.html")
         self.el = self.page.locator
         expect(self.el("#play")).to_be_enabled()
         self.canvas = self.el("#road-map")
@@ -47,6 +47,141 @@ class ReplayTests(unittest.TestCase):
         self.el("#road-select").select_option(road)
         self.el("#close-road").click()
         expect(self.el(f"#road-select option[value={road}]")).to_be_disabled()
+
+    def test_morning_methods_replay_van_one_assignments_and_roads(self):
+        self.select("morning")
+        expect(self.el("#route-van")).to_have_text("Van 1")
+        for method, quantities, times, roads, km, finish in [
+            ("Baseline", [10], ["02:30", "14:00"], "AB BE EF FC", 15, 25),
+            ("Improved", [8, 10], ["02:00", "13:00", "19:30", "31:00"],
+             "AB BE EF FC CB BA AB BE EF FC", 14, 31),
+        ]:
+            with self.subTest(method=method):
+                button = self.el(f'[data-method="{method.lower()}"]')
+                expect(button).to_have_text(method)
+                button.click()
+                expect(self.el("#play")).to_be_enabled()
+                expect(button).to_have_attribute("aria-pressed", "true")
+                self.seek(finish)
+                stops, legs = self.el("#route-content table").first, self.el("#route-content table").last
+                actions = [action for n in quantities for action in (f"Pick up {n}", f"Drop off {n}")]
+                expect(stops.locator("tbody td:first-child")).to_have_text(["Campus 5", "Robotics Center"] * len(quantities))
+                expect(stops.locator("tbody td:nth-child(2)")).to_have_text(actions)
+                expect(stops.locator("tbody td:last-child")).to_have_text(times)
+                traveled = legs.locator("tbody td:first-child").all_text_contents()
+                self.assertEqual([road.rsplit(" · ", 1)[-1] for road in traveled], roads.split())
+                expect(self.el("#distance")).to_have_text(f"{km} km")
+                expect(self.el("#makespan")).to_have_text(f"{finish} min")
+
+    def test_replay_does_not_show_the_next_representable_frame_early(self):
+        # Close an unused road just before the van arrives at B on Normal.
+        self.page.evaluate('''() => loadRun({preset: "normal", events: [
+            {id: "near-arrival", minute: 1.9999999999999998, edges: ["BD"]}
+        ]})''')
+        self.el("#next").click()
+        expect(self.el("#map-events")).to_contain_text("Closed")
+        self.el("#next").click()
+        expect(self.el("#map-events")).to_contain_text("Arrived at University")
+        self.el("#previous").click()
+        expect(self.el("#map-events")).to_contain_text("Closed")
+        self.page.evaluate("seek(3.9999999999999996)")
+        expect(self.el("#fleet-delivered")).to_have_text("0")
+        expect(self.el("#fleet-onboard")).to_have_text("8")
+        expect(self.el("#fleet-shortage")).to_have_text("8")
+        expect(self.el("#run-state")).to_have_text("Paused")
+        expect(self.el("#next")).to_be_enabled()
+        self.el("#next").click()
+        expect(self.el("#fleet-delivered")).to_have_text("8")
+        expect(self.el("#fleet-onboard")).to_have_text("0")
+        expect(self.el("#fleet-shortage")).to_have_text("0")
+        expect(self.el("#run-state")).to_have_text("Completed")
+
+    def test_fullscreen_and_captions_follow_the_replay(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.select("morning")
+        self.seek(4.5)
+        rows = self.el("#map-events li")
+        expect(rows.first).to_contain_text("Detour")
+        expect(rows).to_have_count(5)
+        self.el("#play").click()
+        expect(self.el("#play")).to_have_text("Pause")
+        self.el("#map-count").click()
+        expect(self.el("#play")).to_have_text("Play")
+        expect(self.el("#map-count")).to_have_attribute("aria-expanded", "true")
+        button = self.el("#full-map")
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(self.el("#map-task")).to_contain_text("10 scooters aboard")
+        self.el("[data-van=v2]").click()
+        expect(self.el("#map-task")).to_contain_text("Van 2")
+        expect(self.el("#map-count")).to_have_attribute("aria-expanded", "true")
+        self.seek(4)
+        expect(rows.first).to_contain_text("Closed")
+        expect(self.el("#map-count")).to_have_attribute("aria-expanded", "false")
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "false")
+        self.select("detour")
+        self.seek(7)
+        expect(self.el("#map-events")).to_contain_text("Delivered 8 to Popov Technopark")
+
+    def test_map_balances_and_load_follow_service_completion(self):
+        self.select("morning")
+        # Capture the text painted on the map, including the cargo and station tags.
+        self.canvas.evaluate("""canvas => {
+            const ctx = canvas.getContext('2d');
+            const paint = ctx.fillText.bind(ctx);
+            ctx.fillText = (text, ...args) => {
+                canvas.labels.push(text);
+                paint(text, ...args);
+            };
+            canvas.labels = [];
+        }""")
+        for minute, extra, aboard in [(1, 18, 0), (2.5, 8, 10), (1, 18, 0)]:
+            self.canvas.evaluate("canvas => canvas.labels = []")
+            self.seek(minute)
+            labels = self.canvas.evaluate("canvas => canvas.labels")
+            self.assertIn(f"Extra {extra}", labels)
+            self.assertIn("Needs 18", labels)
+            self.assertIn(str(aboard), labels)
+            expect(self.el("#map-task")).to_contain_text(f"{aboard} scooters aboard")
+        self.select("unreachable")
+        self.seek(2)
+        self.assertIn("Van 1 · Blocked", self.canvas.evaluate("canvas => canvas.labels"))
+        expect(self.el("#map-task")).to_contain_text("8 scooters aboard")
+
+    def test_mobile_closure_marker_is_unobstructed(self):
+        self.page.set_viewport_size({"width": 360, "height": 850})
+        self.select("morning")
+        self.seek(4.5)
+        color = self.canvas.evaluate("""c => {
+            const bc = layout.segments.find(s => s.id === "BC");
+            const p = bc.marker ?? pointOn(bc, .55);
+            const pixel = c.getContext("2d").getImageData(
+                p.x * c.width / layout.width, p.y * c.height / layout.height, 1, 1);
+            return Array.from(pixel.data);
+        }""")
+        self.assertEqual(color, [255, 145, 126, 255])
+
+    def test_fullscreen_uses_chart_inset_even_at_constant_canvas_size(self):
+        self.canvas.evaluate("c => { c.style.width = '500px'; c.style.height = '500px'; drawMap(); }")
+        self.page.evaluate("document.querySelector('.network').requestFullscreen = undefined")
+        normal = self.page.evaluate("layout.top")
+        self.el("#full-map").click()
+        self.assertLess(self.page.evaluate("layout.top"), normal)
+        self.el("#full-map").click()
+        self.assertEqual(self.page.evaluate("layout.top"), normal)
+
+    def test_road_closure_error_can_be_retried_in_fullscreen(self):
+        self.select("normal")
+        self.el("#full-map").click()
+        self.page.route("**/api/run", lambda r: r.fulfill(status=503, json={"error": "Unavailable"}), times=1)
+        self.el("#road-select").select_option("BC")
+        self.el("#close-road").click()
+        expect(self.el(".network #notice")).to_contain_text("Unavailable")
+        self.el(".network #retry").click()
+        expect(self.el("#road-select option[value=BC]")).to_be_disabled()
+        expect(self.el("#notice")).to_be_hidden()
+        expect(self.el("#full-map")).to_have_attribute("aria-pressed", "true")
 
     def test_pause_between_frames_matches_scrubbing_to_the_stopped_clock(self):
         for preset in ("normal", "morning"):  # Mid-edge and mid-service, respectively.
@@ -78,6 +213,17 @@ class ReplayTests(unittest.TestCase):
             self.assertIn("No route", title.inner_text())
             for text in ("8 scooters onboard", "University → Popov Technopark", "University → Sports Complex"):
                 self.assertIn(text, detail.inner_text())
+        self.el("[data-method=improved]").click()
+        expect(self.el("[data-method=improved]")).to_have_attribute("aria-pressed", "true")
+        expect(self.el("#fleet-onboard")).to_have_text("8")
+        self.el("#compare").click()
+        comparison = self.el("#compare-table")
+        expect(comparison.get_by_role("columnheader", name="Ours (Improved)")).to_be_visible()
+        for label, value in [("Open roads · status", "completed"), ("Replay · status", "partial"),
+                             ("Replay · reason", "Van v1 cannot reach zone C from B.")]:
+            row = comparison.get_by_role("row").filter(has=self.page.get_by_text(label, exact=True))
+            expect(row.get_by_role("cell")).to_have_text([label, value, value])
+        expect(comparison.get_by_text("Incomplete", exact=True)).to_have_count(2)
 
     def test_unknown_first_destination_preserves_the_simulator_diagnosis(self):
         destination_label = [255, 228, 168]
@@ -128,3 +274,170 @@ class ReplayTests(unittest.TestCase):
         expect(self.el("#clock")).to_have_text("01:00")
         expect(self.el("#road-select option[value=BC]")).to_be_disabled()
         self.assertFalse(self.map_has_color(incident_ring), "BC was already closed at 00:00")
+
+    def test_cached_comparison_pauses_playback_controls(self):
+        self.select("normal")
+        self.el("#compare").click()
+        expect(self.el("#compare-status")).to_contain_text("One transfer")
+        close = self.el("#comparison").get_by_role("button", name="Close", exact=True)
+        close.click()
+        self.el("#play").click()
+        expect(self.el("#run-state")).to_have_text("Playing")
+        self.el("#compare").click()
+        close.click()
+        expect(self.el("#play")).to_have_text("Play")
+        expect(self.el("#run-state")).to_have_text("Paused")
+        stopped = self.el("#clock").inner_text()
+        self.page.clock.fast_forward(1400)
+        expect(self.el("#clock")).to_have_text(stopped)
+
+    def test_fullscreen_comparison_and_import(self):
+        self.select("morning")
+        self.el("#full-map").click()
+        expect(self.el("#bars")).to_be_visible()
+        self.el("#compare").click()
+        expect(self.el("#compare-status")).to_contain_text("24 orders")
+        expect(self.el("#compare-table").get_by_role("columnheader", name="Ours (Baseline)")).to_be_visible()
+        self.el("#comparison summary").last.click()
+        self.el("#order").fill("[1,1,1,1]")
+        self.el("#import").click()
+        expect(self.el("#import-status")).to_contain_text("exactly once")
+        self.el("#order").fill("[2,1,3,4]")
+        self.el("#import").click()
+        self.page.get_by_text("Replay imported", exact=True).click()
+        expect(self.el("#road-select")).to_be_disabled()
+        self.el("#restore").click()
+        expect(self.el("#road-select")).to_be_enabled()
+        self.assertAlmostEqual(self.page.evaluate("""() => {
+            const { A, C } = layout.points;
+            const { A: a, C: c } = view.data.scenario.graph.nodes;
+            return (A.x - C.x) / (a.x - c.x) / ((A.y - C.y) / (a.y - c.y));
+        }"""), 1)
+
+    def test_benchmark_detour_replay_and_routing_modes(self):
+        self.page.goto(self.url + "/?case=edge_closure_detour")
+        expect(self.el("#totals")).to_have_text("4.90 km · 8.00 min")
+        expect(self.el("#aboard")).to_have_text("12")
+        self.el("#next").click()
+        expect(self.el("#feed")).to_contain_text("Road closed")
+        self.el("#incidents .decision").click()
+        expect(self.el("#feed")).to_contain_text("Relay reroute at X")
+        self.el("#time").fill("8")
+        expect(self.el("#missing")).to_have_text("0")
+        expect(self.el("#aboard")).to_have_text("0")
+        self.el("#time").fill("0")
+        expect(self.el("#missing")).to_have_text("12")
+        self.el("#method").select_option("stops")
+        self.el("#incidents .decision").click()
+        expect(self.el("#feed")).to_contain_text("Evaluator reroute at X")
+
+    def test_benchmark_cargo_matches_the_panel_at_dropoff(self):
+        self.page.goto(self.url + "/?case=edge_closure_detour")
+        expect(self.el("#case-id")).to_have_text("edge_closure_detour")
+        for minute, load in [(8 - 5e-9, 6), (8, 0)]:
+            labels = self.page.evaluate("""minute => {
+                const ctx = document.querySelector('#graph').getContext('2d');
+                const paint = ctx.fillText, labels = [];
+                ctx.fillText = function(text, ...args) {
+                    labels.push(text);
+                    paint.call(this, text, ...args);
+                };
+                seek(minute);
+                ctx.fillText = paint;
+                return labels;
+            }""", minute)
+            expect(self.el("#following")).to_have_text(f"Van v0 · {load} aboard")
+            self.assertIn(f"{load}/10", labels)
+
+    def test_benchmark_catalogue_balanced_and_dense_replay(self):
+        self.page.goto(self.url + "/?case=edge_balanced")
+        expect(self.el("#case-id")).to_have_text("edge_balanced")
+        expect(self.el("#play")).to_be_disabled()
+        self.el("#browse").click()
+        expect(self.el("#cases button")).to_have_count(1000)
+        self.el("#search").fill("hard_morning_s11")
+        self.el("#cases button").first.click()
+        expect(self.el("#case-id")).to_have_text("hard_morning_s11")
+        expect(self.el("#vans button")).to_have_count(5)
+        self.el("#method").select_option("greedy")
+        expect(self.el("#totals")).to_have_text("152.80 km · 101.44 min")
+        self.el("#station").select_option("s039")
+        self.el("#history").click()
+        self.el("#detail-body button").first.click()
+        expect(self.el("#clock")).to_have_text("2.04 min")
+        expect(self.el("#following")).to_contain_text("3 aboard")
+
+    def test_language_switch_keeps_replay_position_and_selection(self):
+        self.page.goto(self.url + "/?case=edge_closure_detour&lang=ru")
+        expect(self.el("#mission")).to_contain_text("Везёт 6")
+        self.el("#time").fill("2")
+        self.el("#station").select_option("d")
+        self.el("#language").select_option("en")
+        expect(self.el("#feed")).to_contain_text("Relay reroute at X")
+        expect(self.el("#clock")).to_have_text("2.00 min")
+        self.el("#language").select_option("ru")
+        expect(self.el("#station")).to_have_value("d")
+        expect(self.el("#clock")).to_have_text("2,00 мин")
+        expect(self.el("#pair-counts .comparison")).to_have_count(2)
+        self.page.get_by_role("link", name="Иннополис", exact=True).first.click()
+        expect(self.el("#language")).to_have_value("ru")
+        expect(self.el("#play")).to_be_enabled()
+        self.select("detour")
+        self.seek(2)
+        self.el("#language").select_option("en")
+        expect(self.el("#scenario")).to_have_value("detour")
+        expect(self.el("#clock")).to_have_text("02:00")
+
+    def test_benchmark_van_moves_continuously_through_junctions(self):
+        self.page.set_viewport_size({"width": 390, "height": 840})
+        self.page.goto(self.url + "/?case=edge_closure_detour")
+        expect(self.el("#case-id")).to_have_text("edge_closure_detour")
+        # The last translated symbol is the selected van, drawn above all other vans.
+        largest_step = self.page.evaluate("""() => {
+            const ctx = document.querySelector('#graph').getContext('2d');
+            const translate = ctx.translate;
+            let previous, point, largest = 0;
+            ctx.translate = function(x, y) {
+                point = {x, y};
+                translate.call(this, x, y);
+            };
+            for (let frame = 0; frame <= 400; frame++) {
+                seek(frame / 50);
+                if (previous) largest = Math.max(largest, Math.hypot(point.x - previous.x, point.y - previous.y));
+                previous = point;
+            }
+            ctx.translate = translate;
+            return largest;
+        }""")
+        self.assertGreater(largest_step, 0)
+        self.assertLess(largest_step, 4)
+
+    def test_unknown_benchmark_id_still_shows_suite_results(self):
+        self.page.goto(self.url + "/?case=unknown")
+        expect(self.el("#message")).to_contain_text("Scenario unavailable")
+        self.el("#results-link").click()
+        expect(self.el("#report")).to_be_visible()
+        expect(self.el("#suite-summary")).to_contain_text("1000")
+        expect(self.el("#download")).to_be_hidden()
+        expect(self.el("#team-report")).to_be_hidden()
+
+    def test_shared_station_balances_do_not_cancel(self):
+        self.select("normal")
+        results = self.canvas.evaluate("""canvas => {
+            const ctx = canvas.getContext('2d');
+            const draw = ctx.fillText.bind(ctx);
+            let labels;
+            ctx.fillText = (text, ...args) => { labels.push(text); draw(text, ...args); };
+            const scenario = view.data.scenario;
+            scenario.zones.other = {node_id: 'C', target: 10, stock: 18};
+            currentFrame().stocks.other = 18;
+            const inspect = () => {
+                labels = [];
+                drawMap();
+                return labels.filter(s => s.startsWith('C ·') || s.startsWith('other ·'));
+            };
+            const first = inspect();
+            scenario.zones = Object.fromEntries(Object.entries(scenario.zones).reverse());
+            return [first, inspect()];
+        }""")
+        self.assertEqual(results, [["C · Needs 8", "other · Extra 8"]] * 2)

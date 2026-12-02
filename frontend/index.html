@@ -3,139 +3,124 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#162a3d">
-  <title>Relay | Scooter rebalancing dispatch</title>
-  <link rel="stylesheet" href="/style.css">
-  <script defer src="/transport.js"></script>
-  <script defer src="/innopolis.js"></script>
-  <script defer src="/app.js"></script>
+  <meta name="theme-color" content="#132e30">
+  <title data-ru="Relay · Сценарии Benchmark v2">Relay · Benchmark v2 replay</title>
+  <link rel="stylesheet" href="/benchmark/style.css">
+  <script defer src="/language.js"></script>
+  <script defer src="/benchmark/map.js"></script>
+  <script defer src="/benchmark/app.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="shell topbar-inner">
-      <a class="brand" href="/" aria-label="Relay dispatch home"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Relay</a>
-      <span class="topbar-label">Dispatch simulator</span>
-      <button id="reset" class="button secondary reset" disabled><span aria-hidden="true">&#8634;</span> Reset run</button>
-
+<header class="top">
+  <nav class="wrap">
+    <a class="brand" href="/"><i aria-hidden="true"></i>Relay</a>
+    <a aria-current="page" data-ru="Бенчмарк v2" href="/">Benchmark v2</a>
+    <a href="/innopolis.html" data-ru="Иннополис">Innopolis demo</a>
+    <select id="language" aria-label="Language" data-ru-aria-label="Язык"><option value="en">EN</option><option value="ru">RU</option></select>
+    <a href="#report" id="results-link" data-ru="Итоги и методика ↓">Results &amp; method ↓</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div><h1 data-ru="Перевозка самокатов">Scooter rebalancing</h1><p data-ru="Фургоны забирают лишние самокаты и к заданному сроку развозят их туда, где их не хватает.">Move spare scooters to stations running short before the deadline.</p></div>
+    <div class="picker">
+      <label><span data-ru="Сценарий">Scenario</span> <button id="browse" disabled data-ru="Выбрать">Browse cases</button></label>
+      <label><span data-ru="Режим проверки">Recorded run</span> <select id="method" disabled>
+        <option value="team" data-ru="Relay · свой маршрут">Relay · Own routes</option>
+        <option value="stops" data-ru="Relay · оценщик">Relay · Evaluator routes</option>
+        <option value="greedy" data-ru="Greedy · оценщик">Archive greedy · Evaluator routes</option>
+      </select></label>
     </div>
-  </header>
-
-  <main class="shell dispatch">
-    <div class="intro">
-      <div>
-        <h1>Innopolis dispatch</h1>
-        <p><span id="mission">Loading the delivery assignment…</span></p>
+  </div>
+  <p id="message" role="status">Loading verified replays…</p>
+  <section id="desk" aria-label="Benchmark replay" data-ru-aria-label="Воспроизведение сценария" hidden>
+    <div class="board">
+      <header class="map-head">
+        <div><h2 id="case-id"></h2><p id="case-info"></p></div>
+        <button id="expand" aria-pressed="false" data-ru="На весь экран">Full screen</button>
+      </header>
+      <div class="vans" role="group" aria-label="Follow a van" data-ru-aria-label="Выберите фургон" id="vans"></div>
+      <div id="mission" aria-live="polite"></div>
+      <div class="field"><canvas id="graph" role="img" aria-label="Station balance and van positions. Use the van and station controls to inspect details." data-ru-aria-label="Запасы станций и положение фургонов. Выберите фургон или станцию для просмотра подробностей."></canvas></div>
+      <div id="feed" role="status"></div>
+      <div class="legend">
+        <span><b class="extra">+</b> <span data-ru="Избыток">Spare</span></span><span><b class="need">−</b> <span data-ru="Не хватает">Needed</span></span><span><b class="balanced">✓</b> <span data-ru="Норма">On target</span></span>
+        <span><b class="path">┄</b> <span data-ru="Путь до остановки">Next roads</span></span><span><b class="need">×</b> <span data-ru="Перекрыто">Closed</span></span>
       </div>
-
-    </div>
-
-    <div class="run-settings" aria-label="Run settings">
-      <div class="setting" role="group" aria-labelledby="preset-label">
-        <label class="setting-label" id="preset-label" for="scenario">Scenario</label>
-        <select id="scenario" disabled>
-          <optgroup label="City operations">
-            <option value="morning">Morning rush · 3 vans</option>
-            <option value="evening">Evening closures · 4 vans</option>
-          </optgroup>
-          <optgroup label="Guided examples">
-            <option value="normal">Open roads</option>
-            <option value="detour">One closure</option>
-            <option value="unreachable">Both exits closed</option>
-          </optgroup>
+      <div class="playback">
+        <button id="play" data-ru="Пуск">Play</button>
+        <button id="prev" aria-label="Previous event" data-ru-aria-label="Предыдущее событие" title="Previous event" data-ru-title="Предыдущее событие">|◀</button>
+        <button id="next" aria-label="Next event" data-ru-aria-label="Следующее событие" title="Next event" data-ru-title="Следующее событие">▶|</button>
+        <label class="timeline"><span><strong id="clock"></strong><span id="end"></span></span>
+          <input type="range" id="time" step="any" min="0" value="0" aria-label="Elapsed minutes" data-ru-aria-label="Прошло минут">
+        </label>
+        <select id="speed" aria-label="Playback speed" data-ru-aria-label="Скорость" title="Simulation minutes per second" data-ru-title="Минут симуляции в секунду">
+          <option value="0.5">½×</option><option value="1" selected>1×</option><option value="4">4×</option><option value="12">12×</option>
         </select>
       </div>
-      <div class="setting plan-setting" role="group" aria-labelledby="method-label">
-        <span class="setting-label" id="method-label">Planning method</span>
-        <div class="segment">
-          <button data-method="baseline" aria-pressed="true" disabled>Baseline</button>
-          <button data-method="improved" aria-pressed="false" disabled>Improved</button>
-        </div>
-      </div>
     </div>
-
-    <button id="retry" class="button secondary" hidden>Retry run</button>
-    <p id="notice" class="notice" role="alert" hidden></p>
-
-    <div class="grid deck">
-      <section class="panel network" aria-labelledby="network-title">
-        <header class="panel-head">
-          <div>
-            <h2 id="network-title">Innopolis · Route map</h2>
-            <p id="network-summary">Loading scenario…</p>
-          </div>
-          <span class="status-pill" id="run-state"><i></i><span>Loading</span></span>
-        </header>
-        <div class="map" id="map">
-          <canvas id="road-map" role="img" aria-label="Directed road network and van positions"></canvas>
-          <div class="legend" aria-label="Map legend">
-            <span><i class="legend-road open"></i>Open</span>
-            <span><i class="legend-road upcoming"></i>Upcoming</span>
-            <span><i class="legend-road traveled"></i>Traveled</span>
-            <span><i class="legend-road closed">×</i>Closed</span>
-          </div>
-        </div>
-        <div class="map-source"><span>Simulated routes · Not to scale</span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
-        <dl class="telemetry" aria-label="Fleet at the selected time">
-          <div><dt>Delivered</dt><dd id="fleet-delivered">—</dd></div>
-          <div><dt>On board</dt><dd id="fleet-onboard">—</dd></div>
-          <div><dt>Station shortage</dt><dd id="fleet-shortage">—</dd></div>
-        </dl>
-    <section class="playback" aria-label="Simulation playback">
-      <div class="transport">
-        <button id="play" class="button primary play" disabled><i class="play-icon" aria-hidden="true"></i><span>Play</span></button>
-        <button id="previous" class="button secondary icon-button" aria-label="Previous event" title="Previous event" disabled><i class="skip-icon reverse" aria-hidden="true"></i></button>
-        <button id="next" class="button secondary icon-button" aria-label="Next event" title="Next event" disabled><i class="skip-icon" aria-hidden="true"></i></button>
-      </div>
-      <div class="elapsed"><strong id="clock">00:00</strong><span>Elapsed</span></div>
-      <div class="scrubber">
-        <input id="timeline" type="range" min="0" max="10" step="any" value="0" aria-label="Simulation time" disabled>
-        <div class="timeline-labels"><span>Start</span><span id="replay-end"></span></div>
-      </div>
-    </section>
-
-        <form class="road-control" id="road-control">
-          <label for="road-select">Road closure</label>
-          <select id="road-select" disabled><option value="">Select a directed road</option></select>
-          <button class="button closure" id="close-road" disabled>Close road</button>
-        </form>
+    <aside class="inspector">
+      <section>
+        <h2 data-ru="Самокаты сейчас">Fleet progress</h2>
+        <div class="counts"><div><strong id="missing"></strong><span data-ru="Не хватает">Still needed</span></div><div><strong id="aboard"></strong><span data-ru="В пути">On board</span></div><div><strong id="delivered"></strong><span data-ru="Доставлено">Delivered</span></div></div>
+        <progress id="progress" aria-label="Initial shortage resolved" data-ru-aria-label="Устранённая доля дефицита"></progress>
       </section>
+      <section>
+        <div class="split"><h2 id="following"></h2><button id="route" class="link" data-ru="Маршрут ↗">Route sheet ↗</button></div>
+        <div id="cargo" aria-hidden="true"></div>
+        <p id="action"></p>
+        <p id="movement" class="sub"></p>
+      </section>
+      <section>
+        <label class="split"><strong data-ru="Станция">Station</strong><select id="station" aria-label="Inspect station" data-ru-aria-label="Выбрать станцию"></select></label>
+        <p id="station-summary"></p>
+        <button id="history" class="link" data-ru="История станции ↗">Station visits ↗</button>
+      </section>
+      <section>
+        <h2 data-ru="Перекрытия и объезды">Closures &amp; reroutes</h2>
+        <div id="incidents"></div>
+      </section>
+      <section id="outcome">
+        <div class="split"><h2 data-ru="Итог рейсов">Final scorecard</h2><b id="status"></b></div>
+        <p id="totals"></p><p class="sub" id="score-note"></p>
+      </section>
+    </aside>
+    <dialog id="details"><header class="split"><h2 id="detail-title"></h2><button data-close data-ru="Закрыть">Close</button></header><div id="detail-body"></div></dialog>
+  </section>
 
-      <aside class="panel fleet" aria-labelledby="fleet-title">
-        <header class="panel-head"><h2 id="fleet-title">Dispatch updates</h2></header>
-        <div class="dispatch-update" id="dispatch-update" role="status" aria-live="polite">
-          <span id="update-time">Current event</span>
-          <h3 id="update-title">Preparing delivery</h3>
-          <p id="update-detail">Loading the dispatch simulator…</p>
-        </div>
-        <div id="van-tabs" class="van-tabs" role="group" aria-label="Select a van" hidden></div>
-        <div id="van-status" class="van-status"><p class="empty">Waiting for the run.</p></div>
-        <section class="stock" aria-labelledby="stock-title">
-          <header><h3 id="stock-title">Station stocks</h3><span>Current / target</span></header>
-          <div id="stock-values"></div>
-        </section>
-      </aside>
+  <section id="report" hidden>
+    <header class="split"><h2 data-ru="Результаты проверки">Benchmark results</h2><a href="#" data-ru="К карте ↑">Back to replay ↑</a></header>
+    <p id="suite-summary"></p>
+    <div class="reports">
+      <article>
+        <h3 data-ru="01 · Проверка всего маршрута">01 · Full route check</h3>
+        <p data-ru="Relay выбирает фургон и пару станций по самому раннему завершению доставки. A* находит путь и строит объезд при перекрытии. Оценщик проверяет каждую дорогу.">Relay assigns pickup and delivery pairs by earliest finish. Our A* router selects roads and responds to closures. The evaluator checks every submitted road.</p>
+        <div id="team-report"></div>
+        <button id="download" data-ru="Скачать маршруты Relay в JSON">Download this case’s Relay routes</button>
+        <div id="group-means"></div>
+      </article>
+      <article>
+        <h3 data-ru="02 · Сравнение остановок">02 · Stop plans only</h3>
+        <p data-ru="Для обоих планов дороги выбирает оценщик. Greedy из архива сначала обслуживает станции с наибольшим исходным дефицитом. Relay перед каждым рейсом рассматривает все станции. Ни один метод не гарантирует оптимума.">The evaluator chooses the roads for both Relay and the archive’s greedy plan. Compare distance and finish time separately. Archive greedy serves the largest initial shortages first. Relay considers all destinations for every trip. Neither guarantees an optimum.</p>
+        <div id="paired"></div><p id="paired-note"></p>
+        <div id="pair-counts"></div>
+      </article>
     </div>
-
-    <section class="panel outcome" hidden aria-labelledby="outcome-title">
-      <header class="outcome-heading"><h2 id="outcome-title">Run outcome</h2><p id="outcome-hint">Available at the end of replay</p></header>
-      <dl class="metrics">
-        <div><dt>Distance traveled</dt><dd id="distance">—</dd></div>
-        <div><dt>Completion time</dt><dd id="makespan">—</dd></div>
-        <div><dt>Deadline</dt><dd id="deadline-status">—</dd></div>
-        <div><dt>Deficit at deadline</dt><dd id="deficit">—</dd></div>
-      </dl>
-    </section>
-
-    <div class="grid details">
-      <section class="panel" aria-labelledby="events-title">
-        <header class="panel-head"><div><h2 id="events-title">Event log</h2><p>Latest first</p></div><span class="event-count" id="event-count"></span></header>
-        <ol class="event-list" id="event-list"></ol>
-      </section>
-      <section class="panel" aria-labelledby="route-title">
-        <header class="panel-head"><div><h2 id="route-title">Route sheet</h2><p id="route-van">Selected van</p></div></header>
-        <div class="route-content" id="route-content"></div>
-      </section>
-    </div>
-  </main>
+    <details><summary data-ru="Что и как проверяется">What the benchmark tests</summary>
+      <p data-ru="В наборе 991 синтетический сценарий буднего дня и 9 контрольных примеров. У станций есть начальный и целевой запасы. Фургон вмещает 10 самокатов. Время проезда зависит от выбранного периода, пробег — от длины каждой направленной дороги. В контрольных примерах расположение узлов условное.">Benchmark v2 contains 991 synthetic weekday networks and 9 control cases. Each station has a starting stock and a target. Vans carry up to 10 scooters. The selected period fixes road travel times. Distance comes from directed road weights. The 9 controls use schematic positions.</p>
+      <p data-ru="С момента перекрытия въехать на дорогу нельзя. Фургон, который уже едет по ней, может доехать. Погрузка и разгрузка мгновенные. Опоздание, перегруз или попытка забрать больше доступного делают маршрут недопустимым. Для полного решения нужно устранить дефицит, обслужить все остановки и разгрузить все фургоны. Время — момент окончания движения последнего фургона, даже если задача решена частично.">A closure blocks new entries, including at the minute it starts. Vans already on that road can finish crossing. Transfers are instantaneous. Exceeding the deadline, capacity or available stock invalidates the route. Completion requires zero shortage, all stops served and all vans empty. Finish is the last van’s elapsed time, even for a partial run.</p>
+      <p><span data-ru="Карта воспроизводит записи оценщика. В режиме Relay пунктир меняется в момент выбора объезда. В режиме оценщика он показывает записанный путь. Решения Relay об объезде хранятся отдельно. Сам по себе принятый маршрут не доказывает реакцию на перекрытие в реальном времени. Ручные перекрытия и поиск улучшений доступны в демо">This page replays saved evaluator records. In Relay’s own routes, the dotted path updates when the van reroutes. With evaluator routing it previews the recorded path. Relay's own reroute decisions are logged separately. An accepted road sequence alone cannot prove how a plan responded in real time. For manual closures and hill climbing use the</span> <a href="/innopolis.html" data-ru="Иннополис">Innopolis demo</a>.</p>
+    </details>
+  </section>
+</main>
+<dialog id="catalogue">
+  <header class="split"><h2 data-ru="Выбрать сценарий">Choose a scenario</h2><button data-close data-ru="Закрыть">Close</button></header>
+  <div class="filters">
+    <label><span data-ru="Сложность">Group</span><select id="group"><option value="" data-ru="Все группы">All groups</option><option value="edge" data-ru="Контрольные">Controls</option><option value="easy" data-ru="Лёгкие">Easy</option><option value="medium" data-ru="Средние">Medium</option><option value="hard" data-ru="Сложные">Hard</option></select></label>
+    <label><span data-ru="Время суток">Period</span><select id="period"><option value="" data-ru="Любое время">All periods</option><option value="morning" data-ru="Утро">morning</option><option value="daytime" data-ru="День">daytime</option><option value="evening" data-ru="Вечер">evening</option><option value="night" data-ru="Ночь">night</option></select></label>
+    <label><span data-ru="Код сценария">Case ID</span><input id="search" type="search" placeholder="Search cases" data-ru-placeholder="Поиск по коду"></label>
+  </div>
+  <p id="found" role="status"></p><div id="cases"></div>
+</dialog>
 </body>
 </html>

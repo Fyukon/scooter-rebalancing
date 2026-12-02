@@ -24,7 +24,7 @@ The engine receives the request and computes a whole run. `loadRun` stores its r
 
 Use different line styles for traveled and upcoming roads and mark a closed road with ×. Selecting a van shows its load, next stop, and actual event sequence. For a manual closure, save the edge ID and simulation minute. This allows both the baseline and improved plans to encounter the same incident during the defense.
 
-For the evening demo, drag the timeline to its end or use **Next event** to reach 45:00. The summary shows 16.5 km, a deficit of 16 scooters and an empty completion time.
+For **Evening closures**, drag the timeline to its end or use **Next event** to reach 45:00. Baseline shows 22 km and a deadline deficit of 8 scooters. Improved shows 20 km and a deficit of 16. Both runs are partial and leave the completion time empty.
 
 The defense report includes actual stops, actions, roads, times, and reasons for deviations. Label predicted and observed values separately.
 

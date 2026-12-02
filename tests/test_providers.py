@@ -48,10 +48,8 @@ class ProviderTests(unittest.TestCase):
                          (["GH", "HE"], 10, 2.5))
 
     def test_time_tie_is_not_lost_to_heuristic_rounding(self):
-        # The direct road is timed to match the chain's edge-by-edge duration.
-        for first, step in ((0.25, 0.1), (2**53, 1.0)):
+        for first, step, total in ((0.25, 0.1, 0.45), (2**53, 1.0, 2**53 + 2)):
             with self.subTest(first=first, step=step):
-                total = first + step + step
                 graph = {"nodes": {"S": {}, "X": {"x": "bad"}, "Y": None, "G": {}}, "edges": {
                     pair: dict(start=pair[0], end=pair[1], minutes=minutes, km=km)
                     for pair, minutes, km in (("GS", 1, 5), ("SG", total, 5), ("SX", first, 1),
@@ -61,13 +59,12 @@ class ProviderTests(unittest.TestCase):
                 self.assertEqual((route["edges"], route["total_minutes"], route["km"]),
                                  (["SX", "XY", "YG"], total, 3))
 
-    def test_equal_final_time_can_favor_later_arrival_at_junction(self):
+    def test_equal_decimal_minutes_at_junction_break_tie_by_distance(self):
         graph = {"nodes": {n: {} for n in "SAXG"}, "edges": {
             pair: dict(start=pair[0], end=pair[1], minutes=minutes, km=km)
             for pair, minutes, km in (("SX", 0.3, 10), ("SA", 0.1, 1),
                                       ("AX", 0.2, 1), ("XG", 1, 1))
         }}
-        # The longer route arrives earlier at X, but both routes reach G at 1.3.
         route = find_path(graph, "S", "G", 0, [])
         self.assertEqual((route["edges"], route["total_minutes"], route["km"]),
                          (["SA", "AX", "XG"], 1.3, 3))
@@ -99,6 +96,20 @@ class ProviderTests(unittest.TestCase):
 
 
 class RoutingContractTests(unittest.TestCase):
+    def test_decimal_minutes_distinguish_ties_from_faster_routes(self):
+        for first, expected_edges, expected_km in (
+            (0.1, ["SA", "AG"], 2),
+            (0.10000000000000002, ["SG"], 9),
+        ):
+            with self.subTest(first=first):
+                graph = {"nodes": {node: {} for node in "SAG"}, "edges": {
+                    edge: dict(start=edge[0], end=edge[1], minutes=minutes, km=km)
+                    for edge, minutes, km in (("SA", first, 1), ("AG", 0.2, 1), ("SG", 0.3, 9))
+                }}
+                route = find_path(graph, "S", "G", 0, [])
+                self.assertEqual((route["edges"], route["total_minutes"], route["km"]),
+                                 (expected_edges, 0.3, expected_km))
+
     def test_prunes_open_roads_that_cannot_reach_goal(self):
         graph = {"nodes": {node: {} for node in "SABXG"}, "edges": {
             name: dict(start=name[0], end=name[1], minutes=minutes, km=1)

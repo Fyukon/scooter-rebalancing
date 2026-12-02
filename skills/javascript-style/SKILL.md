@@ -5,7 +5,7 @@ description: Use when editing dashboard, transport, or worker JavaScript.
 
 # JavaScript in the dashboard
 
-The [page](../../frontend/index.html) loads plain deferred scripts: `transport.js` first, then `app.js`. Keep browser code runnable without a transpiler. Follow the surrounding two-space indentation, semicolons and `camelCase` function names. Use `const` unless a binding changes. Read backend keys as supplied: `selectedVan` is view state; `next_stop_index` belongs to the [van snapshot](../references/data-contracts.md).
+The [Innopolis page](../../frontend/innopolis.html) loads plain deferred scripts: `transport.js` first, then `app.js`. Keep browser code runnable without a transpiler. Follow the surrounding two-space indentation, semicolons and `camelCase` function names. Use `const` unless a binding changes. Read backend keys as supplied: `selectedVan` is view state; `next_stop_index` belongs to the [van snapshot](../references/data-contracts.md).
 
 Keep these responsibilities separate:
 

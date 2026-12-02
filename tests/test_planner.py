@@ -1,5 +1,6 @@
 import unittest
 from copy import deepcopy
+from math import isfinite
 
 from backend.dispatch import run_demo
 from backend.providers.planner import build_plan, compute_balances
@@ -120,8 +121,12 @@ class GreedyPlannerTests(unittest.TestCase):
             ("road over the deadline", dict(stock=1, minutes=10.0000000005, deadline=10), 0),
             # The same road at exactly the deadline is on time.
             ("road at the deadline", dict(stock=1, minutes=10, deadline=10), 1),
-            # Load 7 * 0.3, drive 0.1, unload 7 * 0.3: 2.1 + 0.1 + 2.1 = 4.300000000000001 > 4.3, so 6 fit.
-            ("service rounding", dict(stock=7, minutes=0.1, rate=0.3, deadline=4.3), 6),
+            # Loading and unloading seven scooters each take 2.1 minutes.
+            ("unload at the deadline", dict(stock=7, minutes=0.1, rate=0.3, deadline=4.3), 7),
+            ("unload just after the deadline", dict(stock=7, minutes=0.1, rate=0.3, deadline=4.299999999999999), 6),
+            ("depart at 0.3 and unload at 0.9", dict(stock=3, minutes=0.3, rate=0.1, deadline=0.9), 3),
+            ("one scooter at 0.9", dict(stock=1, minutes=0.7, rate=0.1, deadline=0.9), 1),
+            ("one scooter just too late", dict(stock=1, minutes=0.7, rate=0.1, deadline=0.8999999999999999), 0),
         )
         for name, options, delivered in cases:
             with self.subTest(name):
@@ -132,6 +137,28 @@ class GreedyPlannerTests(unittest.TestCase):
                 self.assertEqual(planned, delivered)
                 result = evaluate_plan(scenario, plan, find_path)
                 self.assertEqual(options["stock"] - result["deficit_at_deadline"], delivered)
+
+    def test_two_fractional_roads_deliver_at_the_exact_deadline(self):
+        scenario = load_scenario()
+        roads = scenario["graph"]["edges"]
+        roads["AB"]["minutes"] = 0.1
+        roads["BC"]["minutes"] = 0.2
+        for deadline, deficit, finish in ((0.3, 0, 0.3), (0.29999999999999993, 8, None)):
+            with self.subTest(deadline=deadline):
+                scenario["deadline_min"] = deadline
+                plan = build_plan(scenario, find_path)
+                result = simulate(scenario, plan, find_path)
+                self.assertEqual((result["deficit_at_deadline"], result["makespan_min"]), (deficit, finish))
+
+    def test_unrepresentable_pickup_time_still_allows_a_smaller_load(self):
+        scenario = line_scenario(stock=3, target=0, rate=8e307, deadline=1.7e308)
+
+        def finite_path(graph, start, end, departure_min, blocked_edges):
+            self.assertTrue(isfinite(departure_min))
+            return find_path(graph, start, end, departure_min, blocked_edges)
+
+        plan = build_plan(scenario, finite_path)
+        self.assertEqual(stops_of(plan), {"v1": [("pickup", "S", 1), ("dropoff", "T", 1)]})
 
     def test_reduced_load_is_repriced_at_its_own_departure(self):
         # A departure-dependent road: 20 minutes before minute 4, 4 minutes afterwards.

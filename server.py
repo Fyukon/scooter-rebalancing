@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -13,6 +14,12 @@ STATIC = Path(__file__).resolve().parent / "frontend"
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/index.html": ("index.html", "text/html"),
+    "/innopolis.html": ("innopolis.html", "text/html"),
+    "/benchmark/style.css": ("benchmark/style.css", "text/css"),
+    "/benchmark/app.js": ("benchmark/app.js", "text/javascript"),
+    "/benchmark/map.js": ("benchmark/map.js", "text/javascript"),
+    "/benchmarks/index.json": ("benchmarks/index.json", "application/json"),
+    "/language.js": ("language.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/transport.js": ("transport.js", "text/javascript"),
     "/innopolis.js": ("innopolis.js", "text/javascript"),
@@ -29,7 +36,11 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def do_GET(self):
-        asset = ASSETS.get(urlsplit(self.path).path)
+        path = urlsplit(self.path).path
+        asset = ASSETS.get(path)
+        # A running server must also see shards published after startup.
+        if re.fullmatch(r"/benchmarks/[a-z0-9-]+[.]bin", path) and (STATIC / path[1:]).is_file():
+            asset = path[1:], "application/octet-stream"
         if asset is None:
             self.send_error(404)
             return

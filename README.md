@@ -15,20 +15,30 @@ PLAYWRIGHT_SKIP_BROWSER_GC=1 uv run --no-project --with playwright playwright in
 uv run --no-project --with playwright python -m unittest -v tests.browser_replay
 ```
 
+## Benchmark v2
+
+Both maps support English and Russian. The language selector preserves the current replay position. Use `?lang=ru` or `?lang=en` to share a language-specific view. Without a URL preference the page uses the saved choice, then the browser language. Scenario and road IDs stay unchanged.
+
+The home page replays all 1,000 cases in the pinned V2 archive. Use **Browse cases** to filter by group, period or ID. The default case, `medium_night_s36`, starts with 13 scooters already picked up at minute zero. Select the gold reroute at 3.12 min to see van v2 avoid the road that closed at minute 2.
+
+**Results & method** separates explicit routes from stop plans with evaluator routing. Download the team's explicit solution for the selected case from that section. See [Benchmark v2](docs/benchmark-v2.md) for the data contract, measured results, limitations and regeneration steps. The hosted and local benchmark pages read the same static records.
+
 ## Innopolis map
 
-The offline backdrop and approximate landmark positions come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The [map extract](frontend/innopolis.js) retains building, street, green-space and water geometry from the [city center](https://www.openstreetmap.org/#map=16/55.751/48.748). Local coordinates are rounded from `x = (longitude − 48.74) × 62500`, `y = (55.755 − latitude) × 111300`. North is up. The view adjusts the aspect ratio for readability. The directed connections, traffic times, distances and scooter stocks are simulation inputs. Each preset has its own node IDs.
+Select **Innopolis demo** (or open `/innopolis.html`) to run the live simulator with manual closures and hill climbing.
+
+The offline backdrop and approximate landmark positions come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The [map extract](frontend/innopolis.js) retains building, street, green-space and water geometry from the [city center](https://www.openstreetmap.org/#map=16/55.751/48.748). Local coordinates are rounded from `x = (longitude − 48.74) × 62500`, `y = (55.755 − latitude) × 111300`. North is up. Both axes use the same scale. The directed connections, traffic times, distances and scooter stocks are simulation inputs. Each preset has its own node IDs.
 
 ## City-scale examples
 
 Use the Scenario selector to switch between city operations and the three guided examples. Select a van to follow its assigned stops and highlighted roads. The larger cases use the greedy baseline planner, nonzero service times and A* routing on a nine-node, 24-edge city map.
 
-| Scenario | What to watch | Expected outcome |
+| Scenario | What to watch with Baseline | Baseline replay outcome |
 |---|---|---|
 | Morning rush | Three vans serve six zones with 180 scooters. Van 1 reroutes at minute 4.5 after University → Robotics Center (BC) closes. Van 3 finishes Kindergarten 2 → Popov Technopark first, then returns for the remaining eight at Campus 5. | 36 delivered, 15 km across the fleet, finished in 25 minutes. |
 | Evening closures | Four vans share a fleet of 192 scooters. Popov Technopark → Tsentralnaya St (FI) closes at minute 3 and Art Space → Tsentralnaya St (HI) at minute 9. Van 3 reaches Art Space with eight scooters while the others finish their stops. | 30 delivered, 8 still onboard, 22 km, partial at the 45-minute deadline. |
 
-The city travel times are in `backend/providers/city_examples.py`. That file also keeps the earlier hand-written assignments as a comparison fixture. With every road open, the greedy plan takes 20 minutes over 10 km in the morning case versus 21 minutes over 9 km for the fixture, and 24 minutes over 19 km in the evening case versus 19 minutes over 13.5 km. The improved planner remains an identity stub.
+The city travel times are in `backend/providers/city_examples.py`. That file also keeps the earlier hand-written assignments as a comparison fixture. With every road open, the greedy plan takes 20 minutes over 10 km in the morning case versus 21 minutes over 9 km for the fixture, and 24 minutes over 19 km in the evening case versus 19 minutes over 13.5 km. The improved method runs hill climbing on the greedy plan before replaying actual closures. See the [open-road and replay comparisons](docs/optimization-results.md).
 
 ## Demonstrate a road closure
 
