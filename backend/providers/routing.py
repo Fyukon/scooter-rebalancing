@@ -1,11 +1,23 @@
 """A* on directed demo roads with fixed travel times per run."""
 
+from fractions import Fraction
+from functools import lru_cache
 from heapq import heappop, heappush
 from math import inf, isfinite
 
 
-def _dominates(first, second):
-    return first[0] <= second[0] and first[1] <= second[1]
+def _reported_total(value):
+    try:
+        return value.numerator if value.denominator == 1 else float(value)
+    except OverflowError:
+        # Replay still needs the individual edges to report where its clock fails.
+        return inf
+
+
+@lru_cache(maxsize=256)
+def _decimal_weight(value):
+    weight = Fraction(str(value))
+    return weight.numerator if weight.denominator == 1 else weight
 
 
 def _prepare_roads(graph, end, blocked):
@@ -13,8 +25,6 @@ def _prepare_roads(graph, end, blocked):
     roads = graph["edges"]
     outgoing = {}
     remaining_minutes = {end: 0}
-    max_minutes = 0
-    float_minutes = False
     for edge_id in sorted(roads):
         edge = roads[edge_id]
         for endpoint in (edge["start"], edge["end"]):
@@ -25,21 +35,23 @@ def _prepare_roads(graph, end, blocked):
         if not isfinite(edge["km"]) or edge["km"] < 0:
             raise ValueError(f"Road {edge_id} needs a nonnegative finite distance.")
         if edge_id not in blocked:
-            origin = edge["start"]
-            outgoing.setdefault(origin, []).append(edge_id)
+            origin, destination = edge["start"], edge["end"]
+            minutes, km = edge["minutes"], edge["km"]
+            minutes = minutes if isinstance(minutes, int) else _decimal_weight(minutes)
+            km = km if isinstance(km, int) else _decimal_weight(km)
+            outgoing.setdefault(origin, []).append((edge_id, destination, minutes, km))
             # A route from a non-goal node must pay for at least its first road.
-            remaining_minutes[origin] = min(remaining_minutes.get(origin, inf), edge["minutes"])
-            max_minutes = max(max_minutes, edge["minutes"])
-            float_minutes = float_minutes or not isinstance(edge["minutes"], int)
-    return outgoing, remaining_minutes, max_minutes, float_minutes
+            least = remaining_minutes.get(origin)
+            if least is None or minutes < least:
+                remaining_minutes[origin] = minutes
+    return outgoing, remaining_minutes
 
 
-def _nodes_that_can_reach(roads, outgoing, goal):
+def _nodes_that_can_reach(outgoing, goal):
     """Follow open roads backward from the goal."""
     incoming = {}
-    for origin, edge_ids in outgoing.items():
-        for edge_id in edge_ids:
-            destination = roads[edge_id]["end"]
+    for origin, edges in outgoing.items():
+        for _, destination, _, _ in edges:
             incoming.setdefault(destination, []).append(origin)
 
     reachable = {goal}
@@ -59,21 +71,17 @@ def find_path(graph, start, end, departure_min, blocked_edges):
     if start not in graph["nodes"] or end not in graph["nodes"]:
         return unreachable
     blocked = set(blocked_edges or ())
-    outgoing, remaining_minutes, max_minutes, float_minutes = _prepare_roads(graph, end, blocked)
-    reachable = _nodes_that_can_reach(roads, outgoing, end)
+    outgoing, remaining_minutes = _prepare_roads(graph, end, blocked)
+    reachable = _nodes_that_can_reach(outgoing, end)
     if start not in reachable:
         return unreachable
-    # Beyond binary64's exact integer range a float road can round away whole
-    # minutes. Use h = 0 if even a simple path could reach that scale.
-    if float_minutes and len(remaining_minutes) * max_minutes >= 2**53:
-        remaining_minutes = dict.fromkeys(remaining_minutes, 0)
-    best = {start: [(0, 0)]}
+    best = {start: (0, 0)}
     previous = {}
     queue = [(remaining_minutes[start], 0, 0, start)]
     while queue:
         _, elapsed, distance, node = heappop(queue)
         current = (elapsed, distance)
-        if current not in best[node]:
+        if current != best[node]:
             continue
         if node == end:
             path = []
@@ -82,24 +90,14 @@ def find_path(graph, start, end, departure_min, blocked_edges):
                 path.append(edge_id)
             path.reverse()
             return dict(status="ok", edges=path, minutes=[roads[e]["minutes"] for e in path],
-                        total_minutes=elapsed, km=distance)
-        for edge_id in outgoing[node]:
-            edge = roads[edge_id]
-            dest = edge["end"]
+                        total_minutes=_reported_total(elapsed), km=_reported_total(distance))
+        for edge_id, dest, minutes, km in outgoing[node]:
             if dest not in reachable:
                 continue
-            cost = (elapsed + edge["minutes"], distance + edge["km"])
-            candidates = best.get(dest, [])
-            if float_minutes:
-                # A shared suffix can round different elapsed times to a tie.
-                if any(_dominates(candidate, cost) for candidate in candidates):
-                    continue
-                best[dest] = [candidate for candidate in candidates if not _dominates(cost, candidate)]
-                best[dest].append(cost)
-            elif candidates and candidates[0] <= cost:
+            cost = (elapsed + minutes, distance + km)
+            if dest in best and best[dest] <= cost:
                 continue
-            else:
-                best[dest] = [cost]
+            best[dest] = cost
             previous[dest, cost] = (node, current, edge_id)
             estimate = cost[0] + remaining_minutes[dest]
             heappush(queue, (estimate, *cost, dest))
