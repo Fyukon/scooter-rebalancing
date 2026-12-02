@@ -17,7 +17,7 @@ These are the dictionaries and callbacks wired by [run_demo](../../backend/dispa
 
 ## Plan: owner 2 to owners 4 and 5
 
-[build_plan(scenario, find_path)](../../backend/providers/planner.py) returns a `dict` of ordered stops, not paths or actual deliveries. It currently returns fixture assignments and does not call the supplied router. For example:
+[build_plan(scenario, find_path)](../../backend/providers/planner.py) returns a `dict` of ordered stops, not paths or actual deliveries. It prices candidate transfers with the supplied router and commits them greedily by earliest finish. For example:
 
 ```json
 {"routes":[{"van_id":"v1","stops":[{"zone_id":"A","action":"pickup","quantity":8},{"zone_id":"C","action":"dropoff","quantity":8}]}]}

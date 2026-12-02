@@ -13,7 +13,8 @@ Make the smallest change that satisfies the assertion. Run that same case, then 
 |---|---|
 | Ordered edge IDs, equal-time tie-break, bad endpoint | [Provider tests](../../tests/test_providers.py) call `find_path` directly. |
 | Load at the junction, event order, deadline deficit | [Simulator tests](../../tests/test_simulator.py) replay a small graph and inspect frames and final metrics. |
-| Fleet-scale wiring, equal baseline and improved runs | [City tests](../../tests/test_city_examples.py) call `run_demo` with real providers. |
+| Exact replay of the hand-written city fixtures, equal baseline and improved runs | [City tests](../../tests/test_city_examples.py) simulate `city_plan(...)` with the real router. |
+| Transfer selection, shared stock, deadline-limited loads, dispatch wiring | [Planner tests](../../tests/test_planner.py) call `build_plan` and `run_demo` with real providers. |
 
 For example, `BC` closing at minute 1 must not cancel `AB` already in progress. Checking a path excludes `BC` is insufficient: the van must still reach B with its original eight scooters. Assert this in the simulator, not against calls to an internal queue. Use fresh inputs for a control run; do not generate the expected result with the algorithm under test.
 

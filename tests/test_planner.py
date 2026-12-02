@@ -131,6 +131,31 @@ class GreedyPlannerTests(unittest.TestCase):
         plan = build_plan(scenario, find_path)
         self.assertEqual(stops_of(plan), {"v2": [("pickup", "S", 6), ("dropoff", "T", 6)]})
 
+    def test_two_vans_share_one_surplus_without_overdrawing(self):
+        # Two empty vans start at S, whose 12 spare scooters must cover T and U.
+        scenario = line_scenario(stock=12, target=0)
+        scenario["graph"]["nodes"].update(U={}, W={})
+        scenario["graph"]["edges"].update(
+            SU=dict(start="S", end="U", km=1, minutes=4), US=dict(start="U", end="S", km=1, minutes=4))
+        scenario["zones"]["T"]["target"] = 6
+        scenario["zones"]["U"] = dict(node_id="U", stock=0, target=6)
+        scenario["vans"]["v2"] = dict(node_id="S", load=0, capacity=10)
+        plan = build_plan(scenario, find_path)
+        self.assertEqual(stops_of(plan), {"v1": [("pickup", "S", 6), ("dropoff", "T", 6)],
+                                          "v2": [("pickup", "S", 6), ("dropoff", "U", 6)]})
+        result = simulate(scenario, plan, find_path)
+        self.assertEqual((result["status"], result["deficit_at_deadline"]), ("completed", 0))
+
+        # Route order in the JSON and an idle, isolated van change neither deliveries nor metrics.
+        reordered = {"routes": list(reversed(plan["routes"]))}
+        self.assertEqual(simulate(scenario, reordered, find_path), result)
+        scenario["vans"]["v3"] = dict(node_id="W", load=0, capacity=10)
+        with_idle = build_plan(scenario, find_path)
+        self.assertEqual(with_idle, plan)
+        idle_result = simulate(scenario, with_idle, find_path)
+        self.assertEqual((idle_result["distance_km"], idle_result["makespan_min"]),
+                         (result["distance_km"], result["makespan_min"]))
+
     def test_planner_is_deterministic_and_leaves_the_scenario_unchanged(self):
         scenario = load_scenario("evening")
         before = deepcopy(scenario)
