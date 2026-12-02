@@ -27,16 +27,9 @@ def _reported_distance(total):
 
 
 def _ranking_distance(result, scenario):
-    reported = result["distance_km"]
-    frames = result.get("frames")
-    if not isinstance(reported, float) or not frames or scenario is None:
-        return reported
-    try:
-        exact = fleet_distance(scenario["graph"]["edges"], frames[-1]["vans"])
-    except KeyError:
-        return reported  # Custom evaluators may omit the traveled roads.
-    # Refine the reported metric only if the physical legs account for it.
-    return exact if _reported_distance(exact) == reported else reported
+    if scenario is None:
+        return result["distance_km"]
+    return fleet_distance(scenario["graph"]["edges"], result["frames"][-1]["vans"])
 
 
 @dataclass

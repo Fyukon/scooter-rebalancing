@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Respect custom evaluator prices when ranking tied trips**. Hill climbing now uses the distance reported by a custom evaluator for every candidate, even when it also returns replay frames. At the same price of 0.7, the 3-minute van beats the 5-minute van. The built-in evaluator and reference still rank by exact road distance. All 89 Python tests and 10 Chromium tests passed. The hosted build passed, and both methods produced matching results across all five presets on HTTP and Pyodide.
+
 - **Integrate the latest hill-climbing fixes with plan comparison**. Combined the updated #9 regressions and data contract with the replay branch. The simulator, optimizer and reference comparison now share the same exact fleet-distance calculation. The optimizer still creates neighbor streams on demand. All 88 Python tests, 10 Chromium tests and the hosted build passed. Both transports ran all five presets with both methods, including closure, stock, cargo and playback checks.
 
 - **Rank trips by declared distance and explain replay outcomes**. Hill climbing and plan comparison distinguish genuine distance gains from decimal ties; the optimizer produces neighbors one at a time. The comparison names the method, separates forecast from replay, explains incomplete runs, and keeps Play and Pause in sync. An explicitly null trip order is rejected. All 84 Python tests and 10 Chromium tests passed. Both methods were checked on all five presets over local HTTP and in the built Pyodide site, including manual closures and restoring the original plan after comparison.

@@ -4,16 +4,17 @@ from itertools import combinations, islice
 from math import inf
 
 from backend.simulator import _ranking_distance
+from backend.simulator import evaluate_plan as physical_evaluator
 
 
 _MAX_EVALUATIONS = 256  # Includes the baseline evaluation.
 
 
-def _score(scenario, result):
+def _score(scenario, result, use_physical_distance):
     if result["status"] == "invalid":
         return None
 
-    distance = _ranking_distance(result, scenario)
+    distance = _ranking_distance(result, scenario) if use_physical_distance else result["distance_km"]
     makespan = result["makespan_min"]
     if result["deadline_met"]:
         return (0, distance, makespan)
@@ -108,8 +109,9 @@ def _neighbors(plan, vans):
 
 def improve_plan(scenario, base_plan, find_path, evaluate_plan):
     """Repeat the best improving move within a fixed simulation budget."""
+    use_physical_distance = evaluate_plan is physical_evaluator
     best_plan = deepcopy(base_plan)
-    best_score = _score(scenario, evaluate_plan(scenario, best_plan, find_path))
+    best_score = _score(scenario, evaluate_plan(scenario, best_plan, find_path), use_physical_distance)
     if best_score is None:
         return best_plan
 
@@ -118,7 +120,7 @@ def improve_plan(scenario, base_plan, find_path, evaluate_plan):
         starting_score = best_score
         for candidate in islice(_neighbors(best_plan, scenario["vans"]), remaining):
             remaining -= 1
-            score = _score(scenario, evaluate_plan(scenario, candidate, find_path))
+            score = _score(scenario, evaluate_plan(scenario, candidate, find_path), use_physical_distance)
             if score is not None and score < best_score:
                 best_plan, best_score = candidate, score
 

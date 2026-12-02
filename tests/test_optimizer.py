@@ -321,7 +321,7 @@ class OptimizerTests(unittest.TestCase):
             self.assertTrue(result["deadline_met"])
             self.assertEqual((result["distance_km"], result["makespan_min"]), (0.8, 3))
 
-    def test_distance_across_different_roads_breaks_only_real_ties_by_time(self):
+    def two_van_approach_scenario(self):
         scenario = self.scenario
         scenario["graph"] = {
             "nodes": {node: {} for node in "ABXSD"},
@@ -334,6 +334,10 @@ class OptimizerTests(unittest.TestCase):
         scenario["zones"] = {"S": dict(node_id="S", stock=10, target=0),
                              "D": dict(node_id="D", stock=0, target=10)}
         scenario["vans"]["v2"] = dict(node_id="B", load=0, capacity=10)
+        return scenario
+
+    def test_distance_across_different_roads_breaks_only_real_ties_by_time(self):
+        scenario = self.two_van_approach_scenario()
         # Both totals serialize as 0.7. Only the second approach saves distance.
         for approach_km, winner, minutes in [(0.3, "v1", 3), (0.29999999999999993, "v2", 5)]:
             with self.subTest(approach_km=approach_km):
@@ -343,6 +347,27 @@ class OptimizerTests(unittest.TestCase):
                 result = evaluate_plan(scenario, improved, find_path)
                 self.assertEqual([r["van_id"] for r in improved["routes"] if r["stops"]], [winner])
                 self.assertEqual((result["distance_km"], result["makespan_min"]), (0.7, minutes))
+
+    def test_equal_custom_prices_keep_the_faster_van_with_or_without_frames(self):
+        scenario = self.two_van_approach_scenario()
+
+        def fixed_price(*args):
+            return dict(evaluate_plan(*args), distance_km=0.7)
+
+        def price_without_frames(*args):
+            result = fixed_price(*args)
+            del result["frames"]
+            return result
+
+        for approach_km in (0.6, 0.29999999999999993):
+            scenario["graph"]["edges"]["BS"]["km"] = approach_km
+            baseline = build_plan(scenario, find_path)
+            for evaluator in (fixed_price, price_without_frames):
+                with self.subTest(approach_km=approach_km, evaluator=evaluator.__name__):
+                    plan = improve_plan(scenario, baseline, find_path, evaluator)
+                    result = evaluate_plan(scenario, plan, find_path)
+                    self.assertEqual([r["van_id"] for r in plan["routes"] if r["stops"]], ["v1"])
+                    self.assertEqual(result["makespan_min"], 3)
 
     def test_identical_trips_are_recognized_in_one_pass(self):
         comparisons = 0
