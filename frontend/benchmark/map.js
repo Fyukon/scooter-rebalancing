@@ -24,8 +24,8 @@
     const spanY = Math.max(...ys) - top;
     const paddingX = clamp(width * 0.08, 23, 75);
     const cargoLabel = data.stations.length <= 30 && width >= 450;
-    const topSpace = Math.min(cargoLabel ? 54 : 38, height * 0.34);
-    const bottomSpace = Math.min(40, height * 0.25);
+    const topSpace = Math.min(cargoLabel ? 54 : 25, height * 0.34);
+    const bottomSpace = Math.min(cargoLabel ? 40 : 26, height * 0.25);
     const scale = Math.min((width - paddingX * 2) / (spanX || 1), (height - topSpace - bottomSpace) / (spanY || 1));
     const offsetX = (width - spanX * scale) / 2;
     const offsetY = (height - spanY * scale + topSpace - bottomSpace) / 2;

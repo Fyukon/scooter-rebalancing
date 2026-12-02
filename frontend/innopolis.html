@@ -5,22 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#162a3d">
   <title data-ru="Relay · Перераспределение самокатов">Relay | Scooter rebalancing dispatch</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=local-review6">
   <script defer src="/transport.js"></script>
   <script defer src="/innopolis.js"></script>
   <script defer src="/language.js?v=adaptive1"></script>
   <script defer src="/app.js?v=adaptive1"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="shell topbar-inner">
-      <a class="brand" href="/" aria-label="Relay dispatch home" data-ru-aria-label="Главная страница Relay"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Relay</a>
-      <a href="/" style="color:inherit" data-ru="Бенчмарк v2">Benchmark v2</a>
-      <select id="language" aria-label="Language" data-ru-aria-label="Язык"><option value="en">EN</option><option value="ru">RU</option></select>
-      <button id="reset" class="button secondary reset" disabled><span aria-hidden="true">&#8634;</span> <span data-ru="Сброс">Reset run</span></button>
-
-    </div>
-  </header>
+<header class="top">
+  <nav class="wrap">
+    <a class="brand" href="/"><i aria-hidden="true"></i>Relay</a>
+    <a data-ru="Бенчмарк v2" href="/">Benchmark v2</a>
+    <a aria-current="page" href="/innopolis.html" data-ru="Иннополис">Innopolis demo</a>
+    <button id="reset" disabled data-ru="Сброс">Reset run</button>
+    <span class="select-frame select-frame-language"><select id="language" aria-label="Language" data-ru-aria-label="Язык"><option value="en">EN</option><option value="ru">RU</option></select></span>
+  </nav>
+</header>
 
   <main class="shell dispatch">
     <div class="intro">

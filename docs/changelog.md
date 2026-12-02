@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Publish the reviewed local benchmark dashboard**. Captured the exact frontend files served by the local preview. Verified the six served files byte-for-byte, checked JavaScript syntax and passed 130 Python tests.
+
 - **Document independent benchmark period playback**. Replaced the working-day autoplay proposal with manual period navigation and a requirement to stop playback at the selected case boundary. Checked the documentation diff.
 
 - **Record benchmark navigation and defense review**. Captured the requested navigation removals and distinguished open route-sheet, day playback, final metrics and JSON decisions. Checked the documentation diff.
