@@ -13,11 +13,20 @@ STATIC = Path(__file__).resolve().parent / "frontend"
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/index.html": ("index.html", "text/html"),
+    "/innopolis.html": ("innopolis.html", "text/html"),
+    "/benchmark/style.css": ("benchmark/style.css", "text/css"),
+    "/benchmark/app.js": ("benchmark/app.js", "text/javascript"),
+    "/benchmark/map.js": ("benchmark/map.js", "text/javascript"),
+    "/benchmarks/index.json": ("benchmarks/index.json", "application/json"),
     "/style.css": ("style.css", "text/css"),
     "/transport.js": ("transport.js", "text/javascript"),
     "/innopolis.js": ("innopolis.js", "text/javascript"),
     "/app.js": ("app.js", "text/javascript"),
 }
+
+
+for shard in (STATIC / "benchmarks").glob("*.bin"):
+    ASSETS["/benchmarks/" + shard.name] = ("benchmarks/" + shard.name, "application/octet-stream")
 
 
 class Handler(BaseHTTPRequestHandler):

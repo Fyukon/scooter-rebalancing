@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#162a3d">
+  <title>Relay | Scooter rebalancing dispatch</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/transport.js"></script>
+  <script defer src="/innopolis.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/" aria-label="Relay dispatch home"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Relay</a>
+      <a href="/" style="color:inherit">Benchmark v2</a>
+      <button id="reset" class="button secondary reset" disabled><span aria-hidden="true">&#8634;</span> Reset run</button>
+
+    </div>
+  </header>
+
+  <main class="shell dispatch">
+    <div class="intro">
+      <div>
+        <h1>Innopolis dispatch</h1>
+        <p><span id="mission">Loading the delivery assignment…</span></p>
+      </div>
+
+    </div>
+
+    <div class="run-settings" aria-label="Run settings">
+      <div class="setting" role="group" aria-labelledby="preset-label">
+        <label class="setting-label" id="preset-label" for="scenario">Scenario</label>
+        <select id="scenario" disabled>
+          <optgroup label="City operations">
+            <option value="morning">Morning rush · 3 vans</option>
+            <option value="evening">Evening closures · 4 vans</option>
+          </optgroup>
+          <optgroup label="Guided examples">
+            <option value="normal">Open roads</option>
+            <option value="detour">One closure</option>
+            <option value="unreachable">Both exits closed</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="setting plan-setting" role="group" aria-labelledby="method-label">
+        <span class="setting-label" id="method-label">Planning method</span>
+        <div class="segment">
+          <button data-method="baseline" aria-pressed="true" disabled>Baseline</button>
+          <button data-method="improved" aria-pressed="false" disabled>Improved</button>
+        </div>
+      </div>
+    </div>
+
+    <button id="retry" class="button secondary" hidden>Retry run</button>
+    <p id="notice" class="notice" role="alert" hidden></p>
+
+    <div class="grid deck">
+      <section class="panel network" aria-labelledby="network-title">
+        <header class="panel-head">
+          <div>
+            <h2 id="network-title">Innopolis · Route map</h2>
+            <p id="network-summary">Loading scenario…</p>
+          </div>
+          <button id="compare" class="button" disabled>Compare plans</button>
+          <button id="full-map" class="button" aria-pressed="false">Full screen</button>
+          <span class="status-pill" id="run-state"><i></i><span>Loading</span></span>
+        </header>
+        <dialog id="comparison" aria-labelledby="compare-title">
+          <header><h2 id="compare-title">Plan comparison</h2><form method="dialog"><button class="button secondary">Close</button></form></header>
+          <p id="compare-status" role="status"></p>
+          <div id="compare-results" hidden>
+            <p id="compare-summary"></p>
+            <div id="compare-table"></div>
+            <div id="compare-play"></div>
+            <details><summary>Which trips changed?</summary><div id="assignments"></div></details>
+            <details><summary>How the reference works</summary>
+              <p>Keep the same pickup–delivery pairs, quantities and trip count per van. Try every assignment to those slots. Prefer meeting the deadline, then smaller shortage, completion, shorter distance and earlier finish. Ties keep the first order. This is optimal only within those choices on open roads.</p>
+              <p>All plans face the same closures in replay. Planning time is one local measurement. Reference time includes our planner plus the search. Extra trials count only the search simulations. Model latency, memory and energy are unknown.</p>
+            </details>
+            <details><summary>Try a plan from DeepSeek or another model</summary>
+              <label for="prompt">Copy this task into the model of your choice.</label>
+              <textarea id="prompt" readonly rows="4"></textarea>
+              <button id="copy-prompt" class="button secondary">Copy task</button>
+              <label for="order">Paste the returned list of trip numbers. No API key needed.</label>
+              <input id="order" maxlength="200" placeholder="[2, 1, 3, 4]">
+              <button id="import" class="button primary">Evaluate order</button>
+              <p id="import-status" role="status"></p>
+            </details>
+          </div>
+        </dialog>
+        <div class="map-focus">
+          <button id="restore" class="button" hidden></button>
+        <div id="van-tabs" class="van-tabs" role="group" aria-label="Select a van" hidden></div>
+          <p id="map-task"></p>
+        </div>
+        <div class="map" id="map">
+          <div class="map-info">
+          <section class="map-feed" aria-label="Events at the current replay frame">
+            <div class="map-stamp"><time id="map-time"></time><button id="map-count" aria-expanded="false" aria-controls="map-events"></button></div>
+            <ul id="map-events" tabindex="0" aria-label="Current events"></ul>
+          </section>
+          <section id="balance-chart"><h3>Station stocks</h3><p>Bar = scooters parked · White mark = target</p><div id="bars"></div></section>
+          </div>
+          <div id="map-window">
+            <canvas id="road-map" role="img" aria-label="Directed road network and van positions"></canvas>
+          </div>
+          <div class="map-tools">
+          <span>Move extra scooters to stations that need them.</span>
+          <div class="legend" aria-label="Map legend">
+            <span><i class="legend-road open"></i>Open</span>
+            <span><i class="legend-road upcoming"></i>Upcoming</span>
+            <span><i class="legend-road traveled"></i>Traveled</span>
+            <span><i class="legend-road closed">×</i>Closed</span>
+          </div>
+
+          </div>
+        </div>
+        <div class="map-source"><span>Simulated routes · Not to scale</span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
+        <dl class="telemetry" aria-label="Fleet at the selected time">
+          <div><dt>Delivered</dt><dd id="fleet-delivered">—</dd></div>
+          <div><dt>On board</dt><dd id="fleet-onboard">—</dd></div>
+          <div><dt>Station shortage</dt><dd id="fleet-shortage">—</dd></div>
+        </dl>
+    <section class="playback" aria-label="Simulation playback">
+      <div class="transport">
+        <button id="play" class="button primary play" disabled><i class="play-icon" aria-hidden="true"></i><span>Play</span></button>
+        <button id="previous" class="button secondary icon-button" aria-label="Previous event" title="Previous event" disabled><i class="skip-icon reverse" aria-hidden="true"></i></button>
+        <button id="next" class="button secondary icon-button" aria-label="Next event" title="Next event" disabled><i class="skip-icon" aria-hidden="true"></i></button>
+      </div>
+      <div class="elapsed"><strong id="clock">00:00</strong><span>Elapsed</span></div>
+      <div class="scrubber">
+        <input id="timeline" type="range" min="0" max="10" step="any" value="0" aria-label="Simulation time" disabled>
+        <div class="timeline-labels"><span>Start</span><span id="replay-end"></span></div>
+      </div>
+    </section>
+
+        <form class="road-control" id="road-control">
+          <label for="road-select">Road closure</label>
+          <select id="road-select" disabled><option value="">Select a directed road</option></select>
+          <button class="button closure" id="close-road" disabled>Close road</button>
+        </form>
+      </section>
+
+      <aside class="panel fleet" aria-labelledby="fleet-title">
+        <header class="panel-head"><h2 id="fleet-title">Dispatch updates</h2></header>
+        <div class="dispatch-update" id="dispatch-update" role="status" aria-live="polite">
+          <span id="update-time">Current event</span>
+          <h3 id="update-title">Preparing delivery</h3>
+          <p id="update-detail">Loading the dispatch simulator…</p>
+        </div>
+        <div id="van-status" class="van-status"><p class="empty">Waiting for the run.</p></div>
+        <section class="stock" aria-labelledby="stock-title">
+          <header><h3 id="stock-title">Station stocks</h3><span>Current / target</span></header>
+          <div id="stock-values"></div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="panel outcome" hidden aria-labelledby="outcome-title">
+      <header class="outcome-heading"><h2 id="outcome-title">Run outcome</h2><p id="outcome-hint">Available at the end of replay</p></header>
+      <dl class="metrics">
+        <div><dt>Distance traveled</dt><dd id="distance">—</dd></div>
+        <div><dt>Completion time</dt><dd id="makespan">—</dd></div>
+        <div><dt>Deadline</dt><dd id="deadline-status">—</dd></div>
+        <div><dt>Deficit at deadline</dt><dd id="deficit">—</dd></div>
+      </dl>
+    </section>
+
+    <div class="grid details">
+      <section class="panel" aria-labelledby="events-title">
+        <header class="panel-head"><div><h2 id="events-title">Event log</h2><p>Latest first</p></div><span class="event-count" id="event-count"></span></header>
+        <ol class="event-list" id="event-list"></ol>
+      </section>
+      <section class="panel" aria-labelledby="route-title">
+        <header class="panel-head"><div><h2 id="route-title">Route sheet</h2><p id="route-van">Selected van</p></div></header>
+        <div class="route-content" id="route-content"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

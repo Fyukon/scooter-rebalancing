@@ -31,7 +31,7 @@ class ReplayTests(unittest.TestCase):
         self.addCleanup(self.page.close)
         self.page.clock.install(time="2026-01-01T00:00:00Z")
         self.page.clock.pause_at("2026-01-01T00:01:00Z")
-        self.page.goto(self.url)
+        self.page.goto(self.url + "/innopolis.html")
         self.el = self.page.locator
         expect(self.el("#play")).to_be_enabled()
         self.canvas = self.el("#road-map")
@@ -255,3 +255,38 @@ class ReplayTests(unittest.TestCase):
             const { A: a, C: c } = view.data.scenario.graph.nodes;
             return (A.x - C.x) / (a.x - c.x) / ((A.y - C.y) / (a.y - c.y));
         }"""), 1)
+
+    def test_benchmark_detour_replay_and_routing_modes(self):
+        self.page.goto(self.url + "/?case=edge_closure_detour")
+        expect(self.el("#totals")).to_have_text("4.90 km · 8.00 min")
+        expect(self.el("#aboard")).to_have_text("12")
+        self.el("#next").click()
+        expect(self.el("#feed")).to_contain_text("Road closed")
+        self.el("#incidents .decision").click()
+        expect(self.el("#feed")).to_contain_text("Relay reroute at X")
+        self.el("#time").fill("8")
+        expect(self.el("#missing")).to_have_text("0")
+        expect(self.el("#aboard")).to_have_text("0")
+        self.el("#time").fill("0")
+        expect(self.el("#missing")).to_have_text("12")
+        self.el("#method").select_option("stops")
+        self.el("#incidents .decision").click()
+        expect(self.el("#feed")).to_contain_text("Evaluator reroute at X")
+
+    def test_benchmark_catalogue_balanced_and_dense_replay(self):
+        self.page.goto(self.url + "/?case=edge_balanced")
+        expect(self.el("#case-id")).to_have_text("edge_balanced")
+        expect(self.el("#play")).to_be_disabled()
+        self.el("#browse").click()
+        expect(self.el("#cases button")).to_have_count(1000)
+        self.el("#search").fill("hard_morning_s11")
+        self.el("#cases button").first.click()
+        expect(self.el("#case-id")).to_have_text("hard_morning_s11")
+        expect(self.el("#vans button")).to_have_count(5)
+        self.el("#method").select_option("greedy")
+        expect(self.el("#totals")).to_have_text("152.80 km · 101.44 min")
+        self.el("#station").select_option("s039")
+        self.el("#history").click()
+        self.el("#detail-body button").first.click()
+        expect(self.el("#clock")).to_have_text("2.04 min")
+        expect(self.el("#following")).to_contain_text("3 aboard")

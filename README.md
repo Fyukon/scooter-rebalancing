@@ -15,9 +15,17 @@ PLAYWRIGHT_SKIP_BROWSER_GC=1 uv run --no-project --with playwright playwright in
 uv run --no-project --with playwright python -m unittest -v tests.browser_replay
 ```
 
+## Benchmark v2
+
+The home page replays all 1,000 cases in the pinned V2 archive. Use **Browse cases** to filter by group, period or ID. The default case, `medium_night_s36`, starts with 13 scooters already picked up at minute zero. Select the gold reroute at 3.12 min to see van v2 avoid the road that closed at minute 2.
+
+**Results & method** separates explicit routes from stop plans with evaluator routing. Download the team's explicit solution for the selected case from that section. See [Benchmark v2](docs/benchmark-v2.md) for the data contract, measured results, limitations and regeneration steps. The hosted and local benchmark pages read the same static records.
+
 ## Innopolis map
 
-The offline backdrop and approximate landmark positions come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The [map extract](frontend/innopolis.js) retains building, street, green-space and water geometry from the [city center](https://www.openstreetmap.org/#map=16/55.751/48.748). Local coordinates are rounded from `x = (longitude − 48.74) × 62500`, `y = (55.755 − latitude) × 111300`. North is up. The view adjusts the aspect ratio for readability. The directed connections, traffic times, distances and scooter stocks are simulation inputs. Each preset has its own node IDs.
+Select **Innopolis demo** (or open `/innopolis.html`) to run the live simulator with manual closures and hill climbing.
+
+The offline backdrop and approximate landmark positions come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The [map extract](frontend/innopolis.js) retains building, street, green-space and water geometry from the [city center](https://www.openstreetmap.org/#map=16/55.751/48.748). Local coordinates are rounded from `x = (longitude − 48.74) × 62500`, `y = (55.755 − latitude) × 111300`. North is up. Both axes use the same scale. The directed connections, traffic times, distances and scooter stocks are simulation inputs. Each preset has its own node IDs.
 
 ## City-scale examples
 

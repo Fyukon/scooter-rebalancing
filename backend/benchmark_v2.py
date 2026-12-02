@@ -1,0 +1,114 @@
+"""Export the team's baseline replay in both Benchmark V2 solution formats."""
+
+from fractions import Fraction
+from math import inf, nextafter
+
+from backend.providers.planner import build_plan
+from backend.providers.routing import find_path
+from backend.simulator import simulate
+
+
+_EVALUATOR_EPS = 1e-9
+
+
+def _closure_minute(at_minute):
+    # Match the evaluator's at_minute <= minute + EPS on the simulator's exact clock.
+    # IEEE 754 addition rounds to at_minute starting at the midpoint below it.
+    previous = nextafter(at_minute, 0)
+    boundary = (Fraction(at_minute) + Fraction(previous)) / 2 - Fraction(_EVALUATOR_EPS)
+    minute = max(0.0, float(boundary))
+    return minute if minute + _EVALUATOR_EPS >= at_minute else nextafter(minute, inf)
+
+
+def _scenario(case):
+    period = case["period"]
+    return {
+        "id": case["id"],
+        "graph": {
+            "nodes": {node["id"]: {} for node in case["nodes"]},
+            "edges": {
+                edge["id"]: {
+                    "start": edge["from"], "end": edge["to"],
+                    "km": edge["distance_km"], "minutes": edge["travel_minutes"][period],
+                }
+                for edge in case["edges"]
+            },
+        },
+        "zones": {
+            station["id"]: {
+                "node_id": station["node_id"], "stock": station["available"], "target": station["target"],
+            }
+            for station in case["stations"]
+        },
+        "vans": {
+            truck["id"]: {
+                "node_id": truck["start_node_id"], "capacity": truck["capacity"], "load": truck["initial_load"],
+            }
+            for truck in case["trucks"]
+        },
+        "deadline_min": case["deadline_minutes"],
+        "service_minutes_per_scooter": 0,
+    }
+
+
+def solve(case):
+    """Return explicit paths, the same stops without paths, and online reroutes."""
+    scenario = _scenario(case)
+    paths = {}
+
+    def route(graph, start, end, departure_min, blocked):
+        # The router uses one fixed period, so queries with different times can share the result.
+        key = (start, end, blocked)
+        if key not in paths:
+            paths[key] = find_path(graph, start, end, departure_min, blocked)
+        return paths[key]
+
+    plan = build_plan(scenario, route)
+    closures = [
+        {"id": f"closure-{index}", "minute": _closure_minute(event["at_minute"]), "edges": event["edge_ids"]}
+        for index, event in enumerate(case["events"])
+    ]
+    replay = simulate(scenario, plan, route, closures)
+    if replay["status"] == "invalid":
+        raise ValueError(f"{case['id']}: {replay['reason']}")
+
+    roads = scenario["graph"]["edges"]
+    stops = {van["van_id"]: [] for van in plan["routes"]}
+    legs = {truck_id: [] for truck_id in stops}
+    decisions = []
+    for frame in replay["frames"]:
+        for event in frame["events"]:
+            action = event["kind"]
+            if action == "arrive":
+                legs[event["van_id"]].append(event["edge_id"])
+            elif action in ("pickup", "dropoff"):
+                truck_id = event["van_id"]
+                quantity_field = "pickup" if action == "pickup" else "drop"
+                stops[truck_id].append({
+                    "station_id": event["zone_id"], quantity_field: event["quantity"], "edge_ids": legs[truck_id],
+                })
+                legs[truck_id] = []
+            elif action == "reroute":
+                before = event["remaining_edges_before"]
+                decisions.append({
+                    "truck_id": event["van_id"], "at_minute": event["minute"],
+                    "node_id": roads[before[0]]["start"],
+                    "closed_edge_ids": sorted(set(before).intersection(frame["blocked_edges"])),
+                    "previous_edge_ids": before,
+                    "new_edge_ids": event["remaining_edges_after"],
+                })
+
+    explicit_routes = []
+    stops_only_routes = []
+    for van in plan["routes"]:
+        truck_id = van["van_id"]
+        delivered_stops = stops[truck_id]
+        if len(delivered_stops) != len(van["stops"]):
+            raise ValueError(f"{case['id']}: {truck_id} could not reach every planned stop. {replay['reason']}")
+        explicit_routes.append({"truck_id": truck_id, "stops": delivered_stops})
+        stops_only_routes.append({
+            "truck_id": truck_id,
+            "stops": [{key: value for key, value in stop.items() if key != "edge_ids"} for stop in delivered_stops],
+        })
+
+    return {"routes": explicit_routes}, {"routes": stops_only_routes}, decisions
