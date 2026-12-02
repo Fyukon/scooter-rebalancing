@@ -61,39 +61,33 @@ class _TravelTimes:
         return self.cache[key]
 
 
-def _finish(van, source_node, destination_node, quantity, rate, travel):
-    """Return the minute a transfer's dropoff ends, or None if a leg is unreachable."""
-    at_source = travel.arrival(van["node_id"], source_node, van["ready_min"])
-    if at_source is None:
-        return None
-    # The loaded leg departs once this load is aboard, so its timing depends on the quantity.
-    at_destination = travel.arrival(source_node, destination_node, at_source + rate * quantity)
-    if at_destination is None:
-        return None
-    return at_destination + rate * quantity
-
-
 def _price_transfer(van, source, destination, quantity, scenario, travel):
     """Return (quantity, finish minute) for one transfer, or None if it is infeasible.
 
     The timeline matches the simulator: drive to the source, load each scooter,
-    drive to the destination, then unload each scooter. When the full quantity
-    would miss the deadline, smaller loads are priced again at their own departure
-    and the largest one that still finishes by the deadline is returned.
+    drive to the destination, then unload each scooter. The loaded leg departs
+    once the load is aboard, so each quantity is priced from its own departure.
+    Starting from the full quantity, the largest load whose loaded leg is
+    reachable and that finishes by the deadline is returned.
     """
     zones = scenario["zones"]
     rate = scenario.get("service_minutes_per_scooter", 0)
     deadline = scenario["deadline_min"]
     source_node, destination_node = zones[source]["node_id"], zones[destination]["node_id"]
 
+    at_source = travel.arrival(van["node_id"], source_node, van["ready_min"])
+    if at_source is None:
+        # The empty leg does not depend on the load, so no quantity can help.
+        return None
     for load in range(quantity, 0, -1):
-        finish = _finish(van, source_node, destination_node, load, rate, travel)
-        if finish is None:
-            return None
-        if finish <= deadline:
-            return load, finish
+        departure = at_source + rate * load
+        at_destination = travel.arrival(source_node, destination_node, departure)
+        if at_destination is not None:
+            finish = at_destination + rate * load
+            if finish <= deadline:
+                return load, finish
         if rate <= 0:
-            # Without service time a smaller load departs and arrives at the same minutes.
+            # Without service time every load departs at the same minute.
             return None
     return None
 

@@ -154,6 +154,22 @@ class GreedyPlannerTests(unittest.TestCase):
         result = evaluate_plan(scenario, plan, timed_path)
         self.assertEqual((result["deadline_met"], result["makespan_min"]), (True, 20))
 
+    def test_smaller_load_is_tried_when_the_loaded_leg_closes_later(self):
+        # The road from S to T is open only to departures before minute 4.
+        def early_road(graph, start, end, departure_min, blocked_edges):
+            if start != end and departure_min >= 4:
+                return dict(status="unreachable", edges=[], minutes=[], total_minutes=None, km=0)
+            return find_path(graph, start, end, departure_min, blocked_edges)
+
+        # Eight scooters would leave at minute 8; three leave at minute 3, arrive at 5 and finish at 8.
+        scenario = line_scenario(stock=8, target=0, minutes=2, rate=1, deadline=10)
+        plan = build_plan(scenario, early_road)
+        self.assertEqual(stops_of(plan)["v1"], [("pickup", "S", 3), ("dropoff", "T", 3)])
+        result = evaluate_plan(scenario, plan, early_road)
+        dropoffs = [(e["minute"], e["quantity"]) for f in result["frames"] for e in f["events"]
+                    if e["kind"] == "dropoff"]
+        self.assertEqual((dropoffs, result["deficit_at_deadline"]), ([(8, 3)], 5))
+
     def test_transfers_that_cannot_meet_the_deadline_are_skipped(self):
         # The van must drive T→S→T (12 minutes) before unloading, past the 10-minute deadline.
         vans = {"v1": dict(node_id="T", load=0, capacity=10)}
