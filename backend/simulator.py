@@ -80,10 +80,13 @@ def _number(value):
 def _end_minute(start, duration, count=1):
     # Add decimal input minutes before rounding once to a JSON timestamp.
     try:
-        end = Fraction(str(start)) + Fraction(str(duration)) * count
+        elapsed = Fraction(str(duration)) * count
+        end = Fraction(str(start)) + elapsed
         minute = end.numerator if end.denominator == 1 else float(end)
+        if elapsed > 0 and minute <= start:
+            return None
         return minute if isfinite(minute) else None
-    except OverflowError:
+    except (OverflowError, ValueError):
         return None
 
 
@@ -299,7 +302,7 @@ def simulate(scenario, plan, find_path, events=()):
             if service_end is None:
                 fail(
                     van_id, van, "invalid",
-                    f"Van {van_id} has a non-finite service completion time at {zone_id}.",
+                    f"The clock cannot represent a later service completion time for {van_id} at {zone_id}.",
                     zone_id=zone_id,
                 )
                 continue
@@ -347,7 +350,8 @@ def simulate(scenario, plan, find_path, events=()):
             van.exit_min = _end_minute(minute, duration)
             if van.exit_min is None:
                 fail(
-                    van_id, van, "invalid", f"Van {van_id} has a non-finite exit time on {edge_id}.",
+                    van_id, van, "invalid",
+                    f"The clock cannot represent a later exit time for {van_id} on {edge_id}.",
                     edge_id=edge_id,
                 )
                 continue

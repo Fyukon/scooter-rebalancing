@@ -140,6 +140,37 @@ class ReferenceSimulationTests(unittest.TestCase):
         self.assertEqual((van["node_id"], van["load"], van["traveled_edges"]), ("B", 8, ["AB"]))
         json.dumps(result, allow_nan=False)
 
+    def test_positive_road_must_advance_the_clock(self):
+        roads = self.scenario["graph"]["edges"]
+        roads["AB"]["minutes"] = 0.1
+        roads["BC"]["minutes"] = 1e-17
+        self.scenario["deadline_min"] = 0.1
+        with self.subTest("greedy plan"):
+            self.assertEqual(build_plan(self.scenario, find_path), {"routes": []})
+
+        result = self.run_preset("normal")  # Replay the original eight-scooter plan.
+        self.assert_metrics(result, "invalid", False, 8, 1, None)
+        self.assertEqual([frame["minute"] for frame in result["frames"]], [0, 0.1])
+        self.assertEqual([e["edge_id"] for _, e in events_of_kind(result, "depart")], ["AB"])
+        van = result["frames"][-1]["vans"]["v1"]
+        self.assertEqual((van["node_id"], van["load"], van["traveled_edges"]), ("B", 8, ["AB"]))
+
+    def test_three_tenth_minute_roads_meet_the_deadline(self):
+        for edge_id in ("AB", "BD", "DC"):
+            self.scenario["graph"]["edges"][edge_id]["minutes"] = 0.1
+        self.scenario["deadline_min"] = 0.3
+        plan = build_plan(self.scenario, find_path)
+        self.assert_metrics(simulate(self.scenario, plan, find_path), "completed", True, 0, 4, 0.3)
+
+    def test_nonadvancing_unload_leaves_cargo_aboard(self):
+        self.scenario["service_minutes_per_scooter"] = 1e-18
+        result = self.run_preset("normal")
+        self.assert_metrics(result, "invalid", False, 8, 2, None)
+        self.assert_cargo(result, "dropoff", [])
+        final = result["frames"][-1]
+        self.assertEqual(final["stocks"], {"A": 0, "C": 0})
+        self.assertEqual(final["vans"]["v1"]["load"], 8)
+
     def test_replay_logs_only_roads_newly_closed_by_each_command(self):
         manual = {"id": "manual-1", "minute": 0.5, "edges": ["BC"]}
         for preset, preset_edges, later_changes in [

@@ -20,6 +20,7 @@ evaluator at the deadline.
 
 
 from backend.providers.scenario import compute_balances
+from backend.simulator import _end_minute
 
 
 class _TravelTimes:
@@ -41,7 +42,9 @@ class _TravelTimes:
                 # Add each road in order from the departure minute, as the simulator does.
                 minute = departure_min
                 for duration in result["minutes"]:
-                    minute += duration
+                    minute = _end_minute(minute, duration)
+                    if minute is None:
+                        break
                 self.cache[key] = minute
             else:
                 self.cache[key] = None
@@ -67,11 +70,13 @@ def _price_transfer(van, source, destination, quantity, scenario, travel):
         # The empty leg does not depend on the load, so no quantity can help.
         return None
     for load in range(quantity, 0, -1):
-        departure = at_source + rate * load
+        departure = _end_minute(at_source, rate, load)
+        if departure is None:
+            continue
         at_destination = travel.arrival(source_node, destination_node, departure)
         if at_destination is not None:
-            finish = at_destination + rate * load
-            if finish <= deadline:
+            finish = _end_minute(at_destination, rate, load)
+            if finish is not None and finish <= deadline:
                 return load, finish
         if rate <= 0:
             # Without service time every load departs at the same minute.
