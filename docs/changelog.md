@@ -4,9 +4,15 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Sync scenario loader branch with main**: Integrated the public routing contract tests from main and preserved both changelog histories. All 39 Python tests passed with `python3 -m unittest`, and the diff whitespace check passed.
+
 - **Fix scenario loader review findings**: Duplicate keys and out-of-range JSON numbers now report the full field path. The loader also rejects a service rate whose duration at the largest van capacity would be non-finite. Documented and tested running a custom file with explicit van and zone IDs through the simulator. All 35 tests passed with `python3 -m unittest`, and the documented example completed in 7 minutes over 4 km.
 
 - **Load and validate JSON scenarios**: Added a Python file entry point for the existing Scenario shape. It preserves map data for the Innopolis dashboard and reports invalid values and unknown nodes with the relevant field path. Named presets and closure commands keep their existing dispatch path. All 32 tests passed with `python3 -m unittest -v`. A local Chrome smoke test replayed the JSON-loaded detour and showed the station label from the file, 4 km, 7 minutes and zero deficit.
+
+- **Sync routing contract tests with main**. Resolved the changelog conflict and kept the entries from both branches. All 28 Python unit tests and the diff whitespace check passed.
+
+- **Test the public routing contract**. Added direct provider tests for time-first route selection, distance ties, closures, improved routes to an intermediate node, and the unreachable result used by routing clients. All 28 unit tests passed. The new cases also detected six in-memory faults in route selection, closure handling and result fields.
 
 - **Integrated the course audit with Innopolis replay**. Kept both sets of changelog entries and updated the UI guide for the reachable evening endpoint. Rebuilt and checked Python and Chrome replay tests.
 
