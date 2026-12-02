@@ -246,3 +246,19 @@ References:
 - [hard-map-scale](benchmark-ui-references/hard-map-scale.png)
 - [station-disclosure](benchmark-ui-references/station-disclosure.png)
 - [archive-comparison-placement](benchmark-ui-references/archive-comparison-placement.png)
+
+### Benchmark review: case chooser, method guide and export
+
+- Label the right-aligned catalogue button **Choose case** in both locales. It selects a specific benchmark from the archive.
+- Give the implementation comparison a full-width table with comfortable spacing. Use three independently collapsible method panels, with headings side by side where space permits. Each information button must open only its matching method. Match the worked Mermaid references node-for-node, with visible split and merge connectors rather than disconnected arrows.
+- Restore the text label **Download Relay route JSON**. Add a keyboard-accessible asterisk tooltip that explains the selected case's explicit solution format and evaluator use.
+- Align chevrons consistently in every select across Benchmark and Innopolis, including filters, playback speed, language and report controls.
+- Discussion only: the results section currently mixes replay, like-for-like evaluation and historical trends. Consider one current-case report synced to the three visible modes, plus a separate expandable historical report. For bulk runs, distinguish saved catalogue aggregates and a fresh offline evaluator run with progress and per-case export. Preserve the existing reports and batch behavior pending agreement.
+
+References:
+- [review-map-junctions](benchmark-ui-references/review-map-junctions.png)
+- [review-method-table](benchmark-ui-references/review-method-table.png)
+- [review-flow-branches](benchmark-ui-references/review-flow-branches.png)
+- [review-allocation-brief](benchmark-ui-references/review-allocation-brief.png)
+- [review-closure-rows](benchmark-ui-references/review-closure-rows.png)
+- [review-select-chevrons](benchmark-ui-references/review-select-chevrons.png)

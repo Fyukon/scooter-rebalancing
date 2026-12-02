@@ -4,6 +4,9 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Record method guide and case picker feedback**. Added requirements for the report export, wide comparison, individual diagrams and shared select styling with screenshot references. Kept results and bulk scoring discussion open. Checked the documentation diff.
+
+
 - **Record dense map and scenario picker review notes**. Added requirements and screenshots for Hard maps, validated scenario controls, disclosures, contrast and algorithm documentation. Checked the documentation diff.
 
 
