@@ -143,7 +143,10 @@ The dashboard replays saved Benchmark V2 evaluations. This proposal is an implem
 ### Requested changes
 
 - Add a **Show the working day** control. For a case family with matching snapshots, present morning (07:00), daytime (10:00), evening (17:00), and night (22:00), in that order. Keep the case family and active planning mode. Show current stock, target, and shortage or surplus on the map or in the selected station panel for each snapshot. Label the sequence as separate benchmark snapshots. Keep the existing elapsed-time playback controls for each run. Some case families and controls lack matching periods. Disable or clearly identify missing periods without switching to an unrelated case.
-- Add a prominent **Baseline / Improved** planning selector. Compare Relay greedy assignment with Relay greedy assignment followed by hill climbing. Hold the router and incident/reassignment policy constant across the pair. The existing `baseline` and `stops` evaluator-routed records already provide a planning-only pair. Use these for the selector or generate both records with matching A* and incident settings if offering an A* pair. Keep adaptive dispatch and archive Greedy identifiable in the comparison table.
+- Show exactly three primary modes: **Baseline** (Relay greedy + A*), **Improved** (same greedy and A* plus current hill climbing), and **Archive Greedy** (archived assignments and evaluator routing). Keep incident policy identical for Baseline and Improved to isolate hill climbing. Label archive routing explicitly. Replace the old four-row primary selector.
+- Regenerate and independently score both Relay modes on the pinned 1,000-case suite. Run Python and browser regressions. Report completion and errors separately, plus lower/tied/higher counts for each metric. Verify any claim of universal improvement from paired results.
+- Replace the scenario dialog Close text with an accessible close icon. Align difficulty and period select chevrons with identical sizes, right insets and vertical centers. Keep downward indicators in the closed state and verify keyboard behavior and disabled styling.
+- Optional design proposal: add a compact visual guide below the dashboard showing the three algorithm pipelines.
 - Replace the fullscreen text button with a fullscreen icon and the Play/Pause text with play/pause icons. Retain localized accessible names, keyboard focus, and fullscreen exit behavior.
 - Center the previous/next event icons and align the playback controls. Align each legend marker with its label, including surplus, shortage, balanced, route and closed, across responsive widths.
 - Align the speed selector with adjacent controls and offer 1×, 1.5×, 2× and 4×. Use 1× as the default. The optional 8× is outside the initial change.
@@ -151,7 +154,7 @@ The dashboard replays saved Benchmark V2 evaluations. This proposal is an implem
 ### Acceptance checks
 
 - From `medium_night_s36`, the day sequence opens the four matching `medium_*_s36` snapshots in chronological order, updates station values from each case, and keeps time-of-day distinct from replay elapsed time.
-- The baseline and improved playback labels identify the planning method and router. Switching between them on a case selects the corresponding stored run and shows its actual metrics.
+- The three playback labels identify the planning method and router. Switching between them selects the corresponding stored run and shows its actual metrics. The chooser close icon works by keyboard, and both filter chevrons align.
 - At desktop and mobile widths, the icon controls, speed selector, and legend align without clipping or overlap. Play/pause, event stepping, fullscreen and keyboard operation remain usable. Verify both locales.
 
 ### Open discussion

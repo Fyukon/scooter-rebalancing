@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Refine benchmark visualization acceptance criteria**. Specified three dashboard modes, paired suite verification and scenario-picker controls in the implementation handoff. Checked the documentation diff.
+
 - **Document benchmark dashboard visualization follow-ups**. Added a documentation handoff for the working-day view, planning selector, and replay controls. Checked the current dashboard labels and exporter arguments against the proposal.
 
 - **Compare four benchmark plans beside the replay map**. The case and suite table selects a recorded plan while retaining the van and elapsed time up to its finish. It shows fleet distance, last delivery and paired completion, with signed differences and a routing explanation. Incidents appear chronologically. The default case demonstrates a reassignment. Verified 130 Python tests, 23 Chromium tests, JavaScript syntax, the hosted build and desktop fullscreen. Scores are unchanged.
