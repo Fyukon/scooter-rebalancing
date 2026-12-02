@@ -4,11 +4,17 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Sync A* with the merged routing contract tests**. Kept the changelog entries from both branches and ran all 29 Python unit tests together. The junction detour integration test passed separately with the new router.
+
 - **Sync the A* branch with the Innopolis replay**. Kept both changelog histories and combined the updated Innopolis road example with the open-exit routing estimate. All 25 Python unit tests and the diff whitespace check passed.
 
 - **Focus the routing documentation on behavior**. Updated the README and routing skill to describe path selection and the remaining-time estimate. Restored the course-materials guide to its version before the branch. Verified documentation scope with Git diffs and checked whitespace.
 
 - **Route with A* using the cheapest open exit**. Estimate remaining minutes from the fastest open exit at each junction. Preserve shorter alternatives when rounding on a shared road can create a time tie. Updated the routing notes and provider tests. All 25 branch tests passed, plus the four routing contract tests from PR #10.
+
+- **Sync routing contract tests with main**. Resolved the changelog conflict and kept the entries from both branches. All 28 Python unit tests and the diff whitespace check passed.
+
+- **Test the public routing contract**. Added direct provider tests for time-first route selection, distance ties, closures, improved routes to an intermediate node, and the unreachable result used by routing clients. All 28 unit tests passed. The new cases also detected six in-memory faults in route selection, closure handling and result fields.
 
 - **Integrated the course audit with Innopolis replay**. Kept both sets of changelog entries and updated the UI guide for the reachable evening endpoint. Rebuilt and checked Python and Chrome replay tests.
 
