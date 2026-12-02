@@ -66,6 +66,7 @@ class ReplayTests(unittest.TestCase):
         expect(self.el("#map-task")).to_contain_text("10 scooters aboard")
         self.el("[data-van=v2]").click()
         expect(self.el("#map-task")).to_contain_text("Van 2")
+        expect(self.el("#map-count")).to_have_attribute("aria-expanded", "true")
         self.seek(4)
         expect(rows.first).to_contain_text("Closed")
         expect(self.el("#map-count")).to_have_attribute("aria-expanded", "false")
@@ -100,6 +101,40 @@ class ReplayTests(unittest.TestCase):
         self.assertIn("Van 1 · Blocked", self.canvas.evaluate("canvas => canvas.labels"))
         expect(self.el("#map-task")).to_contain_text("8 scooters aboard")
 
+    def test_mobile_closure_marker_is_unobstructed(self):
+        self.page.set_viewport_size({"width": 360, "height": 850})
+        self.select("morning")
+        self.seek(4.5)
+        color = self.canvas.evaluate("""c => {
+            const bc = layout.segments.find(s => s.id === "BC");
+            const p = bc.marker ?? pointOn(bc, .55);
+            const pixel = c.getContext("2d").getImageData(
+                p.x * c.width / layout.width, p.y * c.height / layout.height, 1, 1);
+            return Array.from(pixel.data);
+        }""")
+        self.assertEqual(color, [255, 145, 126, 255])
+
+    def test_fullscreen_uses_chart_inset_even_at_constant_canvas_size(self):
+        self.canvas.evaluate("c => { c.style.width = '500px'; c.style.height = '500px'; drawMap(); }")
+        self.page.evaluate("document.querySelector('.network').requestFullscreen = undefined")
+        normal = self.page.evaluate("layout.top")
+        self.el("#full-map").click()
+        self.assertLess(self.page.evaluate("layout.top"), normal)
+        self.el("#full-map").click()
+        self.assertEqual(self.page.evaluate("layout.top"), normal)
+
+    def test_road_closure_error_can_be_retried_in_fullscreen(self):
+        self.select("normal")
+        self.el("#full-map").click()
+        self.page.route("**/api/run", lambda r: r.fulfill(status=503, json={"error": "Unavailable"}), times=1)
+        self.el("#road-select").select_option("BC")
+        self.el("#close-road").click()
+        expect(self.el(".network #notice")).to_contain_text("Unavailable")
+        self.el(".network #retry").click()
+        expect(self.el("#road-select option[value=BC]")).to_be_disabled()
+        expect(self.el("#notice")).to_be_hidden()
+        expect(self.el("#full-map")).to_have_attribute("aria-pressed", "true")
+
     def test_pause_between_frames_matches_scrubbing_to_the_stopped_clock(self):
         for preset in ("normal", "morning"):  # Mid-edge and mid-service, respectively.
             with self.subTest(preset=preset):
@@ -130,6 +165,17 @@ class ReplayTests(unittest.TestCase):
             self.assertIn("No route", title.inner_text())
             for text in ("8 scooters onboard", "University → Popov Technopark", "University → Sports Complex"):
                 self.assertIn(text, detail.inner_text())
+        self.el("[data-method=improved]").click()
+        expect(self.el("[data-method=improved]")).to_have_attribute("aria-pressed", "true")
+        expect(self.el("#fleet-onboard")).to_have_text("8")
+        self.el("#compare").click()
+        comparison = self.el("#compare-table")
+        expect(comparison.get_by_role("columnheader", name="Ours (Improved (stub))")).to_be_visible()
+        for label, value in [("Open roads · status", "completed"), ("Replay · status", "partial"),
+                             ("Replay · reason", "Van v1 cannot reach zone C from B.")]:
+            row = comparison.get_by_role("row").filter(has=self.page.get_by_text(label, exact=True))
+            expect(row.get_by_role("cell")).to_have_text([label, value, value])
+        expect(comparison.get_by_text("Incomplete", exact=True)).to_have_count(2)
 
     def test_unknown_first_destination_preserves_the_simulator_diagnosis(self):
         destination_label = [255, 228, 168]
@@ -181,12 +227,29 @@ class ReplayTests(unittest.TestCase):
         expect(self.el("#road-select option[value=BC]")).to_be_disabled()
         self.assertFalse(self.map_has_color(incident_ring), "BC was already closed at 00:00")
 
+    def test_cached_comparison_pauses_playback_controls(self):
+        self.select("normal")
+        self.el("#compare").click()
+        expect(self.el("#compare-status")).to_contain_text("One transfer")
+        close = self.el("#comparison").get_by_role("button", name="Close", exact=True)
+        close.click()
+        self.el("#play").click()
+        expect(self.el("#run-state")).to_have_text("Playing")
+        self.el("#compare").click()
+        close.click()
+        expect(self.el("#play")).to_have_text("Play")
+        expect(self.el("#run-state")).to_have_text("Paused")
+        stopped = self.el("#clock").inner_text()
+        self.page.clock.fast_forward(1400)
+        expect(self.el("#clock")).to_have_text(stopped)
+
     def test_fullscreen_comparison_and_import(self):
         self.select("morning")
         self.el("#full-map").click()
         expect(self.el("#bars")).to_be_visible()
         self.el("#compare").click()
         expect(self.el("#compare-status")).to_contain_text("24 orders")
+        expect(self.el("#compare-table").get_by_role("columnheader", name="Ours (Baseline)")).to_be_visible()
         self.el("#comparison summary").last.click()
         self.el("#order").fill("[1,1,1,1]")
         self.el("#import").click()

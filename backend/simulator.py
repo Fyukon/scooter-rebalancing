@@ -2,8 +2,34 @@
 
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
-from math import isfinite
+from fractions import Fraction
+from math import inf, isfinite
 from typing import Optional
+
+
+def fleet_distance(roads, van_snapshots):
+    """Sum completed road lengths exactly using each input's decimal spelling."""
+    total = 0
+    for van in van_snapshots.values():
+        for edge_id in van["traveled_edges"]:
+            km = roads[edge_id]["km"]
+            total += km if isinstance(km, int) else Fraction(str(km))
+    return total
+
+
+def _reported_distance(total):
+    if total.denominator == 1:
+        return int(total)
+    try:
+        return float(total)
+    except OverflowError:
+        return inf
+
+
+def _ranking_distance(result, scenario):
+    if scenario is None:
+        return result["distance_km"]
+    return fleet_distance(scenario["graph"]["edges"], result["frames"][-1]["vans"])
 
 
 @dataclass
@@ -152,7 +178,6 @@ def simulate(scenario, plan, find_path, events=()):
     errors = []
     unreachable = []
     minute = 0
-    distance = 0
     deficit_at_deadline = None
     frame_events = []
 
@@ -224,7 +249,6 @@ def simulate(scenario, plan, find_path, events=()):
                 road = roads[edge_id]
                 van.node_id = road["end"]
                 van.traveled_edges.append(edge_id)
-                distance += road["km"]
                 log(
                     "arrive", f"{van_id} arrived at {van.node_id} via {edge_id}.",
                     van_id=van_id, edge_id=edge_id, node_id=van.node_id,
@@ -349,11 +373,13 @@ def simulate(scenario, plan, find_path, events=()):
         status, reason = "completed", None if minute <= deadline else "Completed after the deadline."
     else:
         status, reason = "partial", " ".join(unreachable) or f"Target stocks are short by {final_deficit} scooters."
+    total_distance = fleet_distance(roads, frames[-1]["vans"])
+
     return {
         "status": status,
         "deadline_met": completed and minute <= deadline,
         "deficit_at_deadline": final_deficit if deficit_at_deadline is None else deficit_at_deadline,
-        "distance_km": distance,
+        "distance_km": _reported_distance(total_distance),
         "makespan_min": minute if completed else None,
         "reason": reason,
         "frames": frames,

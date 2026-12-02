@@ -20,6 +20,9 @@ def run_demo(request):
         raise ValueError("Unknown demo scenario.")
     if method not in ("baseline", "improved"):
         raise ValueError("Unknown planning method.")
+    comparing = request.get("compare") is True
+    if comparing and "order" in request and request["order"] is None:
+        raise ValueError("Expected a list of trip numbers for order.")
 
     scenario = load_scenario(preset)
     closures = preset_events(preset)
@@ -52,7 +55,7 @@ def run_demo(request):
     plan = build_plan(scenario, find_path)
     if method == "improved":
         plan = improve_plan(scenario, plan, find_path, evaluate_plan)
-    if request.get("compare") is True:
+    if comparing:
         return compare(scenario, plan, closures, find_path, (perf_counter() - start) * 1000, request.get("order"))
     result = simulate(scenario, plan, find_path, closures)
     return dict(scenario=scenario, method=method, plan=plan, events=closures, result=result)

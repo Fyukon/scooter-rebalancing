@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Fix comparison ranking and fullscreen replay feedback**. Brought the shared exact fleet distance, explicit null validation, phase outcomes and cached playback controls from #16 into the map branch. The optimizer remains a stub here. Moved retry controls into the fullscreen panel, refreshed the projection on fullscreen changes, retained expanded captions for the same frame and reserved space for closed-road markers. Verified 66 Python tests, 12 Chrome replay tests, JavaScript syntax, the hosted build and the staged diff. The phone marker and unchanged-size fullscreen regressions failed before the fixes.
+
 - **Merge the JSON scenario loader and balances into map replay**. Retained both changelog histories while integrating main through #15. The shared planner now uses scenario-provider balances and the JSON demo runs alongside the map. All 64 Python tests passed.
 
 - **Compare fixed trips and preserve map proportions**. Added an optional comparison request to dispatch and a dashboard replay selector. Adapted the “Exact check for small instances” proposal to enumerate up to six paired trips with fixed slot counts per van. Score on open roads and replay the same incidents. Validate imported trip orders without calling a model. Use uniform projection, a pixel budget and live stock bars in desktop fullscreen. Checked 48 Python tests, eight Chrome regressions, the hosted build and phone and widescreen screenshots. No model timing or global optimum is claimed.

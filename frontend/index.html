@@ -53,9 +53,6 @@
       </div>
     </div>
 
-    <button id="retry" class="button secondary" hidden>Retry run</button>
-    <p id="notice" class="notice" role="alert" hidden></p>
-
     <div class="grid deck">
       <section class="panel network" aria-labelledby="network-title">
         <header class="panel-head">
@@ -66,6 +63,10 @@
           <button id="compare" class="button" disabled>Compare plans</button>
           <button id="full-map" class="button" aria-pressed="false">Full screen</button>
           <span class="status-pill" id="run-state"><i></i><span>Loading</span></span>
+          <div id="run-error" class="notice" hidden>
+            <span id="notice" role="alert"></span>
+            <button id="retry" class="button secondary">Retry run</button>
+          </div>
         </header>
         <dialog id="comparison" aria-labelledby="compare-title">
           <header><h2 id="compare-title">Plan comparison</h2><form method="dialog"><button class="button secondary">Close</button></form></header>
