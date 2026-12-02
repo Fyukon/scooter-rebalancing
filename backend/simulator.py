@@ -18,6 +18,22 @@ def fleet_distance(roads, van_snapshots):
     return total
 
 
+class FleetDistanceRangeError(ValueError):
+    """The completed fleet distance cannot be represented in browser replay."""
+
+
+class _FleetDistance(float):
+    """Keep the exact sum with the price that serializes as a JSON number."""
+
+    def __init__(self, total):
+        self.exact = total
+
+
+def _ranking_distance(result):
+    price = result["distance_km"]
+    return price.exact if isinstance(price, _FleetDistance) else price
+
+
 @dataclass
 class _Van:
     node_id: Optional[str]
@@ -361,8 +377,8 @@ def simulate(scenario, plan, find_path, events=()):
         status, reason = "partial", " ".join(unreachable) or f"Target stocks are short by {final_deficit} scooters."
     total_distance = fleet_distance(roads, frames[-1]["vans"])
     if total_distance > float_info.max:
-        raise ValueError("Fleet distance exceeds the supported range for browser replay.")
-    distance = int(total_distance) if total_distance.denominator == 1 else float(total_distance)
+        raise FleetDistanceRangeError("Fleet distance exceeds the supported range for browser replay.")
+    distance = int(total_distance) if total_distance.denominator == 1 else _FleetDistance(total_distance)
 
     return {
         "status": status,

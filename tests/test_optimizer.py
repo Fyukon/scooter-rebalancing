@@ -6,6 +6,7 @@ from weakref import ref
 from backend.providers.optimizer import _neighbors, _relocations, _swaps, improve_plan
 from backend.providers.planner import build_plan
 from backend.providers.routing import find_path
+from backend.providers.scenario import load_scenario
 from backend.simulator import evaluate_plan
 
 
@@ -38,6 +39,38 @@ class OptimizerTests(unittest.TestCase):
                 },
             ],
         }
+
+    def test_out_of_range_neighbor_does_not_discard_feasible_baseline(self):
+        scenario = self.scenario
+        scenario["zones"]["C"]["stock"] = 0
+        scenario["zones"]["D"]["target"] = 0
+        scenario["vans"]["v2"] = {"node_id": "C", "load": 0, "capacity": 10}
+        for road in ("CB", "AB"):
+            scenario["graph"]["edges"][road]["km"] = 1e308
+        baseline = build_plan(scenario, find_path)
+        self.assertEqual(evaluate_plan(scenario, baseline, find_path)["status"], "completed")
+        self.assertEqual(improve_plan(scenario, baseline, find_path, evaluate_plan), baseline)
+        evaluator = Mock(side_effect=[
+            evaluate_plan(scenario, baseline, find_path), ValueError("Unexpected evaluator error"),
+        ])
+        with self.assertRaisesRegex(ValueError, "Unexpected evaluator error"):
+            improve_plan(scenario, baseline, find_path, evaluator)
+        baseline["routes"][0]["van_id"] = "v2"
+        with self.assertRaisesRegex(ValueError, "Fleet distance exceeds"):
+            improve_plan(scenario, baseline, find_path, evaluate_plan)
+
+    def test_custom_evaluator_price_takes_precedence_over_frame_distance(self):
+        scenario = load_scenario("morning")
+        baseline = build_plan(scenario, find_path)
+
+        def evaluate(scenario, plan, router):
+            return dict(evaluate_plan(scenario, plan, router), distance_km=42)
+
+        improved = improve_plan(scenario, baseline, find_path, evaluate)
+        self.assertLessEqual(
+            evaluate(scenario, improved, find_path)["makespan_min"],
+            evaluate(scenario, baseline, find_path)["makespan_min"],
+        )
 
     def test_reorders_two_trips_to_reduce_distance_without_changing_baseline(self):
         scenario, baseline = self.scenario, self.baseline
