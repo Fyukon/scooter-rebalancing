@@ -1,6 +1,6 @@
 # Owner 4 optimizer results
 
-The optimizer uses Hill Climbing from Lecture 5. It swaps complete pickup/drop-off trips in one van or moves a trip to another van. Each candidate goes through the shared simulator without future closures. The optimizer keeps the best strict improvement in each round and stops at a local optimum or after 256 evaluations, including the baseline. The dispatcher then replays the selected plan with the actual closures.
+The optimizer uses Hill Climbing from Lecture 5. It swaps complete pickup/drop-off trips in one van or moves a trip to another van. Each candidate goes through the shared simulator without future closures. The optimizer keeps the best strict improvement in each round and stops at a local optimum or after 256 evaluations, including the baseline. The search alternates between swaps and relocations across vans, skipping identical swaps and equivalent relocations involving adjacent identical trips. The dispatcher then replays the selected plan with the actual closures.
 
 ## Shared dispatch presets
 
@@ -16,7 +16,7 @@ Measured with the fixture planner in the feature branch at `877b230`, based on `
 
 The evening fixture improves the offline makespan at equal distance. In live replay, both plans remain partial. The smaller replay distance measures actual travel, including vans that could not reach their next stop.
 
-The one-trip controls return an equivalent plan. The four-zone regression shows 7 km / 7 min becoming 3 km / 3 min with one van and 2 km / 1 min with a second van. A synthetic 20-trip case exercised the production limit of exactly 256 evaluations. At the measured revision it returned an on-time plan of 38 km from a 39 km baseline. A subsequent regression uses 24 identical trips and shows that skipping identical swaps leaves room to evaluate relocation, reducing the baseline from 47 to 46 km.
+The one-trip controls return an equivalent plan. The four-zone regression shows 7 km / 7 min becoming 3 km / 3 min with one van and 2 km / 1 min with a second van. A synthetic 20-trip case exercised the production limit of exactly 256 evaluations. At the measured revision it returned an on-time plan of 38 km from a 39 km baseline. A subsequent regression uses 24 identical trips and shows that skipping identical swaps leaves room to evaluate relocation, reducing the baseline from 47 to 46 km. A second 24-trip regression uses mixed quantities and a 45-minute deadline. Interleaving reaches an on-time 46 km plan before the 256-call limit, where swap-first search missed the deadline.
 
 ## Replay route sheets
 

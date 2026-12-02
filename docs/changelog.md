@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Interleave optimizer moves within the evaluation budget**. Candidate generation alternates between trip swaps and relocations across source vans. It skips equivalent relocations involving adjacent equal trips. The 24-trip deadline regression now completes at 46 km within the unchanged 256-evaluation limit. All 37 tests passed.
+
 - **Skip identical trip swaps**. The optimizer skips equivalent swaps before copying a plan or spending an evaluation. A regression with 24 identical trips now relocates work to an idle van and reduces 47 km to 46 km within the deadline. The results report includes the review measurements for the distance and makespan trade-off. All 35 tests passed. An isolated preview with PR #8 passed all 48 tests after removing its two identity-optimizer assertions locally.
 
 - **Document optimizer results and handoff**. Updated the optimization, plan and integration guides to match the implemented Hill Climbing provider. Recorded paired dispatch runs, city route sheets, the production evaluation limit check, and an isolated preview with the greedy planner from PR #8. All 34 tests passed and the hosted bundle built in an isolated snapshot. The external archive and browser playback were not exercised.

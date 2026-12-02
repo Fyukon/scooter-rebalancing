@@ -264,3 +264,39 @@ class OptimizerTests(unittest.TestCase):
 
         self.assertTrue(result["deadline_met"])
         self.assertEqual(result["distance_km"], 46)
+
+    def test_interleaves_moves_before_exhausting_the_budget(self):
+        quantities = list(range(1, 11)) * 2 + [1, 2, 3, 4]
+        self.scenario["vans"]["v2"] = {"node_id": "A", "load": 0, "capacity": 10}
+        self.scenario["zones"]["A"]["stock"] = sum(quantities)
+        self.scenario["zones"]["B"]["target"] = sum(quantities)
+        self.scenario["zones"]["C"]["stock"] = 0
+        self.scenario["zones"]["D"]["target"] = 0
+        self.scenario["deadline_min"] = 45
+        stops = self.baseline["routes"][0]["stops"]
+        stops[:] = [dict(stop, quantity=quantity) for quantity in quantities for stop in stops[2:]]
+        evaluate = Mock(wraps=evaluate_plan)
+
+        improved = improve_plan(self.scenario, self.baseline, find_path, evaluate)
+
+        result = evaluate_plan(self.scenario, improved, find_path)
+        self.assertTrue(result["deadline_met"])
+        self.assertEqual(result["deficit_at_deadline"], 0)
+        self.assertEqual(result["distance_km"], 46)
+        self.assertLessEqual(evaluate.call_count, 256)
+
+    def test_evaluates_equivalent_relocations_once_per_direction(self):
+        self.scenario["vans"]["v2"] = {"node_id": "A", "load": 0, "capacity": 10}
+        self.scenario["zones"]["A"]["stock"] = 3
+        self.scenario["zones"]["B"]["target"] = 3
+        self.scenario["zones"]["C"]["stock"] = 0
+        self.scenario["zones"]["D"]["target"] = 0
+        trip = self.baseline["routes"][0]["stops"][2:]
+        self.baseline["routes"][0]["stops"] = deepcopy(trip + trip)
+        self.baseline["routes"].append({"van_id": "v2", "stops": deepcopy(trip)})
+        metrics = evaluate_plan(self.scenario, self.baseline, find_path)
+        evaluate = Mock(return_value=metrics)
+
+        improve_plan(self.scenario, self.baseline, find_path, evaluate)
+
+        self.assertEqual(evaluate.call_count, 3)  # Baseline and one move in each direction.

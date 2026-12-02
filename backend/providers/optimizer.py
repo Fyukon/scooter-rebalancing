@@ -1,5 +1,5 @@
 from copy import deepcopy
-from itertools import combinations, islice
+from itertools import combinations, islice, zip_longest
 from math import inf
 
 
@@ -32,6 +32,46 @@ def _has_paired_stops(stops):
     )
 
 
+def _swaps(plan, route_index):
+    original_stops = plan["routes"][route_index]["stops"]
+    for left, right in combinations(range(0, len(original_stops), 2), 2):
+        if original_stops[left:left + 2] == original_stops[right:right + 2]:
+            continue
+        candidate = deepcopy(plan)
+        stops = candidate["routes"][route_index]["stops"]
+        stops[left:left + 2], stops[right:right + 2] = (
+            stops[right:right + 2], stops[left:left + 2],
+        )
+        yield candidate
+
+
+def _relocations(plan, route_index, receivers):
+    routes = plan["routes"]
+    original_stops = routes[route_index]["stops"]
+    for receiver_id, receiver_index in receivers.items():
+        if receiver_index == route_index:
+            continue
+        receiving_stops = [] if receiver_index is None else routes[receiver_index]["stops"]
+        for pickup in range(0, len(original_stops), 2):
+            trip = original_stops[pickup:pickup + 2]
+            # Neighboring identical trips are interchangeable when removed or inserted.
+            if pickup and trip == original_stops[pickup - 2:pickup]:
+                continue
+            for position in range(0, len(receiving_stops) + 1, 2):
+                if position and trip == receiving_stops[position - 2:position]:
+                    continue
+                candidate = deepcopy(plan)
+                source = candidate["routes"][route_index]["stops"]
+                moved = source[pickup:pickup + 2]
+                del source[pickup:pickup + 2]
+                if receiver_index is None:
+                    candidate["routes"].append({"van_id": receiver_id, "stops": moved})
+                else:
+                    target = candidate["routes"][receiver_index]["stops"]
+                    target[position:position] = moved
+                yield candidate
+
+
 def _neighbors(plan, vans):
     routes = plan["routes"]
     route_indices = {route["van_id"]: index for index, route in enumerate(routes)}
@@ -41,35 +81,13 @@ def _neighbors(plan, vans):
     }
     receivers = paired | dict.fromkeys(sorted(vans.keys() - route_indices.keys()))
 
-    for van_id, route_index in paired.items():
-        original_stops = routes[route_index]["stops"]
-        trip_starts = range(0, len(original_stops), 2)
-        for left, right in combinations(trip_starts, 2):
-            if original_stops[left:left + 2] == original_stops[right:right + 2]:
-                continue
-            candidate = deepcopy(plan)
-            stops = candidate["routes"][route_index]["stops"]
-            stops[left:left + 2], stops[right:right + 2] = (
-                stops[right:right + 2], stops[left:left + 2],
-            )
-            yield candidate
-
-        for receiver_id, receiver_index in receivers.items():
-            if receiver_id == van_id:
-                continue
-            stop_count = 0 if receiver_index is None else len(routes[receiver_index]["stops"])
-            for pickup in trip_starts:
-                for position in range(0, stop_count + 1, 2):
-                    candidate = deepcopy(plan)
-                    source = candidate["routes"][route_index]["stops"]
-                    trip = source[pickup:pickup + 2]
-                    del source[pickup:pickup + 2]
-                    if receiver_index is None:
-                        candidate["routes"].append({"van_id": receiver_id, "stops": trip})
-                    else:
-                        target = candidate["routes"][receiver_index]["stops"]
-                        target[position:position] = trip
-                    yield candidate
+    streams = []
+    for index in paired.values():
+        streams.extend((_swaps(plan, index), _relocations(plan, index, receivers)))
+    for round_candidates in zip_longest(*streams):
+        for candidate in round_candidates:
+            if candidate is not None:
+                yield candidate
 
 
 def improve_plan(scenario, base_plan, find_path, evaluate_plan):
