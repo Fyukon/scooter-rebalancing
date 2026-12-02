@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Load and validate JSON scenarios**: Added a Python file entry point for the existing Scenario shape. It preserves map data for the Innopolis dashboard and reports invalid values and unknown nodes with the relevant field path. Named presets and closure commands keep their existing dispatch path. All 32 tests passed with `python3 -m unittest -v`. A local Chrome smoke test replayed the JSON-loaded detour and showed the station label from the file, 4 km, 7 minutes and zero deficit.
+
 - **Integrated the course audit with Innopolis replay**. Kept both sets of changelog entries and updated the UI guide for the reachable evening endpoint. Rebuilt and checked Python and Chrome replay tests.
 
 - **Mapped the replay to Innopolis landmarks**. Added an offline OpenStreetMap backdrop, projected city locations and local names across both preset families and the route sheet. The demo uses synthetic directed links and costs. Checked 24 Python tests, five Chrome regressions and desktop and phone screenshots.
