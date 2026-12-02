@@ -279,3 +279,13 @@ References:
 - Station kind is descriptive in the supplied cases. The adapter passes stock, target and location to dispatch. Do not introduce priority weights by station kind as part of this UI work.
 
 Existing references: [inventory layout](benchmark-ui-references/innopolis-station-inventory.png), [speed control](benchmark-ui-references/speed-control.png), [language control](benchmark-ui-references/language-selector-reference.png), [method comparison](benchmark-ui-references/review-method-table.png).
+
+### Review: compact map controls and open demo questions
+
+- Browser comments 2, 3 and 6: remove the map-side This case / All 1000 switcher, the header results link and the duplicate Choose case action. Keep the three plan rows scoped to the displayed case. Keep suite statistics in the lower Results section. Existing difficulty, period and case-number selectors provide case navigation.
+- Browser comment 1, discussion: separate assigned pickup/drop trips from road-by-road playback, with collapsible road details per leg. Keep allocation by van distinct from chronological route sheets. See slide 24 for both deliverables.
+- Browser comment 4, discussion: the selected run summary shows final completion, total fleet distance, finish time, remaining shortage, deadline and detours. It is not the live simulation counter.
+- Browser comment 5, discussion: keep the current day-sequence control pending a decision. The attached Week 14 brief requires rebalancing before the next period. Benchmark V2 evaluates independent cases with their own initial state and deadline; concatenating saved replays does not carry over fleet state.
+- Browser comment 7, discussion: the JSON button exports the selected case's explicit Relay solution for evaluator validation. The reviewed slides require the allocation plan, route sheets and two final metrics. They do not prescribe an on-page export button.
+
+Related screenshot references: [route and van details](benchmark-ui-references/van-details.png), [case controls](benchmark-ui-references/review-period-spacing.png), [JSON export](benchmark-ui-references/json-export.png).

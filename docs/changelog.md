@@ -4,6 +4,9 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Record benchmark navigation and defense review**. Captured the requested navigation removals and distinguished open route-sheet, day playback, final metrics and JSON decisions. Checked the documentation diff.
+
+
 - **Record final controls and capabilities feedback**. Added requirements for the selector arrows, stock alignment, report cleanup and method capabilities. Checked the documentation diff.
 
 
