@@ -36,7 +36,7 @@ A van has at most one route; omitted vans are idle. Repeat visits are valid. Eac
 
 [evaluate_plan(scenario, plan, find_path)](../../backend/simulator.py) runs the same simulator with an **empty closure list**. It returns the full `RunResult` described below, not a score or just a number. The optimizer can read `status`, `deadline_met`, `deficit_at_deadline`, `distance_km`, `makespan_min` and `reason`; future closures are unavailable to it. An impossible drop-off produces `invalid` and a reason; a physically valid run can be `partial` or finish late.
 
-[improve_plan(scenario, base_plan, find_path, evaluate_plan)](../../backend/providers/optimizer.py) returns the same `Plan` shape to dispatch. Today it deep-copies `base_plan` without calling either callback. Candidate generation, rejection of invalid candidates and distance-based ranking are [owner 4's proposed work](../optimization/SKILL.md). Keep the baseline independent; final dispatch simulates the selected plan with the actual events, not the evaluator's offline frames.
+[improve_plan(scenario, base_plan, find_path, evaluate_plan)](../../backend/providers/optimizer.py) returns the same `Plan` shape to dispatch. It keeps the input independent and passes each candidate to the supplied evaluator with the same router. [Hill climbing](../optimization/SKILL.md) rejects invalid candidates and prefers on-time completion. Within on-time plans it compares distance, then makespan. For late or partial plans it compares deadline deficit, final deficit, distance, then makespan if available. Final dispatch simulates the selected plan with the actual events.
 
 ## Closure command: owners 1 and 5 to dispatch and simulation
 

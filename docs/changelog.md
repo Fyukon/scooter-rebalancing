@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Document optimizer results and handoff**. Updated the optimization, plan and integration guides to match the implemented Hill Climbing provider. Recorded paired dispatch runs, city route sheets, the production evaluation limit check, and an isolated preview with the greedy planner from PR #8. All 34 tests passed and the hosted bundle built in an isolated snapshot. The external archive and browser playback were not exercised.
+
 - **Repeat hill climbing within an evaluation budget**. The optimizer starts a new round from the best strict improvement and stops when no move improves the score or 256 simulations have been used, including the baseline. A truncated round keeps its best evaluated plan. All 34 tests passed, including repeated improvements, ties, determinism and budget exhaustion. Ten optimizer runs per built-in preset used 1 to 69 evaluations, with median local runtimes below 14 ms per preset.
 
 - **Relocate whole trips between vans**. The optimizer evaluates moving a pickup and its matching dropoff to each trip boundary in another van’s paired route, including idle vans without a route. The shared simulator rejects moves that exceed capacity or pick up unavailable stock. The two-van test reaches 2 km and completes in 1 minute. The city tests retain fixed baseline expectations and independently verify that dispatch replays the improved plan with the same closures. All 31 tests passed.
