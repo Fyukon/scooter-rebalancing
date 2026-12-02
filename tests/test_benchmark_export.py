@@ -1,14 +1,18 @@
 from contextlib import redirect_stdout
 from gzip import decompress
 from hashlib import sha256
+from http.server import ThreadingHTTPServer
 from io import StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Thread
+from urllib.request import urlopen
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
+from server import Handler
 from scripts import export_benchmark_v2 as export
 from tests.test_benchmark_v2 import _case
 
@@ -90,6 +94,18 @@ class BenchmarkExportTests(unittest.TestCase):
         self.assertEqual(record["stops"]["submitted_routes"], [{"truck_id": "v0", "stops": [
             {"station_id": "supply", "pickup": 6}, {"station_id": "demand", "drop": 6},
         ]}])
+
+    def test_running_server_serves_a_newly_published_shard(self):
+        self.output = self.root / "benchmarks"
+        with patch("server.STATIC", self.root), ThreadingHTTPServer(("127.0.0.1", 0), Handler) as http:
+            Thread(target=http.serve_forever, daemon=True).start()
+            try:
+                self._export(self.original)
+                name = self._row()["shard"]
+                with urlopen(f"http://127.0.0.1:{http.server_port}/benchmarks/{name}", timeout=5) as response:
+                    self.assertEqual(response.read(), (self.output / name).read_bytes())
+            finally:
+                http.shutdown()
 
     def test_interrupted_publication_preserves_previous_index_and_shard(self):
         empty = {"routes": []}

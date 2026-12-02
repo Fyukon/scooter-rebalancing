@@ -25,9 +25,9 @@ The evaluator rejects disconnected or closed submitted paths, late arrivals and 
 
 ## Results
 
-These records use the shared planner and replay clock from #18. Re-scoring changed 11 explicit submissions and 10 cases’ metrics relative to the earlier export.
+These records use the shared planner and replay clock and decimal A* costs from #18. Re-scoring changed 20 explicit submissions and 19 cases’ metrics relative to the earlier export.
 
-**Full route check.** All 1,000 Relay submissions with explicit roads were accepted and complete, with zero shortage. Total distance was 78,701.43 km. Mean makespan was 55.53 min. The team simulator recorded 41 reroutes in 41 cases. The evaluator's reroute counter is zero for explicit routes because it only validates those roads. The separate decision log supplies the original and replacement paths for playback. The archive has no live callback to independently certify when a team learned of a closure.
+**Full route check.** All 1,000 Relay submissions with explicit roads were accepted and complete, with zero shortage. Total distance was 78,699.71 km. Mean makespan was 55.53 min. The team simulator recorded 41 reroutes in 41 cases. The evaluator's reroute counter is zero for explicit routes because it only validates those roads. The separate decision log supplies the original and replacement paths for playback. The archive has no live callback to independently certify when a team learned of a closure.
 
 **Stop plans only.** Both methods omit all road IDs, so the same evaluator routes them. Both completed all 1,000 cases. The differences below compare means across those paired cases. Ties use an absolute tolerance of 1e-9 before display rounding.
 

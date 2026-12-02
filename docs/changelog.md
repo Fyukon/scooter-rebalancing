@@ -4,6 +4,14 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Refresh benchmark routes after decimal A* ranking**. Re-evaluated all 3,000 runs. Nine additional explicit submissions changed, with zero unmet demand. Added a live HTTP regression for shards exported after server startup and checked the full Python suite.
+
+- **Compare A* travel times and distances as exact decimal costs**. The heuristic and path ranking share the same time units. Checked the 2 km alternative at 0.3 minutes, a strictly slower alternative, 500 small graphs and the Python suite. Includes the range handling from #16.
+
+- **Skip out-of-range hill climbing candidates**. Keep the valid incumbent when an alternative exceeds the replay distance range. The attempt still counts against the budget. Checked unrelated evaluator errors and the full Python suite.
+
+- **Keep valid reference orders when another exceeds the distance range**. Only out-of-range reference alternatives are skipped. Explicit imports still report the error. Checked the 4 km order and the full Python suite.
+
 - **Update benchmark replay with the reviewed dispatch clock**. Integrated the reviewed planner and simulator, regenerated the benchmark records and updated the comparison figures. The local server can serve newly published immutable shards without a restart. Verified all 3,000 runs against the pinned evaluator. All 116 Python tests, 19 Chrome tests and the hosted build passed.
 
 - **Integrate reviewed routing and replay with the shared clock**. Kept the decimal event clock and incorporated reviewed routing, optimizer memory and replay fixes. Checked 108 Python tests, 14 Chrome tests and the hosted build.
