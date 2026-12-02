@@ -66,12 +66,25 @@
           <span class="status-pill" id="run-state"><i></i><span>Loading</span></span>
         </header>
         <div class="map" id="map">
-          <canvas id="road-map" role="img" aria-label="Directed road network and van positions"></canvas>
+          <section class="map-feed" aria-label="Events at the current replay frame">
+            <div class="map-stamp"><time id="map-time"></time><button id="map-count" aria-expanded="false" aria-controls="map-events"></button></div>
+            <ul id="map-events" tabindex="0" aria-label="Current events"></ul>
+          </section>
+          <div id="map-window" tabindex="0" role="region" aria-label="Route map. When zoomed, drag or use arrow keys to pan.">
+            <canvas id="road-map" role="img" aria-label="Directed road network and van positions"></canvas>
+          </div>
+          <div class="map-tools">
           <div class="legend" aria-label="Map legend">
             <span><i class="legend-road open"></i>Open</span>
             <span><i class="legend-road upcoming"></i>Upcoming</span>
             <span><i class="legend-road traveled"></i>Traveled</span>
             <span><i class="legend-road closed">×</i>Closed</span>
+          </div>
+          <select id="map-zoom" aria-label="Map zoom" title="Zoom the map, then drag to pan">
+            <option value="1">Fit map</option>
+            <option value="1.5">150%</option>
+            <option value="2">200%</option>
+          </select>
           </div>
         </div>
         <div class="map-source"><span>Simulated routes · Not to scale</span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>

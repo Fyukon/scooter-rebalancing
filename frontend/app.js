@@ -108,6 +108,7 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
   try {
     const data = await requestRun({ preset, method, events });
     if (!data.result?.frames?.length) throw new Error("The simulator returned no snapshots.");
+    if (preset !== view.preset) setZoom(1);
     Object.assign(view, { data, preset, method, customEvents: events, selectedRoad: road });
     const vans = Object.keys(data.scenario.vans);
     if (!vans.includes(view.selectedVan)) view.selectedVan = vans[0] ?? null;
@@ -255,12 +256,68 @@ function renderSnapshot() {
   get("fleet-shortage").textContent = Object.entries(view.data.scenario.zones).reduce(
     (sum, [id, zone]) => sum + Math.max(0, zone.target - frame.stocks[id]), 0,
   );
+  renderMapEvents(frame);
   renderUpdate(history);
   renderFleet(failed);
   renderEvents(history);
   renderRoute(actual, failed);
   renderOutcome();
 }
+
+function mapCaption(event) {
+  const edges = view.data.scenario.graph.edges;
+  const location = event.zone_id && zoneName(event.zone_id);
+  switch (event.kind) {
+    case "depart": return `Heading to ${nodeName(edges[event.edge_id].end)}`;
+    case "arrive": return `Arrived at ${nodeName(event.node_id)}`;
+    case "pickup": return `Picked up ${event.quantity} at ${location}`;
+    case "dropoff": return `Delivered ${event.quantity} to ${location}`;
+    case "service_start":
+      return `${event.action === "pickup" ? "Loading" : "Unloading"} ${event.quantity} at ${location}`;
+    case "closure": {
+      const roads = event.edge_ids.map(id => `${nodeName(edges[id].start)} → ${nodeName(edges[id].end)}`);
+      return "Closed · " + roads.join(", ");
+    }
+    case "reroute": {
+      const first = edges[event.remaining_edges_after[0]];
+      return first ? "Detour via " + nodeName(first.end) : "No detour available";
+    }
+    case "unreachable": return `Cannot reach ${location}`;
+    default: return event.message;
+  }
+}
+
+function renderMapEvents(frame) {
+  const list = get("map-events");
+  const count = frame.events.length;
+  get("map-time").textContent = time(frame.minute);
+  get("map-count").textContent = count === 1 ? "1 event" : `${count} events`;
+  const urgent = e => ["unreachable", "invalid", "closure", "reroute"].includes(e.kind);
+  const events = [...frame.events].sort((a, b) => Number(urgent(b)) - Number(urgent(a)));
+  list.replaceChildren(...events.map(event => {
+    const row = node("li", event.kind);
+    if (event.van_id) row.append(node("strong", "", vanName(event.van_id) + " · "));
+    row.append(mapCaption(event));
+    return row;
+  }));
+  if (!count) list.append(node("li", "", "No activity at this time"));
+  get("map-count").setAttribute("aria-expanded", "false");
+  list.classList.remove("expanded");
+  list.scrollTop = 0;
+  updateCaptionControl();
+}
+
+function updateCaptionControl() {
+  const list = get("map-events");
+  get("map-count").disabled = !list.classList.contains("expanded") && list.scrollHeight <= list.clientHeight;
+}
+
+get("map-count").addEventListener("click", () => {
+  const expanded = get("map-events").classList.toggle("expanded");
+  get("map-count").setAttribute("aria-expanded", String(expanded));
+  if (expanded && view.playing) play();
+});
+new ResizeObserver(updateCaptionControl).observe(get("map-events"));
 
 function renderUpdate(history) {
   const frame = currentFrame();
@@ -502,13 +559,14 @@ function mapLayout(width, height) {
   pen.font = "700 12px system-ui";
   const outerLabels = nodes.filter(([, p]) => p.x === xMin || p.x === xMax);
   const labelInset = Math.max(...outerLabels.map(([id]) => pen.measureText(nodeName(id)).width / 2)) + 12;
-  const inset = Math.min(width * .24, Math.max(labelInset, width * .105));
-  const top = 66;
-  const bottom = height - 93;
+  const zoom = Number(get("map-zoom").value);
+  const inset = Math.min(width * .12, labelInset * zoom);
+  const top = 166 * zoom;
+  const bottom = height - 64 * zoom;
   const sx = (width - 2 * inset) / (xMax - xMin || 1);
   const sy = (bottom - top) / (yMax - yMin || 1);
   const project = (x, y) => ({
-    x: width / 2 + (x - (xMin + xMax) / 2) * Math.min(sx, sy * 1.6),
+    x: width / 2 + (x - (xMin + xMax) / 2) * Math.min(sx, sy * 2.25),
     y: (top + bottom) / 2 + (y - (yMin + yMax) / 2) * Math.min(sy, sx * 1.6),
   });
   const points = Object.fromEntries(nodes.map(([id, point]) => [id, project(point.x, point.y)]));
@@ -518,7 +576,7 @@ function mapLayout(width, height) {
     const end = points[edge.end];
     const angle = Math.atan2(end.y - start.y, end.x - start.x);
     const reverse = edges.some(([, candidate]) => candidate.start === edge.end && candidate.end === edge.start);
-    const offset = reverse ? 7 : 0;
+    const offset = reverse ? 9 : 0;
     const dx = -Math.sin(angle) * offset;
     const dy = Math.cos(angle) * offset;
     return { id, edge, angle, start: { x: start.x + dx, y: start.y + dy }, end: { x: end.x + dx, y: end.y + dy } };
@@ -549,7 +607,7 @@ function mapLayout(width, height) {
 function drawMap() {
   if (!view.data) return;
   const { width, height } = canvas.getBoundingClientRect();
-  const scale = window.devicePixelRatio || 1;
+  const scale = Math.min(window.devicePixelRatio || 1, 3000 / Math.max(width, height));
   const pxWidth = Math.round(width * scale);
   const pxHeight = Math.round(height * scale);
   if (canvas.width !== pxWidth || canvas.height !== pxHeight) {
@@ -710,16 +768,17 @@ function drawNode(point, label, station) {
   if (layout.width < 520) label = label.replace(/ (Center|Complex|Technopark|St)$/, "");
   const size = layout.width < 450 ? 11 : 13;
   pen.font = `${station ? 700 : 550} ${size}px system-ui, "Segoe UI", Arial, sans-serif`;
-  const maxWidth = Math.min(layout.width / 2 - 8, 2 * Math.min(point.x, layout.width - point.x) - 12);
-  const labelWidth = Math.min(pen.measureText(label).width, maxWidth) + 10;
+  const maxWidth = layout.width / 2 - 16;
+  const labelWidth = Math.min(pen.measureText(label).width, maxWidth) + 12;
+  const x = Math.max(labelWidth / 2 + 4, Math.min(point.x, layout.width - labelWidth / 2 - 4));
   pen.fillStyle = "#152d38";
   pen.beginPath();
-  pen.roundRect(point.x - labelWidth / 2, point.y + 13, labelWidth, size + 8, 4);
+  pen.roundRect(x - labelWidth / 2, point.y + 13, labelWidth, size + 8, 4);
   pen.fill();
   pen.textAlign = "center";
   pen.textBaseline = "middle";
   pen.fillStyle = station ? "#fff2cc" : "#e5f1ee";
-  pen.fillText(label, point.x, point.y + 17 + size / 2, maxWidth);
+  pen.fillText(label, x, point.y + 17 + size / 2, maxWidth);
 }
 
 function drawDestination(point, stop, unfinished) {
@@ -740,10 +799,11 @@ function drawDestination(point, stop, unfinished) {
   const w = pen.measureText(text).width + 12;
   pen.fillStyle = "#ffe4a8";
   pen.beginPath();
-  pen.roundRect(point.x - w / 2, point.y + 35, w, 17, 4);
+  const x = Math.max(w / 2 + 4, Math.min(point.x, layout.width - w / 2 - 4));
+  pen.roundRect(x - w / 2, point.y + 38, w, 17, 4);
   pen.fill();
   pen.fillStyle = "#312b1d";
-  pen.fillText(text, point.x, point.y + 43);
+  pen.fillText(text, x, point.y + 46);
   pen.restore();
 }
 
@@ -819,12 +879,41 @@ get("road-control").addEventListener("submit", (event) => {
   const command = { id, minute: view.minute, edges: [view.selectedRoad] };
   loadRun({ events: [...view.customEvents, command], minute: view.minute, road: view.selectedRoad });
 });
+const mapWindow = get("map-window");
+function setZoom(zoom) {
+  const centerX = (mapWindow.scrollLeft + mapWindow.clientWidth / 2) / mapWindow.scrollWidth;
+  const centerY = (mapWindow.scrollTop + mapWindow.clientHeight / 2) / mapWindow.scrollHeight;
+  layout = null;
+  get("map-zoom").value = zoom;
+  mapWindow.classList.toggle("zoomed", zoom > 1);
+  canvas.style.width = canvas.style.height = `${zoom * 100}%`;
+  mapWindow.scrollLeft = mapWindow.scrollWidth * centerX - mapWindow.clientWidth / 2;
+  mapWindow.scrollTop = mapWindow.scrollHeight * centerY - mapWindow.clientHeight / 2;
+  drawMap();
+}
+get("map-zoom").addEventListener("change", event => setZoom(Number(event.target.value)));
+
+let drag;
+canvas.addEventListener("pointerdown", event => {
+  drag = null;
+  if (event.pointerType !== "mouse" || event.button !== 0 || !mapWindow.classList.contains("zoomed")) return;
+  drag = { x: event.clientX, y: event.clientY, left: mapWindow.scrollLeft, top: mapWindow.scrollTop };
+  canvas.setPointerCapture(event.pointerId);
+});
 canvas.addEventListener("click", (event) => {
+  if (drag?.moved) return;
   const road = mayCloseRoad() ? roadAt(event) : null;
   if (road) selectRoad(road.id);
 });
 canvas.addEventListener("pointermove", (event) => {
-  canvas.style.cursor = mayCloseRoad() && roadAt(event) ? "pointer" : "default";
+  if (drag && canvas.hasPointerCapture(event.pointerId)) {
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (Math.hypot(dx, dy) > 4) drag.moved = true;
+    if (drag.moved) mapWindow.scrollTo(drag.left - dx, drag.top - dy);
+    return;
+  }
+  canvas.style.cursor = mayCloseRoad() && roadAt(event) ? "pointer" : "";
 });
 const narrowLayout = matchMedia("(max-width: 760px)");
 function placePlayback() {
@@ -837,5 +926,5 @@ function placePlayback() {
 }
 narrowLayout.addEventListener("change", placePlayback);
 placePlayback();
-new ResizeObserver(drawMap).observe(get("map"));
+new ResizeObserver(drawMap).observe(canvas);
 loadRun();

@@ -48,6 +48,25 @@ class ReplayTests(unittest.TestCase):
         self.el("#close-road").click()
         expect(self.el(f"#road-select option[value={road}]")).to_be_disabled()
 
+    def test_zoom_and_captions_follow_the_replay(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.select("morning")
+        self.seek(4.5)
+        rows = self.el("#map-events li")
+        expect(rows.first).to_contain_text("Detour")
+        expect(rows).to_have_count(5)
+        self.el("#map-count").click()
+        expect(self.el("#map-count")).to_have_attribute("aria-expanded", "true")
+        self.el("#map-zoom").select_option("2")
+        self.assertGreater(self.el("#map-window").evaluate("el => el.scrollLeft"), 0)
+        self.seek(4)
+        expect(rows.first).to_contain_text("Closed")
+        expect(self.el("#map-count")).to_have_attribute("aria-expanded", "false")
+        self.select("detour")
+        expect(self.el("#map-zoom")).to_have_value("1")
+        self.seek(7)
+        expect(self.el("#map-events")).to_contain_text("Delivered 8 to Popov Technopark")
+
     def test_pause_between_frames_matches_scrubbing_to_the_stopped_clock(self):
         for preset in ("normal", "morning"):  # Mid-edge and mid-service, respectively.
             with self.subTest(preset=preset):
