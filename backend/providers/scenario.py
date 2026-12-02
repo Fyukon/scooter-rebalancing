@@ -1,4 +1,4 @@
-from backend.providers.city_examples import city_scenario
+from backend.providers.city_examples import city_scenario, landmark
 
 
 def load_scenario(preset="normal"):
@@ -8,12 +8,8 @@ def load_scenario(preset="normal"):
     return {
         "id": "reference",
         "graph": {
-            "nodes": {
-                "A": {"x": 0, "y": 1, "label": "Metro Station"},
-                "B": {"x": 2, "y": 1, "label": "Central Junction"},
-                "C": {"x": 4, "y": 1, "label": "Riverside Park"},
-                "D": {"x": 3, "y": 0, "label": "Canal Junction"},
-            },
+            "basemap": "innopolis",
+            "nodes": {"A": landmark("A"), "B": landmark("B"), "C": landmark("F"), "D": landmark("D")},
             "edges": {
                 "AB": {"start": "A", "end": "B", "km": 1, "minutes": 2},
                 "BC": {"start": "B", "end": "C", "km": 1, "minutes": 2},

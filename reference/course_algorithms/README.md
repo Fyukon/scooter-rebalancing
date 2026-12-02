@@ -18,7 +18,7 @@ Notebook outputs and widget metadata were removed. The annealing and ant-system 
 
 ## Geometry check for A*
 
-The reference A→B road spans two display units but is only 1 km long. Treating screen units as kilometers can [return a slower path](../../docs/solutions_potential.md). The router uses the cheapest open exit from the current node as its lower bound in minutes. Every route must take a first road, and even the cheapest exit can underestimate the rest of the journey. At the destination the remaining time is zero.
+The Campus 5 → University link has a simulated length of 1 km independent of the map projection. Treating screen units as kilometers can [return a slower path](../../docs/solutions_potential.md). The router uses the cheapest open exit from the current node as its lower bound in minutes. Every route must take a first road, and even the cheapest exit can underestimate the rest of the journey. At the destination the remaining time is zero.
 
 ## Important Warning: `2-opt` on Directed Graphs (`04_tabu_search_tsp_2opt.ipynb`)
 

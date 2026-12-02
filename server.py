@@ -15,6 +15,7 @@ ASSETS = {
     "/index.html": ("index.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
     "/transport.js": ("transport.js", "text/javascript"),
+    "/innopolis.js": ("innopolis.js", "text/javascript"),
     "/app.js": ("app.js", "text/javascript"),
 }
 
