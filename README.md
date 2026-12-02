@@ -64,13 +64,11 @@ The [Innopolis scenario](examples/innopolis-detour.json) starts with a surplus o
 
 To demonstrate validation, copy the example to another file, set `graph.edges.BC.end` to `"missing"`, and run `python3 -m examples.scenario_demo path/to/your-copy.json`. The error identifies the filename, the field `graph.edges.BC.end`, and the unknown node.
 
-## Course references
-
-The team selects only algorithms taught in Introduction to AI. This is stricter than the [revised Week 14 brief](skills/references/brief.md), which allows limited use of additional methods. Each proposal must name the problem it solves and cite the lecture, tutorial, lab or assignment that teaches the method. Methods without a course source stay outside the implementation plan, including as comparison solvers.
+## Routing and planning
 
 The router uses A* to find open road paths and detours. It minimizes travel time, then kilometers. Its [time estimate](skills/routing/SKILL.md) uses the cheapest open road leaving each junction.
 
-The baseline planner uses [greedy search](docs/course-materials.md#2-construct-a-feasible-allocation-before-optimizing-it): at each step it commits the transfer that finishes earliest. See the [planning guide](skills/planning/SKILL.md) for its rules and known weakness.
+The baseline planner uses greedy search. At each step it commits the transfer that finishes earliest. See the [planning guide](skills/planning/SKILL.md) for its rules and known weakness.
 
 ## Repository layout
 

@@ -1,6 +1,6 @@
 # Owner 4 optimizer results
 
-The optimizer uses Hill Climbing from Lecture 5. It swaps complete pickup/drop-off trips in one van or moves a trip to another van. Each candidate goes through the shared simulator without future closures. The optimizer keeps the best strict improvement in each round and stops at a local optimum or after 256 evaluations, including the baseline. The search alternates between swaps and relocations across vans, skipping identical swaps and equivalent relocations involving adjacent identical trips. Candidates must respect the original forecast finish time. During replay the dispatcher repeats the search over unstarted pairs at each new closure, using the unchanged continuation as the new reference.
+The optimizer uses hill climbing. It swaps complete pickup/drop-off trips in one van or moves a trip to another van. Each candidate goes through the shared simulator without future closures. The optimizer keeps the best strict improvement in each round and stops at a local optimum or after 256 evaluations, including the baseline. The search alternates between swaps and relocations across vans, skipping identical swaps and equivalent relocations involving adjacent identical trips. Candidates must respect the original forecast finish time. During replay the dispatcher repeats the search over unstarted pairs at each new closure, using the unchanged continuation as the new reference.
 
 ## Shared dispatch presets
 

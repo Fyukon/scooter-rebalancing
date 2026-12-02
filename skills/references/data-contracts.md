@@ -10,7 +10,7 @@ These are the dictionaries and callbacks wired by [run_demo](../../backend/dispa
 |---|---|
 | `id`, `graph` | `id` names the scenario; `graph.nodes` maps node ID to `{x, y, label}` (display coordinates). `graph.edges` maps directed edge ID to `{start, end, km, minutes}`. Endpoints are node IDs; distances are finite and nonnegative; durations are finite and positive. A reverse road needs its own edge. |
 | `zones` | Zone ID → `{node_id, stock, target}`. `stock - target` is available surplus if positive and unmet demand if negative. A zone ID need not equal its node ID. |
-| `vans` | Van ID → `{node_id, capacity, load}`. Counts are in scooters; the brief's vans start empty with capacity 10. |
+| `vans` | Van ID → `{node_id, capacity, load}`. Counts are in scooters; V2 vans start empty with capacity 10. |
 | `deadline_min`, `service_minutes_per_scooter` | Time limit and duration of service per scooter. Servicing a stop takes the rate times its quantity. |
 
 [load_scenario_file(path)](../../backend/scenario_io.py) reads a UTF-8 JSON file containing one `Scenario` and returns a fresh dictionary. It raises `ValueError` with the filename and a field path for schema errors (for example, `graph.edges.BC.end`). Missing `label` uses the node ID in the dashboard. Missing `load` and `service_minutes_per_scooter` default to zero in the simulator. Set `graph.basemap` to `"innopolis"` to use the city backdrop with matching display coordinates. Directed road distances and travel times remain explicit inputs.
