@@ -54,6 +54,11 @@ class ReferenceSimulationTests(unittest.TestCase):
         self.assertEqual(last_frame["vans"]["v1"]["traveled_edges"], ["AB", "BC"])
         self.assert_conserved(result)
 
+    def test_integer_distance_preserves_the_kilometer_above_float_precision(self):
+        self.scenario["graph"]["edges"]["AB"]["km"] = 2**53
+        result = self.run_preset("normal")
+        self.assert_metrics(result, "completed", True, 0, 2**53 + 1, 4)
+
     def test_closure_reroutes_only_the_remaining_path(self):
         result = self.run_preset("detour")
         self.assert_metrics(result, "completed", True, 0, 4, 7)

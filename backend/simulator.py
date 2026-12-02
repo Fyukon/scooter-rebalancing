@@ -2,8 +2,19 @@
 
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
-from math import fsum, inf, isfinite
+from fractions import Fraction
+from math import inf, isfinite
 from typing import Optional
+
+
+def fleet_distance(roads, van_snapshots):
+    """Sum completed road lengths exactly using each input's decimal spelling."""
+    total = 0
+    for van in van_snapshots.values():
+        for edge_id in van["traveled_edges"]:
+            km = roads[edge_id]["km"]
+            total += km if isinstance(km, int) else Fraction(str(km))
+    return total
 
 
 @dataclass
@@ -347,10 +358,9 @@ def simulate(scenario, plan, find_path, events=()):
         status, reason = "completed", None if minute <= deadline else "Completed after the deadline."
     else:
         status, reason = "partial", " ".join(unreachable) or f"Target stocks are short by {final_deficit} scooters."
+    total_distance = fleet_distance(roads, frames[-1]["vans"])
     try:
-        distance = fsum(
-            roads[edge_id]["km"] for van in vans.values() for edge_id in van.traveled_edges
-        )
+        distance = int(total_distance) if total_distance.denominator == 1 else float(total_distance)
     except OverflowError:
         distance = inf
 

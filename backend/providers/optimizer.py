@@ -1,6 +1,9 @@
+from collections import deque
 from copy import deepcopy
-from itertools import combinations, islice, zip_longest
+from itertools import combinations, islice
 from math import inf
+
+from backend.simulator import fleet_distance
 
 
 _MAX_EVALUATIONS = 256  # Includes the baseline evaluation.
@@ -10,12 +13,15 @@ def _score(scenario, result):
     if result["status"] == "invalid":
         return None
 
+    final_frame = result["frames"][-1]
     distance = result["distance_km"]
+    if "vans" in final_frame:
+        distance = fleet_distance(scenario["graph"]["edges"], final_frame["vans"])
     makespan = result["makespan_min"]
     if result["deadline_met"]:
         return (0, distance, makespan)
 
-    stocks = result["frames"][-1]["stocks"]
+    stocks = final_frame["stocks"]
     final_deficit = sum(
         max(0, zone["target"] - stocks[zone_id])
         for zone_id, zone in scenario["zones"].items()
@@ -34,6 +40,10 @@ def _has_paired_stops(stops):
 
 def _swaps(plan, route_index):
     original_stops = plan["routes"][route_index]["stops"]
+    first_trip = original_stops[:2]
+    if all(original_stops[index:index + 2] == first_trip
+           for index in range(2, len(original_stops), 2)):
+        return
     for left, right in combinations(range(0, len(original_stops), 2), 2):
         if original_stops[left:left + 2] == original_stops[right:right + 2]:
             continue
@@ -78,7 +88,7 @@ def _neighbors(plan, vans):
     }
     receivers = paired | dict.fromkeys(sorted(vans.keys() - route_indices.keys()))
 
-    streams = []
+    streams = deque()
     for index in paired.values():
         streams.append(_swaps(plan, index))
         streams.extend(
@@ -86,10 +96,12 @@ def _neighbors(plan, vans):
             for van_id, receiver_index in receivers.items()
             if receiver_index != index
         )
-    for round_candidates in zip_longest(*streams):
-        for candidate in round_candidates:
-            if candidate is not None:
-                yield candidate
+    while streams:
+        stream = streams.popleft()
+        candidate = next(stream, None)
+        if candidate is not None:
+            yield candidate
+            streams.append(stream)
 
 
 def improve_plan(scenario, base_plan, find_path, evaluate_plan):

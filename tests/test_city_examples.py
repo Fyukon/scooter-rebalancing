@@ -63,7 +63,13 @@ class CityExamples(unittest.TestCase):
                     (baseline_metrics["distance_km"], baseline_metrics["makespan_min"]),
                 )
                 if preset == "morning":
-                    self.assertLess(improved_metrics["distance_km"], baseline_metrics["distance_km"])
+                    self.assertEqual(
+                        (baseline_metrics["distance_km"], improved_metrics["distance_km"]), (10, 9)
+                    )
+                else:
+                    self.assertEqual(
+                        (baseline_metrics["makespan_min"], improved_metrics["makespan_min"]), (24, 19)
+                    )
                 self.assertEqual(improved["events"], baseline["events"])
                 self.assertEqual(
                     improved["result"],

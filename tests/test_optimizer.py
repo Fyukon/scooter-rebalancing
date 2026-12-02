@@ -2,7 +2,7 @@ import unittest
 from copy import deepcopy
 from unittest.mock import Mock, patch
 
-from backend.providers.optimizer import improve_plan
+from backend.providers.optimizer import _neighbors, _swaps, improve_plan
 from backend.providers.planner import build_plan
 from backend.providers.routing import find_path
 from backend.simulator import evaluate_plan
@@ -245,6 +245,57 @@ class OptimizerTests(unittest.TestCase):
                 result = evaluate_plan(self.scenario, improved, find_path)
                 self.assertTrue(result["deadline_met"])
                 self.assertEqual(result["distance_km"], distance)
+
+    def test_distinct_routes_with_equal_decimal_distance_keep_the_faster_van(self):
+        scenario = {
+            "graph": {
+                "nodes": {node: {} for node in "AXBSD"},
+                "edges": {
+                    start + end: {"start": start, "end": end, "km": km, "minutes": minutes}
+                    for start, end, km, minutes in (
+                        ("A", "X", 0.1, 1), ("X", "S", 0.2, 1),
+                        ("B", "S", 0.3, 4), ("S", "D", 0.4, 1),
+                    )
+                },
+            },
+            "zones": {
+                "S": {"node_id": "S", "stock": 150, "target": 140},
+                "D": {"node_id": "D", "stock": 0, "target": 10},
+            },
+            "vans": {
+                van: {"node_id": node, "load": 0, "capacity": 10}
+                for van, node in (("v1", "A"), ("v2", "B"))
+            },
+            "deadline_min": 10,
+            "service_minutes_per_scooter": 0,
+        }
+        baseline = build_plan(scenario, find_path)
+        for shorter in (False, True):
+            with self.subTest(shorter=shorter):
+                if shorter:
+                    # Both totals round to 0.7 as floats.
+                    scenario["graph"]["edges"]["BS"]["km"] = 0.29999999999999993
+                improved = improve_plan(scenario, baseline, find_path, evaluate_plan)
+                result = evaluate_plan(scenario, improved, find_path)
+                self.assertEqual(result["distance_km"], 0.7)
+                self.assertEqual(result["makespan_min"], 5 if shorter else 3)
+
+    def test_first_neighbor_copies_only_one_candidate(self):
+        vans = {f"v{i}": {} for i in range(100)}
+        plan = {"routes": [
+            {"van_id": van_id, "stops": self.baseline["routes"][0]["stops"][:2]}
+            for van_id in vans
+        ]}
+        with patch("backend.providers.optimizer.deepcopy", wraps=deepcopy) as copy_plan:
+            next(_neighbors(plan, vans))
+        self.assertEqual(copy_plan.call_count, 1)
+
+    def test_identical_trips_skip_swap_pair_enumeration(self):
+        route = self.baseline["routes"][0]
+        route["stops"] = route["stops"][:2] * 10_000
+        with patch("backend.providers.optimizer.combinations", return_value=iter(())) as pairs:
+            self.assertEqual(list(_swaps(self.baseline, 0)), [])
+        pairs.assert_not_called()
 
     def test_equal_fractional_distance_keeps_the_faster_greedy_plan(self):
         scenario = self.scenario

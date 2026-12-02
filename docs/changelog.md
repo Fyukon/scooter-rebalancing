@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Fix hill climbing review findings and sync main**. Integrated the Innopolis JSON demo from main and preserved both changelog histories. The optimizer generates one candidate at a time in the existing round-robin order and skips pair enumeration for all-identical routes. The simulator preserves exact integer totals, and the optimizer compares exact decimal road sums before using makespan. Added regressions for candidate copies, identical trips, fractional ties, genuine fractional improvements, and large integers. Morning and Evening both reject an identity optimizer through dispatch. All 81 Python tests, the hosted build, and the diff whitespace check passed.
+
 - **Stabilize hill climbing distance ties and sync main**. Integrated the scenario loader and zone balances from main and retained both changelog histories. The simulator sums completed road distances with compensated summation, so equal mileage lets the optimizer prefer the faster plan. Added the fractional-distance regression and required a strict offline distance gain in Morning. All 74 Python tests, five Chromium replay tests, and the hosted build passed. Substituting an identity optimizer failed the Morning assertion.
 
 - **Sync hill climbing with the merged A-star router**. Preserved both changelog histories after PR #11 merged. All five preset metrics matched the published comparison. All 60 Python tests, five Chromium replay tests, and the hosted build passed.
@@ -13,6 +15,12 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 - **Interleave relocations by recipient van**. The optimizer rotates through relocation candidates for each source and recipient within the existing evaluation budget. A three-van regression now finds a 93 km plan that completes at minute 45 with no unmet demand. All 38 Python tests passed.
 
 - **Merge main replay updates into hill climbing**. Integrated the updated dispatch replay from PR #6 and resolved the changelog conflict by retaining both histories. All 37 Python tests passed. Browser playback was not exercised.
+
+- **Clarify deadline outcomes in the scenario demo**: Include the simulator's deadline flag and reason in the JSON summary, and document the fixed BC closure in command help. Make examples a regular Python package to avoid import ambiguity. Added a regression whose 7-minute detour finishes after a 5-minute deadline. All 62 Python tests passed, and the help text was checked.
+
+- **Report invalid scenario demos as CLI errors**: The example command now surfaces the simulator's reason and the input path with a nonzero status when a replay is invalid. Added command-level tests for the renamed BC road and the checked-in detour's route, distance, makespan and deadline deficit. The invalid replay test reproduced the old zero exit code before the fix. All 61 Python tests passed.
+
+- **Add an Innopolis JSON scenario demo**: Added a three-zone JSON fixture and a command to print initial balances and replay the BC closure with the shared planner, router and simulator. The scenario-balance regression now reads that checked-in file. All 59 Python tests passed. The documented command reported surplus 14, deficit 8, and a 4 km detour taking 7 minutes with zero deadline deficit. A temporary copy with an unknown endpoint returned a field-specific error.
 
 - **Verify zone balances are independent across calls**: The JSON scenario test now updates the first surplus and deficit dictionaries and verifies that a second call's results and the scenario remain intact. All 59 Python tests passed. A test double that reuses the same dictionaries triggered the new assertion.
 
