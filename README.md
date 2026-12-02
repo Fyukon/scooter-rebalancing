@@ -8,6 +8,13 @@ python3 server.py
 
 Open http://127.0.0.1:8765. To use another port, pass `--port 8766`. Run the regression checks with `python3 -m unittest -v`.
 
+To run the replay regressions in Chromium with the local HTTP server, use [uv](https://docs.astral.sh/uv/) for the optional Playwright dependency:
+
+```sh
+PLAYWRIGHT_SKIP_BROWSER_GC=1 uv run --no-project --with playwright playwright install chromium
+uv run --no-project --with playwright python -m unittest -v tests.browser_replay
+```
+
 ## City-scale examples
 
 Use the Scenario selector to switch between city operations and the three guided examples. Select a van to follow its assigned stops and highlighted roads. The larger cases use fixed dispatch assignments, nonzero service times and A* routing on a nine-node, 24-edge city map.
