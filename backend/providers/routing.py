@@ -1,46 +1,20 @@
 """A* on directed demo roads with fixed travel times per run."""
 
-from collections import deque
 from heapq import heappop, heappush
 from math import inf, isfinite
 
 
-def _remaining_hops(incoming, goal):
-    """Minimum number of open roads to the goal, independent of display coordinates."""
-    hops = {goal: 0}
-    queue = deque([goal])
-    while queue:
-        node = queue.popleft()
-        for parent in incoming.get(node, ()):
-            if parent not in hops:
-                hops[parent] = hops[node] + 1
-                queue.append(parent)
-    return hops
+def _dominates(first, second):
+    return first[0] <= second[0] and first[1] <= second[1]
 
 
-def _estimated_minutes(elapsed, hops, min_minutes):
-    if not min_minutes:
-        return elapsed
-    if isinstance(elapsed, int) and isinstance(min_minutes, int):
-        return elapsed + hops * min_minutes
-    # Match the route's edge-by-edge rounding: g + (hops * step) can round
-    # above an equally fast route and hide its shorter distance.
-    for _ in range(hops):
-        elapsed += min_minutes
-    return elapsed
-
-
-def find_path(graph, start, end, departure_min, blocked_edges):
-    """Minimize minutes, then kilometers. The fixed period ignores departure_min."""
+def _prepare_roads(graph, end, blocked):
+    """Index open roads and compute a lower bound in minutes at each junction."""
     roads = graph["edges"]
-    unreachable = dict(status="unreachable", edges=[], minutes=[], total_minutes=None, km=0)
-    if start not in graph["nodes"] or end not in graph["nodes"]:
-        return unreachable
-    blocked = set(blocked_edges or ())
     outgoing = {}
-    incoming = {}
-    min_minutes = inf
+    remaining_minutes = {end: 0}
     max_minutes = 0
+    float_minutes = False
     for edge_id in sorted(roads):
         edge = roads[edge_id]
         for endpoint in (edge["start"], edge["end"]):
@@ -51,40 +25,63 @@ def find_path(graph, start, end, departure_min, blocked_edges):
         if not isfinite(edge["km"]) or edge["km"] < 0:
             raise ValueError(f"Road {edge_id} needs a nonnegative finite distance.")
         if edge_id not in blocked:
-            outgoing.setdefault(edge["start"], []).append(edge_id)
-            incoming.setdefault(edge["end"], []).append(edge["start"])
-            min_minutes = min(min_minutes, edge["minutes"])
+            origin = edge["start"]
+            outgoing.setdefault(origin, []).append(edge_id)
+            # A route from a non-goal node must pay for at least its first road.
+            remaining_minutes[origin] = min(remaining_minutes.get(origin, inf), edge["minutes"])
             max_minutes = max(max_minutes, edge["minutes"])
-    hops = _remaining_hops(incoming, end)
-    if start not in hops:
+            float_minutes = float_minutes or not isinstance(edge["minutes"], int)
+    return outgoing, remaining_minutes, max_minutes, float_minutes
+
+
+def find_path(graph, start, end, departure_min, blocked_edges):
+    """Minimize minutes, then kilometers. The fixed period ignores departure_min."""
+    roads = graph["edges"]
+    unreachable = dict(status="unreachable", edges=[], minutes=[], total_minutes=None, km=0)
+    if start not in graph["nodes"] or end not in graph["nodes"]:
+        return unreachable
+    blocked = set(blocked_edges or ())
+    outgoing, remaining_minutes, max_minutes, float_minutes = _prepare_roads(graph, end, blocked)
+    if start not in remaining_minutes:
         return unreachable
     # Beyond binary64's exact integer range a float road can round away whole
     # minutes. Use h = 0 if even a simple path could reach that scale.
-    if len(hops) * max_minutes >= 2**53:
-        min_minutes = 0
-    best = {start: (0, 0)}
+    if float_minutes and len(remaining_minutes) * max_minutes >= 2**53:
+        remaining_minutes = dict.fromkeys(remaining_minutes, 0)
+    best = {start: [(0, 0)]}
     previous = {}
-    queue = [(_estimated_minutes(0, hops[start], min_minutes), 0, 0, start)]
+    queue = [(remaining_minutes[start], 0, 0, start)]
     while queue:
         _, elapsed, distance, node = heappop(queue)
-        if (elapsed, distance) != best[node]:
+        current = (elapsed, distance)
+        if current not in best[node]:
             continue
         if node == end:
             path = []
             while node != start:
-                edge_id = previous[node]
+                node, current, edge_id = previous[node, current]
                 path.append(edge_id)
-                node = roads[edge_id]["start"]
             path.reverse()
             return dict(status="ok", edges=path, minutes=[roads[e]["minutes"] for e in path],
                         total_minutes=elapsed, km=distance)
-        for edge_id in outgoing.get(node, []):
+        for edge_id in outgoing[node]:
             edge = roads[edge_id]
             cost = (elapsed + edge["minutes"], distance + edge["km"])
             dest = edge["end"]
-            if dest in hops and cost < best.get(dest, (inf, inf)):
-                best[dest] = cost
-                previous[dest] = edge_id
-                estimate = _estimated_minutes(cost[0], hops[dest], min_minutes)
-                heappush(queue, (estimate, *cost, dest))
+            if dest not in remaining_minutes:
+                continue
+            candidates = best.get(dest, [])
+            if float_minutes:
+                # A shared suffix can round different elapsed times to a tie.
+                if any(_dominates(candidate, cost) for candidate in candidates):
+                    continue
+                best[dest] = [candidate for candidate in candidates if not _dominates(cost, candidate)]
+                best[dest].append(cost)
+            elif candidates and candidates[0] <= cost:
+                continue
+            else:
+                best[dest] = [cost]
+            previous[dest, cost] = (node, current, edge_id)
+            estimate = cost[0] + remaining_minutes[dest]
+            heappush(queue, (estimate, *cost, dest))
     return unreachable

@@ -33,7 +33,7 @@ Choose One closure under Guided examples. Follow the van as it picks up eight sc
 
 The team selects only algorithms taught in Introduction to AI. This is stricter than the [revised Week 14 brief](skills/references/brief.md), which allows limited use of additional methods. Each proposal must name the problem it solves and cite the lecture, tutorial, lab or assignment that teaches the method. Methods without a course source stay outside the implementation plan, including as comparison solvers.
 
-The demo uses A* from [Lecture 6](docs/course-materials.md#lectures) and [Assignment 1](reference/course_algorithms/01_astar_online_replanning_hw1.py) for each road path, including detours. It minimizes travel time, then kilometers. Its [time estimate](skills/routing/SKILL.md) uses open-road connectivity, not the scale of the map drawing.
+The demo uses A* from [Lecture 6](docs/course-materials.md#lectures) and [Assignment 1](reference/course_algorithms/01_astar_online_replanning_hw1.py) for each road path, including detours. It minimizes travel time, then kilometers. Its [time estimate](skills/routing/SKILL.md) uses the cheapest open road leaving each junction.
 
 ## Repository layout
 

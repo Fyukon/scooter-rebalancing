@@ -9,26 +9,25 @@ from backend.providers.scenario import load_scenario
 
 
 class ProviderTests(unittest.TestCase):
-    def test_goal_changes_which_branch_is_expanded(self):
-        # Both branches can reach both goals. Uniform-cost search expands A and B
-        # before either goal; no entry in this fixture is stale.
-        graph = {"nodes": {n: {} for n in "SABGH"}, "edges": {
-            pair: dict(start=pair[0], end=pair[1], minutes=1, km=1)
-            for pair in ("SA", "SB", "AG", "BH", "GH", "HG")
+    def test_cheapest_open_outgoing_road_guides_expansion(self):
+        graph = {"nodes": {n: {} for n in "SABXG"}, "edges": {
+            pair: dict(start=pair[0], end=pair[1], minutes=minutes, km=1)
+            for pair, minutes in (("SA", 1), ("AG", 20), ("AX", 1), ("XG", 1),
+                                  ("SB", 2), ("BG", 3))
         }}
-        for goal, via in (("G", "A"), ("H", "B")):
-            with self.subTest(goal=goal):
-                popped = []
+        self.assertEqual(find_path(graph, "S", "G", 0, [])["edges"], ["SA", "AX", "XG"])
+        popped = []
 
-                def record_pop(queue):
-                    entry = heappop(queue)
-                    popped.append(entry[-1])
-                    return entry
+        def record_pop(queue):
+            entry = heappop(queue)
+            popped.append(entry[-1])
+            return entry
 
-                with patch("backend.providers.routing.heappop", record_pop):
-                    route = find_path(graph, "S", goal, 0, [])
-                self.assertEqual(route["edges"], ["S" + via, via + goal])
-                self.assertEqual(popped, ["S", via, goal])
+        # A can still reach G via AG, but its only open departure now takes 20 minutes.
+        with patch("backend.providers.routing.heappop", record_pop):
+            route = find_path(graph, "S", "G", 0, ["AX"])
+        self.assertEqual(route["edges"], ["SB", "BG"])
+        self.assertNotIn("A", popped)
 
     def test_zero_route_requires_existing_node(self):
         graph = city_graph(True)
@@ -61,6 +60,17 @@ class ProviderTests(unittest.TestCase):
                 route = find_path(graph, "S", "G", 0, [])
                 self.assertEqual((route["edges"], route["total_minutes"], route["km"]),
                                  (["SX", "XY", "YG"], total, 3))
+
+    def test_equal_final_time_can_favor_later_arrival_at_junction(self):
+        graph = {"nodes": {n: {} for n in "SAXG"}, "edges": {
+            pair: dict(start=pair[0], end=pair[1], minutes=minutes, km=km)
+            for pair, minutes, km in (("SX", 0.3, 10), ("SA", 0.1, 1),
+                                      ("AX", 0.2, 1), ("XG", 1, 1))
+        }}
+        # The longer route arrives earlier at X, but both routes reach G at 1.3.
+        route = find_path(graph, "S", "G", 0, [])
+        self.assertEqual((route["edges"], route["total_minutes"], route["km"]),
+                         (["SA", "AX", "XG"], 1.3, 3))
 
     def test_directed_costs_and_closures(self):
         graph = city_graph(True)

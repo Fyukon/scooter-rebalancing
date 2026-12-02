@@ -4,6 +4,9 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Route with A* using the cheapest open exit**. Estimate remaining minutes from the fastest open exit at each junction. Preserve shorter alternatives when rounding on a shared road can create a time tie. Updated the routing notes and provider tests. All 25 branch tests passed, plus the four routing contract tests from PR #10.
+
+
 - **Pin the verified benchmark archive digest**: Recorded the SHA-256 of the team copy in the benchmark guide. Recounted all 1,000 scenario JSON files and verified the 128-scooter gap in all 83 hard/daytime cases. No archive contents were added to the repository.
 
 - **Correct the audit’s sources, transfer legs and completion reporting**: Restored the revised Week 14 slide numbers and identified how to find the deck and request the reviewed benchmark ZIP. The archive digest is unverified. Corrected the original audit entry’s bold subject. The planning guide now prices the loaded trip from pickup after loading; the defense brief reports no makespan while demand remains unmet. Checked the directed two-minute transfer and a two-stop partial run (2 km, one scooter short), all 24 unit tests, the hosted build and the audit’s relative Markdown links. No runtime code changed.

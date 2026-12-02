@@ -14,7 +14,7 @@ Use this file to record alternatives worth trying. Track each proposal separatel
 
 ## 2026-12-01 · Road routing · Implemented
 
-Owner 3 replaced the demo's Dijkstra search with A* from [Lecture 6](course-materials.md#lectures) and [Assignment 1](../reference/course_algorithms/01_astar_online_replanning_hw1.py). A reverse BFS counts the minimum remaining hops on open roads; pricing each hop at the fastest open road gives a time bound without trusting map coordinates. This adds a pass over the graph per query. In the [two-branch test](../tests/test_providers.py), changing the goal changes which branch A* expands; uniform-cost search expanded both. Fewer forward expansions do not by themselves imply lower total runtime.
+Owner 3 replaced the demo's Dijkstra search with A* from [Lecture 6](course-materials.md#lectures) and [Assignment 1](../reference/course_algorithms/01_astar_online_replanning_hw1.py). A* estimates remaining minutes from the cheapest open road leaving the current node. The estimate is zero at the destination. The router computes this bound while reading the roads, and closures can change it.
 
 `PathResult` still reports minutes first, kilometers to break ties, and unreachable when no open path exists. The simulator calls the same router from the next junction after a closure. In the [closure fixture](../skills/references/integration.md), closing B→C at minute 1 yields B→D→C from B and delivery of all eight scooters at minute 7.
 
@@ -54,7 +54,7 @@ If hill climbing stalls from several different starting plans, team member 4 can
 
 ## 2026-12-01 · Timestamp normalization in simulator.py & A* admissibility guard · Proposed
 
-**Routing decision:** The geometric guard below was considered but is not needed by the [implemented hop-based router](#2026-12-01--road-routing--implemented). The simulator timestamp proposal remains open.
+**Routing decision:** The geometric guard below was considered but is not needed by the [implemented A* router](#2026-12-01--road-routing--implemented). The simulator timestamp proposal remains open.
 
 - **Date, author, module, status:** 2026-12-01 · Owner 3 (Routing) / Owner 5 (Simulator) · `Proposed`
 - **Current behavior & problem:** `backend/simulator.py` advances simulation time using raw `float` equality (`van.exit_min == minute`, `van.service_end == minute`, `closures.pop(minute, [])`, `minute = min(next_actions)`). In IEEE-754 floating-point arithmetic, a departure at `0.3` sorts before a closure timestamp computed as `0.1 + 0.2` (`0.30000000000000004`), allowing a van to enter an edge that should already be closed. The same issue changes deadline scoring: on the normal preset with AB = 0.1 min, BC = 0.2 min and deadline = 0.3 min, the existing engine reports a completed run at 0.30000000000000004 with eight scooters missing at the deadline. The intended result is an on-time delivery with zero deficit. Separately, an `A*` heuristic `straight_line_dist_km / v_max` loses admissibility if `v_max` underestimates the fastest edge speed or uses inconsistent units (e.g., `km/h` instead of `km/min` for minute edge weights).
