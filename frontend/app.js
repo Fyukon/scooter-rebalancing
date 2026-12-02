@@ -90,7 +90,7 @@ function lastMinute() {
 }
 
 function finished() {
-  return view.data !== null && view.minute >= lastMinute() - epsilon;
+  return view.data !== null && view.minute >= lastMinute();
 }
 
 function currentFrame() {
@@ -185,7 +185,7 @@ function selectRoad(id) {
 
 function seek(minute) {
   view.minute = Math.max(0, Math.min(lastMinute(), minute));
-  view.index = Math.max(0, view.data.result.frames.findLastIndex((frame) => frame.minute <= view.minute + epsilon));
+  view.index = Math.max(0, view.data.result.frames.findLastIndex((frame) => frame.minute <= view.minute));
   get("clock").textContent = time(view.minute);
   const horizon = lastMinute();
   timeline.max = horizon;
@@ -228,8 +228,8 @@ function step(direction) {
   pause();
   const frames = view.data.result.frames;
   const target = direction > 0
-    ? frames.find((frame) => frame.minute > view.minute + epsilon)
-    : frames.findLast((frame) => frame.minute < view.minute - epsilon);
+    ? frames.find((frame) => frame.minute > view.minute)
+    : frames.findLast((frame) => frame.minute < view.minute);
   seek(target?.minute ?? 0);
 }
 

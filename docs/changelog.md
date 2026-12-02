@@ -4,6 +4,10 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Integrate dispatch, hill climbing and road-closure replay**. The greedy plan and its optional hill-climbing improvement use the same A* router and closure replay on the server and in the bundled worker. Eight scooters arrive at the inclusive 0.3-minute deadline over roads of 0.1 and 0.2 minutes. A positive leg too small to advance the clock receives no delivery credit. Checked 112 Python tests, 15 Chromium tests, the JSON CLI, four JavaScript entry points, the static build and all five presets with both methods on both transports.
+
+- **Keep replay stock and cargo on the current event frame**. Playback now steps through distinct closure and arrival timestamps in either direction. The dashboard keeps eight scooters aboard until the drop-off frame, even when seeking to the preceding representable minute. The new Chromium regression failed before the fix and passed afterward; all 15 browser tests passed.
+
 - **Compare A* travel times and distances as exact decimal costs**. The heuristic and path ranking share the same time units. Checked the 2 km alternative at 0.3 minutes, a strictly slower alternative, 500 small graphs and the Python suite. Includes the range handling from #16.
 
 - **Skip out-of-range hill climbing candidates**. Keep the valid incumbent when an alternative exceeds the replay distance range. The attempt still counts against the budget. Checked unrelated evaluator errors and the full Python suite.
