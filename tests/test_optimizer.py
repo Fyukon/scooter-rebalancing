@@ -376,6 +376,14 @@ class OptimizerTests(unittest.TestCase):
                 self.assertEqual([r["van_id"] for r in improved["routes"] if r["stops"]], [winner])
                 self.assertEqual((result["distance_km"], result["makespan_min"]), (0.7, minutes))
 
+    def test_wrapping_the_evaluator_preserves_the_strictly_shorter_route(self):
+        scenario = self.two_van_approach_scenario()
+        scenario["graph"]["edges"]["BS"]["km"] = 0.29999999999999993
+        baseline = build_plan(scenario, find_path)
+        wrapped = Mock(wraps=evaluate_plan)
+        improved = improve_plan(scenario, baseline, find_path, wrapped)
+        self.assertEqual([r["van_id"] for r in improved["routes"] if r["stops"]], ["v2"])
+
     def test_equal_custom_prices_keep_the_faster_van_with_or_without_frames(self):
         scenario = self.two_van_approach_scenario()
 

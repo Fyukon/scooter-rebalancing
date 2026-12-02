@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Keep exact route prices through evaluator wrappers**. The simulator attaches the exact fractional fleet total to its numeric price. Hill climbing and the trip reference use that sum directly. Custom price replacements take precedence and JSON still exposes a number. The new wrapped evaluator regression failed before the fix. All 92 Python tests passed afterwards. Checked strict JSON for both methods in all five presets, a deep copy of a fractional price and the staged whitespace diff.
+
 - **Integrate bounded hill climbing and finite replay distances**. Merged #9 at 425941d. Neighbor streams release candidate copies between turns. Simulation rejects a fleet distance outside the browser's finite range. Preserved the comparison and custom evaluator behavior from #16. All 91 Python tests and the staged whitespace check passed.
 
 - **Respect custom evaluator prices when ranking tied trips**. Hill climbing now uses the distance reported by a custom evaluator for every candidate, even when it also returns replay frames. At the same price of 0.7, the 3-minute van beats the 5-minute van. The built-in evaluator and reference still rank by exact road distance. All 89 Python tests and 10 Chromium tests passed. The hosted build passed, and both methods produced matching results across all five presets on HTTP and Pyodide.

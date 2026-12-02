@@ -6,12 +6,12 @@ from time import perf_counter
 from backend.simulator import _ranking_distance, evaluate_plan, simulate
 
 
-def rank(result, scenario=None):
+def rank(result):
     return (
         not result["deadline_met"],
         result["deficit_at_deadline"],
         result["status"] != "completed",
-        _ranking_distance(result, scenario),
+        _ranking_distance(result),
         result["makespan_min"] or 0,
     )
 
@@ -58,7 +58,7 @@ def compare(scenario, plan, closures, find_path, planning_ms, imported=None):
         forecast = evaluate_plan(scenario, assign(order), find_path)
         if count == 1:
             original = forecast
-        if forecast["status"] != "invalid" and (best is None or rank(forecast, scenario) < rank(best, scenario)):
+        if forecast["status"] != "invalid" and (best is None or rank(forecast) < rank(best)):
             best, best_order = forecast, order
     elapsed = (perf_counter() - start) * 1000
     if best is None:
