@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Connect plan comparison to the integration replay**. Combined the dispatch comparison, map and route sheets from #13 with the hill-climbing planner. The reference keeps each van's trip count fixed and replays the same closures. Retained both changelog histories. All 79 Python tests, eight Chromium replay tests and the hosted build passed.
+
 - **Bring hill climbing into the dispatch integration branch**. Combined the current scenario loader and CLI with the optimizer from #9. Dispatch can now improve the greedy plan before simulating closures. Preserved the changelog entries from both parents. All 77 Python tests and the hosted build passed.
 
 - **Clarify deadline outcomes in the scenario demo**: Include the simulator's deadline flag and reason in the JSON summary, and document the fixed BC closure in command help. Make examples a regular Python package to avoid import ambiguity. Added a regression whose 7-minute detour finishes after a 5-minute deadline. All 62 Python tests passed, and the help text was checked.
@@ -34,6 +36,13 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 - **Fix scenario loader review findings**: Duplicate keys and out-of-range JSON numbers now report the full field path. The loader also rejects a service rate whose duration at the largest van capacity would be non-finite. Documented and tested running a custom file with explicit van and zone IDs through the simulator. All 35 tests passed with `python3 -m unittest`, and the documented example completed in 7 minutes over 4 km.
 
 - **Load and validate JSON scenarios**: Added a Python file entry point for the existing Scenario shape. It preserves map data for the Innopolis dashboard and reports invalid values and unknown nodes with the relevant field path. Named presets and closure commands keep their existing dispatch path. All 32 tests passed with `python3 -m unittest -v`. A local Chrome smoke test replayed the JSON-loaded detour and showed the station label from the file, 4 km, 7 minutes and zero deficit.
+- **Compare fixed trips and preserve map proportions**. Added an optional comparison request to dispatch and a dashboard replay selector. Adapted the “Exact check for small instances” proposal to enumerate up to six paired trips with fixed slot counts per van. Score on open roads and replay the same incidents. Validate imported trip orders without calling a model. Use uniform projection, a pixel budget and live stock bars in desktop fullscreen. Checked 48 Python tests, eight Chrome regressions, the hosted build and phone and widescreen screenshots. No model timing or global optimum is claimed.
+
+- **Showed station balances and van cargo in full-screen replay**. Replaced zoom with full-screen controls, persistent scooter counts, transfer feedback and stranded-van markers. Reset collapsed captions and covered expansion during playback. Checked 46 Python tests, seven Chrome regressions, the hosted build and desktop and phone screenshots.
+
+- **Synced map replay with the upstream A* router**. Retained both sets of changelog entries. Rebuilt and checked the standard suite and Chrome replay regressions with the merged router.
+
+- **Expanded the Innopolis map and captioned replay events**. Spaced out nodes and directed lanes, added zoom and pan, and placed timestamped frame events inside the map. Incident descriptions appear first. Opening a crowded frame pauses playback. Checked 44 Python tests, six Chrome replay tests, the hosted build and visual captures at 390 and 1320 px.
 
 - **Sync A* with the baseline planner**. Resolved the changelog conflict and kept the routing and planner entries. The combined branch passed all 46 Python unit tests and the diff whitespace check.
 

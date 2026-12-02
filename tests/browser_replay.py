@@ -48,6 +48,58 @@ class ReplayTests(unittest.TestCase):
         self.el("#close-road").click()
         expect(self.el(f"#road-select option[value={road}]")).to_be_disabled()
 
+    def test_fullscreen_and_captions_follow_the_replay(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.select("morning")
+        self.seek(4.5)
+        rows = self.el("#map-events li")
+        expect(rows.first).to_contain_text("Detour")
+        expect(rows).to_have_count(5)
+        self.el("#play").click()
+        expect(self.el("#play")).to_have_text("Pause")
+        self.el("#map-count").click()
+        expect(self.el("#play")).to_have_text("Play")
+        expect(self.el("#map-count")).to_have_attribute("aria-expanded", "true")
+        button = self.el("#full-map")
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(self.el("#map-task")).to_contain_text("10 scooters aboard")
+        self.el("[data-van=v2]").click()
+        expect(self.el("#map-task")).to_contain_text("Van 2")
+        self.seek(4)
+        expect(rows.first).to_contain_text("Closed")
+        expect(self.el("#map-count")).to_have_attribute("aria-expanded", "false")
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "false")
+        self.select("detour")
+        self.seek(7)
+        expect(self.el("#map-events")).to_contain_text("Delivered 8 to Popov Technopark")
+
+    def test_map_balances_and_load_follow_service_completion(self):
+        self.select("morning")
+        # Capture the text painted on the map, including the cargo and station tags.
+        self.canvas.evaluate("""canvas => {
+            const ctx = canvas.getContext('2d');
+            const paint = ctx.fillText.bind(ctx);
+            ctx.fillText = (text, ...args) => {
+                canvas.labels.push(text);
+                paint(text, ...args);
+            };
+            canvas.labels = [];
+        }""")
+        for minute, extra, aboard in [(1, 18, 0), (2.5, 8, 10), (1, 18, 0)]:
+            self.canvas.evaluate("canvas => canvas.labels = []")
+            self.seek(minute)
+            labels = self.canvas.evaluate("canvas => canvas.labels")
+            self.assertIn(f"Extra {extra}", labels)
+            self.assertIn("Needs 18", labels)
+            self.assertIn(str(aboard), labels)
+            expect(self.el("#map-task")).to_contain_text(f"{aboard} scooters aboard")
+        self.select("unreachable")
+        self.seek(2)
+        self.assertIn("Van 1 · Blocked", self.canvas.evaluate("canvas => canvas.labels"))
+        expect(self.el("#map-task")).to_contain_text("8 scooters aboard")
+
     def test_pause_between_frames_matches_scrubbing_to_the_stopped_clock(self):
         for preset in ("normal", "morning"):  # Mid-edge and mid-service, respectively.
             with self.subTest(preset=preset):
@@ -128,3 +180,25 @@ class ReplayTests(unittest.TestCase):
         expect(self.el("#clock")).to_have_text("01:00")
         expect(self.el("#road-select option[value=BC]")).to_be_disabled()
         self.assertFalse(self.map_has_color(incident_ring), "BC was already closed at 00:00")
+
+    def test_fullscreen_comparison_and_import(self):
+        self.select("morning")
+        self.el("#full-map").click()
+        expect(self.el("#bars")).to_be_visible()
+        self.el("#compare").click()
+        expect(self.el("#compare-status")).to_contain_text("24 orders")
+        self.el("#comparison summary").last.click()
+        self.el("#order").fill("[1,1,1,1]")
+        self.el("#import").click()
+        expect(self.el("#import-status")).to_contain_text("exactly once")
+        self.el("#order").fill("[2,1,3,4]")
+        self.el("#import").click()
+        self.page.get_by_text("Replay imported", exact=True).click()
+        expect(self.el("#road-select")).to_be_disabled()
+        self.el("#restore").click()
+        expect(self.el("#road-select")).to_be_enabled()
+        self.assertAlmostEqual(self.page.evaluate("""() => {
+            const { A, C } = layout.points;
+            const { A: a, C: c } = view.data.scenario.graph.nodes;
+            return (A.x - C.x) / (a.x - c.x) / ((A.y - C.y) / (a.y - c.y));
+        }"""), 1)
