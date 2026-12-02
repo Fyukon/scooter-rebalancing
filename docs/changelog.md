@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Evaluate and swap trips within one van**. The optimizer uses the shared simulator to choose the best single swap of complete pickup and dropoff pairs. It rejects invalid plans, preserves on-time completion, and compares distance before makespan. For late and partial plans, deadline and final deficits take priority. The baseline stays independent. All 26 unit tests passed, including the 7 km to 3 km fixture. Direct dispatch runs in both modes matched on the five built-in presets.
+
 - **Add first hill climbing regression test**. Added a four-zone fixture that verifies the shared evaluator measures 7 km for the baseline and 3 km for the reordered trips, both within the deadline. The test checks that the optimizer preserves the input plan. All 24 existing tests passed. The new test reaches its expected 7 km versus 3 km failure with the current optimizer stub.
 
 ## 2026-12-01
