@@ -196,6 +196,7 @@ function pause() {
 function play() {
   if (view.playing) {
     pause();
+    drawMap();
     renderControls();
     return;
   }
@@ -244,7 +245,7 @@ function renderSnapshot() {
       const delta = event.kind === "pickup" ? -event.quantity : event.quantity;
       stockChanges[id] = { minute: event.minute, delta: delta + (previous?.minute === event.minute ? previous.delta : 0) };
     } else if (event.kind === "closure") {
-      for (const id of event.edge_ids) closedAt[id] = event.minute;
+      for (const id of event.edge_ids) closedAt[id] ??= event.minute;
     }
   }
   const frame = currentFrame();
@@ -267,7 +268,11 @@ function renderUpdate(history) {
   const road = view.data.scenario.graph.edges;
   const important = history.filter(e => !e.van_id || e.van_id === view.selectedVan)
     .filter(e => ["closure", "reroute", "unreachable", "invalid", "pickup", "dropoff", "service_start"].includes(e.kind));
-  const event = frame.events.findLast(e => e.kind === "closure") || important.at(-1);
+  const incident = frame.events.findLast(e => e.kind === "closure");
+  const outcome = incident && frame.events.findLast(e =>
+    e.van_id === view.selectedVan && ["reroute", "unreachable", "invalid"].includes(e.kind)
+  );
+  const event = outcome || incident || important.at(-1);
   let title = "Awaiting dispatch";
   let detail = "Step through the route to follow the next event.";
   let tone = "info";
@@ -278,11 +283,9 @@ function renderUpdate(history) {
       title = event.action === "pickup" ? "Loading scooters" : "Unloading scooters";
       detail = `${vanName(event.van_id)} is handling ${event.quantity} scooters at ${zoneName(event.zone_id)}.`;
     } else if (event.kind === "closure") {
-      const closures = history.filter(e => e.minute === event.minute && e.kind === "closure");
-      const closed = [...new Set(closures.flatMap(e => e.edge_ids))].map(id => nodeName(road[id].start) + " → " + nodeName(road[id].end));
       title = "Road closure reported";
-      detail = closed.join(", ") + ".";
-      if (van?.edge_id) detail += " The van can finish the road it already entered.";
+      detail = "";
+      if (van?.edge_id) detail = "The van can finish the road it already entered.";
       tone = "alert";
     } else if (event.kind === "unreachable" || event.kind === "invalid") {
       title = event.kind === "unreachable" ? "No route to the next stop" : "Plan cannot continue";
@@ -295,6 +298,12 @@ function renderUpdate(history) {
     } else if (event.kind === "pickup" || event.kind === "dropoff") {
       title = event.kind === "pickup" ? "Scooters picked up" : "Delivery recorded";
       detail = `${vanName(event.van_id)} ${event.kind === "pickup" ? "collected" : "delivered"} ${event.quantity} scooters at ${zoneName(event.zone_id)}.`;
+    }
+    if (outcome || event.kind === "closure") {
+      const closures = history.filter(e => e.minute === event.minute && e.kind === "closure");
+      const closed = [...new Set(closures.flatMap(e => e.edge_ids))].map(id => nodeName(road[id].start) + " → " + nodeName(road[id].end));
+      detail = `Closed: ${closed.join(", ")}. ${detail}`.trim();
+      tone = "alert";
     }
   }
   get("dispatch-update").dataset.tone = tone;
@@ -564,7 +573,7 @@ function drawMap() {
   const route = view.data.plan.routes.find(item => item.van_id === view.selectedVan);
   const selected = frame.vans[view.selectedVan];
   const nextStop = route?.stops[selected.next_stop_index + (activeServices[view.selectedVan] ? 1 : 0)];
-  const targetNode = nextStop && view.data.scenario.zones[nextStop.zone_id].node_id;
+  const targetNode = nextStop && view.data.scenario.zones[nextStop.zone_id]?.node_id;
   const stationNodes = new Set(Object.values(view.data.scenario.zones).map((zone) => zone.node_id));
   for (const [id, point] of Object.entries(layout.points)) {
     drawNode(point, nodeName(id), stationNodes.has(id));
@@ -572,7 +581,7 @@ function drawMap() {
 
     const change = stockChanges[id];
     if (!change || change.delta === 0) continue;
-    const age = displayedMinute - change.minute;
+    const age = view.minute - change.minute;
     if (age < 0 || age > .9) continue;
     pen.save();
     pen.globalAlpha = reducedMotion.matches ? 1 : Math.min(1, (1 - age) * 3);

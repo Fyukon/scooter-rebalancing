@@ -2,6 +2,10 @@
 
 Add one entry per commit, in that same commit, under its date (newest first). Start with **the exact commit subject**, then state what this commit changed, in which module, and what changed for its consumers. List the checks actually run and any limits. If one task spans several commits, describe each increment separately. Add corrections as new entries; do not rewrite earlier ones. Record proposals and hypotheses in [solutions_potential.md](solutions_potential.md).
 
+## 2026-12-02
+
+- **Corrected incident and pause feedback in replay**. Show grouped closures alongside the selected van’s outcome, skip unknown destination markers, redraw on pause, expire stock badges by replay time and flash only the first closure. Checked the five cases in Chrome with local and packaged transports, rebuilt the site and ran all 24 Python tests.
+
 ## 2026-12-01
 
 - **Synced the replay with the updated main router**. Integrated the upstream course A* implementation and its tests. Rebuilt the web package and replayed the manual and preset incident checks on both transports.
