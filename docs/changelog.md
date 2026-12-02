@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Show each station balance at shared map nodes**. Group stations by road node and draw a labeled line per zone. Opposite balances remain visible regardless of input order. Checked 11 Chrome regressions including two stations sharing one junction.
+
 - **Keep exact route prices through evaluator wrappers**. The simulator attaches the exact fractional fleet total to its numeric price. Hill climbing and the trip reference use that sum directly. Custom price replacements take precedence and JSON still exposes a number. The new wrapped evaluator regression failed before the fix. All 92 Python tests passed afterwards. Checked strict JSON for both methods in all five presets, a deep copy of a fractional price and the staged whitespace diff.
 
 - **Integrate bounded hill climbing and finite replay distances**. Merged #9 at 425941d. Neighbor streams release candidate copies between turns. Simulation rejects a fleet distance outside the browser's finite range. Preserved the comparison and custom evaluator behavior from #16. All 91 Python tests and the staged whitespace check passed.

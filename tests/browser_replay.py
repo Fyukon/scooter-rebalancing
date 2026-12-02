@@ -255,3 +255,24 @@ class ReplayTests(unittest.TestCase):
             const { A: a, C: c } = view.data.scenario.graph.nodes;
             return (A.x - C.x) / (a.x - c.x) / ((A.y - C.y) / (a.y - c.y));
         }"""), 1)
+
+    def test_shared_station_balances_do_not_cancel(self):
+        self.select("normal")
+        results = self.canvas.evaluate("""canvas => {
+            const ctx = canvas.getContext('2d');
+            const draw = ctx.fillText.bind(ctx);
+            let labels;
+            ctx.fillText = (text, ...args) => { labels.push(text); draw(text, ...args); };
+            const scenario = view.data.scenario;
+            scenario.zones.other = {node_id: 'C', target: 10, stock: 18};
+            currentFrame().stocks.other = 18;
+            const inspect = () => {
+                labels = [];
+                drawMap();
+                return labels.filter(s => s.startsWith('C ·') || s.startsWith('other ·'));
+            };
+            const first = inspect();
+            scenario.zones = Object.fromEntries(Object.entries(scenario.zones).reverse());
+            return [first, inspect()];
+        }""")
+        self.assertEqual(results, [["C · Needs 8", "other · Extra 8"]] * 2)
