@@ -157,3 +157,35 @@ body:has(.expanded) { overflow: hidden; }
   #desk:is(:fullscreen,.expanded) .inspector :is(h2,#action) { font-size: 19px; }
   #desk:is(:fullscreen,.expanded) .counts strong { font-size: 32px; }
 }
+
+#language { background: #244643; color: white; font-size: 14px; padding-inline: 6px; }
+#mission { padding: 8px 18px; color: var(--gold); font-weight: 650; font-variant-numeric: tabular-nums; }
+.legend b { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: #294843; }
+.legend b.need { background: #5b3736; }
+.legend b.extra { background: #21584b; }
+.legend b.path { background: transparent; }
+#group-means { overflow-x: auto; }
+/* Keep the map dimensions stable when captions, loads and next stops change. */
+#feed { height: 48px; flex-shrink: 0; overflow: auto; }
+.vans button span { min-width: 5ch; text-align: center; }
+@media(min-width: 921px) {
+  .inspector { contain: size; overflow: auto; }
+  .field { flex-basis: clamp(370px,calc(100svh - 485px),650px); }
+}
+@media(max-width: 920px) {
+  #results-link { display: none; }
+  #language { margin-left: auto; }
+}
+@media(max-width: 620px) {
+  #mission { padding-inline: 10px; font-size: 14px; }
+  #feed { height: 66px; }
+  nav { gap: 8px; }
+  .brand i { display: none; }
+  #language { padding: 0; min-width: 45px; }
+}
+@media(max-width: 380px) {
+  nav { font-size: 12px; gap: 6px; }
+  #method { font-size: 12px; }
+  #expand { padding-inline: 6px; }
+}
+body:has(#report[hidden]) #results-link { visibility: hidden; }

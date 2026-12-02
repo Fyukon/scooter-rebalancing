@@ -27,7 +27,7 @@ class ReplayTests(unittest.TestCase):
         cls.addClassCleanup(cls.browser.close)
 
     def setUp(self):
-        self.page = self.browser.new_page(reduced_motion="reduce")
+        self.page = self.browser.new_page(reduced_motion="reduce", locale="en-US")
         self.addCleanup(self.page.close)
         self.page.clock.install(time="2026-01-01T00:00:00Z")
         self.page.clock.pause_at("2026-01-01T00:01:00Z")
@@ -290,3 +290,57 @@ class ReplayTests(unittest.TestCase):
         self.el("#detail-body button").first.click()
         expect(self.el("#clock")).to_have_text("2.04 min")
         expect(self.el("#following")).to_contain_text("3 aboard")
+
+    def test_language_switch_keeps_replay_position_and_selection(self):
+        self.page.goto(self.url + "/?case=edge_closure_detour&lang=ru")
+        expect(self.el("#mission")).to_contain_text("Везёт 6")
+        self.el("#time").fill("2")
+        self.el("#station").select_option("d")
+        self.el("#language").select_option("en")
+        expect(self.el("#feed")).to_contain_text("Relay reroute at X")
+        expect(self.el("#clock")).to_have_text("2.00 min")
+        self.el("#language").select_option("ru")
+        expect(self.el("#station")).to_have_value("d")
+        expect(self.el("#clock")).to_have_text("2,00 мин")
+        expect(self.el("#pair-counts .comparison")).to_have_count(2)
+        self.page.get_by_role("link", name="Иннополис", exact=True).first.click()
+        expect(self.el("#language")).to_have_value("ru")
+        expect(self.el("#play")).to_be_enabled()
+        self.select("detour")
+        self.seek(2)
+        self.el("#language").select_option("en")
+        expect(self.el("#scenario")).to_have_value("detour")
+        expect(self.el("#clock")).to_have_text("02:00")
+
+    def test_benchmark_van_moves_continuously_through_junctions(self):
+        self.page.set_viewport_size({"width": 390, "height": 840})
+        self.page.goto(self.url + "/?case=edge_closure_detour")
+        expect(self.el("#case-id")).to_have_text("edge_closure_detour")
+        # The last translated symbol is the selected van, drawn above all other vans.
+        largest_step = self.page.evaluate("""() => {
+            const ctx = document.querySelector('#graph').getContext('2d');
+            const translate = ctx.translate;
+            let previous, point, largest = 0;
+            ctx.translate = function(x, y) {
+                point = {x, y};
+                translate.call(this, x, y);
+            };
+            for (let frame = 0; frame <= 400; frame++) {
+                seek(frame / 50);
+                if (previous) largest = Math.max(largest, Math.hypot(point.x - previous.x, point.y - previous.y));
+                previous = point;
+            }
+            ctx.translate = translate;
+            return largest;
+        }""")
+        self.assertGreater(largest_step, 0)
+        self.assertLess(largest_step, 4)
+
+    def test_unknown_benchmark_id_still_shows_suite_results(self):
+        self.page.goto(self.url + "/?case=unknown")
+        expect(self.el("#message")).to_contain_text("Scenario unavailable")
+        self.el("#results-link").click()
+        expect(self.el("#report")).to_be_visible()
+        expect(self.el("#suite-summary")).to_contain_text("1000")
+        expect(self.el("#download")).to_be_hidden()
+        expect(self.el("#team-report")).to_be_hidden()

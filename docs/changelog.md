@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Localize both maps and stabilize van movement**. Added in-place English and Russian switching, larger symbols, stable station captions and a selected van's current task. Benchmark vans stay on the recorded road. Innopolis cargo tags interpolate between frame positions and leave closure indicators visible. Suite results remain available when a case ID is unknown. Checked 92 Python tests, 15 Chrome regressions, the hosted build and mobile and desktop screenshots. Sampled 33,234 benchmark frames before and after. Dense views omit floating cargo labels. The scored data is unchanged.
+
 - **Replay and compare all Benchmark v2 cases on their own road networks**. Added an adapter for the baseline planner and A*, a pinned offline evaluator export, and a dashboard for 1,000 recorded scenarios. Moved interactive Innopolis to its own page. Full-route verification and paired stops-only comparisons are separate. All 3,000 scored runs completed. Checked 92 Python tests, 12 Chrome regressions, the hosted build, midpoint rendering of all runs, and desktop and phone screenshots. See [Benchmark v2](benchmark-v2.md) for regeneration and limits.
 
 - **Respect custom evaluator prices when ranking tied trips**. Hill climbing now uses the distance reported by a custom evaluator for every candidate, even when it also returns replay frames. At the same price of 0.7, the 3-minute van beats the 5-minute van. The built-in evaluator and reference still rank by exact road distance. All 89 Python tests and 10 Chromium tests passed. The hosted build passed, and both methods produced matching results across all five presets on HTTP and Pyodide.

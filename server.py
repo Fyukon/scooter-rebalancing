@@ -18,6 +18,7 @@ ASSETS = {
     "/benchmark/app.js": ("benchmark/app.js", "text/javascript"),
     "/benchmark/map.js": ("benchmark/map.js", "text/javascript"),
     "/benchmarks/index.json": ("benchmarks/index.json", "application/json"),
+    "/language.js": ("language.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/transport.js": ("transport.js", "text/javascript"),
     "/innopolis.js": ("innopolis.js", "text/javascript"),

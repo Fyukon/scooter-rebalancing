@@ -11,6 +11,7 @@
   const canvases = new WeakMap();
   const epsilon = 1e-8;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
   function project(data, width, height) {
     const schematic = data.nodes.every(node => !Number.isFinite(node.x_km));
@@ -21,11 +22,13 @@
     const top = Math.min(...ys);
     const spanX = Math.max(...xs) - left;
     const spanY = Math.max(...ys) - top;
-    const paddingX = Math.min(90, Math.max(27, width * 0.1));
-    const paddingY = Math.min(60, Math.max(32, height * 0.10));
-    const scale = Math.min((width - paddingX * 2) / (spanX || 1), (height - paddingY * 2) / (spanY || 1));
+    const paddingX = clamp(width * 0.08, 23, 75);
+    const cargoLabel = data.stations.length <= 30 && width >= 450;
+    const topSpace = Math.min(cargoLabel ? 54 : 38, height * 0.34);
+    const bottomSpace = Math.min(40, height * 0.25);
+    const scale = Math.min((width - paddingX * 2) / (spanX || 1), (height - topSpace - bottomSpace) / (spanY || 1));
     const offsetX = (width - spanX * scale) / 2;
-    const offsetY = (height - spanY * scale) / 2 - 5;
+    const offsetY = (height - spanY * scale + topSpace - bottomSpace) / 2;
     const points = new Map(data.nodes.map((node, i) => [node.id, {
       x: offsetX + (xs[i] - left) * scale,
       y: offsetY + (ys[i] - top) * scale,
@@ -41,7 +44,7 @@
       edges.set(edge.id, segment);
       spacing = Math.min(spacing, Math.hypot(segment.to.x - segment.from.x, segment.to.y - segment.from.y));
     }
-    return { points, roads, edges, schematic, scale, spacing };
+    return { points, roads, edges, schematic, scale, spacing, cargoLabel };
   }
 
   function segmentPoint(segment, progress, offset = 0) {
@@ -111,12 +114,13 @@
 
   function mapScale(ctx, geometry, width, height) {
     const x = width < 460 ? 15 : 21;
-    const y = height - 19;
+    const y = height - 15;
     ctx.fillStyle = ink.muted;
     ctx.textBaseline = "middle";
-    ctx.font = "500 10px " + font;
+    ctx.font = "600 11px " + font;
+    const russian = document.documentElement.lang === "ru";
     if (geometry.schematic) {
-      ctx.fillText("Schematic layout", x, y);
+      ctx.fillText(russian ? "Схема дорог" : "Schematic layout", x, y);
       return;
     }
     const distance = [2, 1, 0.5, 0.25, 0.1].find(value => value * geometry.scale < Math.min(64, width * 0.18)) ?? 0.1;
@@ -124,7 +128,7 @@
     line(ctx, { x, y }, { x: end, y }, ink.muted, 1);
     line(ctx, { x, y: y - 2 }, { x, y: y + 2 }, ink.muted, 1);
     line(ctx, { x: end, y: y - 2 }, { x: end, y: y + 2 }, ink.muted, 1);
-    ctx.fillText(distance + " km", end + 7, y);
+    ctx.fillText(russian ? String(distance).replace(".", ",") + " км" : distance + " km", end + 7, y);
   }
 
   function replay(data, result, minute, geometry) {
@@ -150,13 +154,13 @@
         lastVisit = visit;
       }
 
-      const nextEdge = traversals.findIndex(traversal => traversal.arrive_minute > minute + epsilon);
+      const nextEdge = traversals.findIndex(traversal => traversal.arrive_minute > minute);
       const traversal = traversals[nextEdge];
       let point = geometry.points.get(truck.start_node_id);
       let moving = false;
-      if (traversal && traversal.depart_minute <= minute + epsilon) {
+      if (traversal && traversal.depart_minute <= minute) {
         const progress = (minute - traversal.depart_minute) / (traversal.arrive_minute - traversal.depart_minute);
-        point = segmentPoint(geometry.edges.get(traversal.edge_id), Math.max(0, Math.min(1, progress)));
+        point = segmentPoint(geometry.edges.get(traversal.edge_id), clamp(progress, 0, 1));
         moving = true;
       } else {
         const previous = traversals[nextEdge < 0 ? traversals.length - 1 : nextEdge - 1];
@@ -166,7 +170,7 @@
         nextVisit = { station_id: route.unserved_stops[0], edges_traversed: traversals.length };
       }
       return {
-        truck, traversals, nextEdge, nextVisit, lastVisit, point, moving,
+        truck, traversals, nextEdge, nextVisit, lastVisit, point,
         load: lastVisit?.load_after ?? truck.initial_load,
       };
     });
@@ -177,8 +181,8 @@
   }
 
   function upcomingSegment(ctx, segment, active) {
-    line(ctx, segment.from, segment.to, ink.plate, active ? 7 : 5);
-    line(ctx, segment.from, segment.to, ink.gold, active ? 3.25 : 2, active ? [] : [5, 4]);
+    line(ctx, segment.from, segment.to, ink.plate, active ? 8 : 5.5);
+    line(ctx, segment.from, segment.to, ink.gold, active ? 4 : 2.3, active ? [] : [5, 4]);
     const length = Math.hypot(segment.to.x - segment.from.x, segment.to.y - segment.from.y);
     if (length > 32) arrow(ctx, segmentPoint(segment, active ? 0.77 : 0.66), active ? 4.5 : 3.5, ink.gold);
   }
@@ -209,9 +213,8 @@
     }
   }
 
-  function closures(ctx, roads, closed, vans, width, height) {
-    const marks = [];
-    for (const directions of roads.values()) {
+  function closures(ctx, geometry, closed, width, height) {
+    for (const directions of geometry.roads.values()) {
       const blocked = directions.filter(segment => closed.has(segment.edge.id));
       if (!blocked.length) continue;
       const allBlocked = blocked.length === directions.length;
@@ -221,26 +224,20 @@
       const end = segmentPoint(segment, 0.88, offset);
       const anchor = segmentPoint(segment, 0.48, offset);
       const radius = allBlocked ? 8 : 6;
-      let point = anchor;
-      if (vans.some(van => Math.hypot(anchor.x - van.x, anchor.y - van.y) < van.radius + radius + 3)) {
-        const clearance = spot => {
-          if (spot.x < radius || spot.x > width - radius || spot.y < radius || spot.y > height - radius) return -Infinity;
-          return Math.min(...vans.map(van => Math.hypot(spot.x - van.x, spot.y - van.y) - van.radius));
-        };
-        const left = segmentPoint(segment, 0.48, offset - 26);
-        const right = segmentPoint(segment, 0.48, offset + 26);
-        point = clearance(left) >= clearance(right) ? left : right;
-        line(ctx, anchor, point, ink.coral, 1, [2, 3]);
-      }
+      const lift = geometry.spacing < 40 ? 20 : 29;
+      const left = segmentPoint(segment, 0.48, offset - lift);
+      const right = segmentPoint(segment, 0.48, offset + lift);
+      const sides = geometry.cargoLabel && right.y > left.y ? [right, left] : [left, right];
+      const point = sides.find(spot => spot.x >= radius && spot.x <= width - radius &&
+        spot.y >= radius && spot.y <= height - radius) ?? anchor;
+      line(ctx, anchor, point, ink.coral, 1, [2, 3]);
       line(ctx, start, end, ink.coral, 1.7, [3, 4]);
       circle(ctx, point, radius, ink.plate, ink.coral, 1.1);
       const half = radius * 0.32;
       line(ctx, { x: point.x - half, y: point.y - half }, { x: point.x + half, y: point.y + half }, ink.coral, 1.5);
       line(ctx, { x: point.x - half, y: point.y + half }, { x: point.x + half, y: point.y - half }, ink.coral, 1.5);
       if (!allBlocked) arrow(ctx, segmentPoint(segment, 0.76, offset), 3.4, ink.coral);
-      marks.push({ ...point, radius });
     }
-    return marks;
   }
 
   function markerColor(delta) {
@@ -260,11 +257,11 @@
       circle(ctx, point, radius + 5.2, next ? "rgba(255, 210, 123, .14)" : null, next ? ink.gold : ink.text, next ? 2 : 1.4);
     }
     circle(ctx, point, radius + 1.7, ink.plate);
-    circle(ctx, point, radius, delta > 0 ? "#2a5547" : delta < 0 ? "#5b383a" : "#2c494a", color, 1.3);
+    circle(ctx, point, radius, delta > 0 ? "#306650" : delta < 0 ? "#6a4243" : "#345354", color, 1.4);
     if (showNumber && delta) {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "700 " + (radius >= 13 ? 11 : 10) + "px " + font;
+      ctx.font = "700 " + clamp(Math.round(radius * 0.85), 10, 14) + "px " + font;
       ctx.fillStyle = color;
       ctx.fillText(balanceText(delta), point.x, point.y + 0.3);
       ctx.textAlign = "start";
@@ -285,46 +282,15 @@
     return delta > 0 ? "+" + delta : delta < 0 ? "−" + Math.abs(delta) : "";
   }
 
-  function vanPosition(van, existing, stations, width, height) {
+  function vanMark(ctx, van, radius) {
     const point = van.point;
-    const radius = van.selected ? 14 : 9;
-    const otherPoints = [...stations, ...existing];
-    const fromStation = Math.min(...stations.map(station => Math.hypot(point.x - station.x, point.y - station.y) - station.radius));
-    const atStation = fromStation < (van.moving ? radius : 3);
-    const atVan = existing.some(other => Math.hypot(point.x - other.x, point.y - other.y) < other.radius + radius + 3);
-    if (!atStation && !atVan) return point;
-    const strength = van.moving && !atVan ? Math.min(1, (radius - fromStation) / (radius + 5)) : 1;
-    const offset = ((atStation ? 14 : 11) + radius) * strength;
-    const choices = [
-      [0, -1], [1, 0], [0, 1], [-1, 0], [0.73, -0.73], [0.73, 0.73], [-0.73, 0.73], [-0.73, -0.73],
-    ].map(([dx, dy]) => ({ x: point.x + dx * offset, y: point.y + dy * offset }));
-    let best = choices[0];
-    let bestScore = -Infinity;
-    for (const candidate of choices) {
-      if (candidate.x < radius + 5 || candidate.x > width - radius - 5 ||
-          candidate.y < radius + 5 || candidate.y > height - radius - 25) continue;
-      const score = Math.min(28, ...otherPoints.map(item => Math.hypot(candidate.x - item.x, candidate.y - item.y) - item.radius - radius));
-      if (score > bestScore) {
-        bestScore = score;
-        best = candidate;
-      }
-    }
-    return bestScore === -Infinity ? point : best;
-  }
-
-  function vanMark(ctx, van, point, radius) {
     const color = van.selected ? ink.gold : ink.van;
-    if (point !== van.point) {
-      line(ctx, point, van.point, van.selected ? ink.gold : ink.junction, 1, [2, 3]);
-      if (van.moving) circle(ctx, van.point, 2.2, color, ink.plate, 1);
-    }
     if (van.selected) circle(ctx, point, radius + 4, "rgba(255, 210, 123, .14)", "rgba(255, 210, 123, .39)");
-    circle(ctx, point, radius, van.selected ? ink.gold : "#254648", van.selected ? ink.plate : color, 1.5);
+    circle(ctx, point, radius, van.selected ? ink.gold : "#315454", van.selected ? ink.plate : color, 2);
     ctx.save();
     ctx.translate(point.x, point.y);
-    const scale = van.selected ? 0.82 : 0.59;
+    const scale = radius * 0.067;
     ctx.scale(scale, scale);
-    if (van.moving && Math.cos(van.point.angle) < -0.3) ctx.scale(-1, 1);
     ctx.strokeStyle = van.selected ? ink.background : color;
     ctx.lineWidth = 1.65;
     ctx.beginPath();
@@ -349,34 +315,46 @@
       Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   }
 
-  function label(ctx, item, occupied, width, height) {
-    const compact = width < 460;
-    const { point, radius, caption, value, color, id } = item;
-    const h = compact ? 19 : 23;
-    const gap = radius + (item.emphasis ? 8 : 5);
-    ctx.font = "650 " + (compact ? 10 : 11) + "px " + font;
-    const captionWidth = ctx.measureText(caption).width;
-    const w = Math.ceil(captionWidth + (value ? ctx.measureText(value).width + 7 : 0) + 13);
-    const top = { x: point.x - w / 2, y: point.y - gap - h, w, h };
-    const bottom = { x: point.x - w / 2, y: point.y + gap, w, h };
-    const left = { x: point.x - gap - w, y: point.y - h / 2, w, h };
-    const right = { x: point.x + gap, y: point.y - h / 2, w, h };
-    const choices = point.y < (height - 10) / 2 ? [top, bottom, right, left] : [bottom, top, right, left];
+  function stationLabelAnchor(point, radius, footprint, width, height, chipHeight, junction) {
+    const gap = radius + 5;
+    const reserve = junction ? 17 : 46;
+    const w = junction ? 25 : 52;
+    const dy = gap + chipHeight / 2;
+    const dx = gap + w / 2;
+    const outward = point.y < height / 2 ? -1 : 1;
+    const offsets = [
+      [0, outward * dy], [0, -outward * dy], [dx, 0], [-dx, 0],
+      [w / 2, outward * dy], [-w / 2, outward * dy], [w / 2, -outward * dy], [-w / 2, -outward * dy],
+    ];
     let best;
     let bestScore = Infinity;
-    for (const box of choices) {
-      box.x = Math.min(width - box.w - 6, Math.max(6, box.x));
-      if (box.y < 6 || box.y + box.h > height - 28) continue;
-      const score = occupied.reduce((sum, other) => sum + overlap(box, other), 0);
+    // Score against fixed graph positions so playing or seeking never moves a station caption.
+    for (const [x, y] of offsets) {
+      const center = { x: clamp(point.x + x, reserve, width - reserve), y: point.y + y };
+      const box = { x: center.x - w / 2, y: center.y - chipHeight / 2, w, h: chipHeight };
+      if (box.y < 6 || box.y + chipHeight > height - 27) continue;
+      const score = footprint.reduce((sum, mark) => sum + overlap(box, mark), 0);
       if (score < bestScore) {
         bestScore = score;
-        best = box;
+        best = center;
       }
     }
-    if (!best || (bestScore > 0 && !item.emphasis)) return null;
-    occupied.push({ x: best.x - 3, y: best.y - 3, w: w + 6, h: h + 6 });
+    return best ?? { x: point.x, y: Math.min(height - 37, point.y + dy) };
+  }
+
+  function label(ctx, item, center, width, fixedWidth) {
+    const compact = width < 460;
+    const { caption, value, color, id } = item;
+    const h = compact ? 20 : 24;
+    ctx.font = "700 " + (compact ? 11 : 12) + "px " + font;
+    const captionWidth = ctx.measureText(caption).width;
+    const textWidth = captionWidth + (value ? ctx.measureText(value).width + 6 : 0);
+    const w = fixedWidth ?? Math.ceil(textWidth + 14);
+    const x = center.x - w / 2;
+    const y = center.y - h / 2;
+    const textX = center.x - textWidth / 2;
     ctx.beginPath();
-    ctx.roundRect(best.x, best.y, w, h, h / 2);
+    ctx.roundRect(x, y, w, h, h / 2);
     ctx.fillStyle = ink.plate;
     ctx.fill();
     ctx.strokeStyle = item.emphasis ? color : "#4b6c66";
@@ -384,12 +362,12 @@
     ctx.stroke();
     ctx.textBaseline = "middle";
     ctx.fillStyle = item.emphasis ? color : ink.text;
-    ctx.fillText(caption, best.x + 7, best.y + h / 2 + 0.5);
+    ctx.fillText(caption, textX, center.y + 0.5);
     if (value) {
       ctx.fillStyle = item.valueColor ?? color;
-      ctx.fillText(value, best.x + 14 + captionWidth, best.y + h / 2 + 0.5);
+      ctx.fillText(value, textX + captionWidth + 6, center.y + 0.5);
     }
-    return { ...best, id };
+    return { x, y, w, h, id };
   }
 
   function draw(canvas, data, result, minute = 0, truckId, stationId, decisions = []) {
@@ -416,9 +394,11 @@
       ? previous.geometry : project(data, width, height);
     const dense = data.stations.length > 30;
     const sparse = data.stations.length < 10;
-    const showNumber = !sparse && geometry.spacing >= 45;
-    const radius = sparse ? (width < 460 ? 10 : 13) : showNumber
-      ? Math.min(13, geometry.spacing * 0.225) : Math.min(8.5, Math.max(5.5, geometry.spacing * 0.15));
+    const compact = width < 460;
+    const chipHeight = compact ? 20 : 24;
+    const showNumber = !sparse && geometry.spacing >= (compact ? 43 : 34);
+    const radius = sparse ? (compact ? 12 : 16) : showNumber
+      ? clamp(geometry.spacing * 0.32, 11, 17) : clamp(geometry.spacing * 0.23, 7, 12);
     const { stock, recent, vans, closed } = replay(data, result, minute, geometry);
     const active = vans.find(van => van.truck.id === truckId);
     const nextId = active?.nextVisit?.station_id;
@@ -428,53 +408,50 @@
         station, point: geometry.points.get(station.node_id), radius,
         delta: stock.get(station.id) - station.target,
         selected: station.id === stationId, next: station.id === nextId, flash,
-        flashLabel: flash && (width >= 460 || flash.truckId === truckId),
+        flashLabel: flash && ((sparse && !compact) || flash.truckId === truckId),
       };
     });
     const stationMarks = stations.map(({ point, station, radius }) => ({ ...point, radius, id: { stationId: station.id } }));
-    const vanMarks = [];
     const sortedVans = active ? [active, ...vans.filter(van => van !== active)] : vans;
-    for (const van of sortedVans) {
+    const vanMarks = sortedVans.map(van => {
       van.selected = van === active;
-      const spot = vanPosition(van, vanMarks, stationMarks, width, height);
-      vanMarks.push({ ...spot, radius: van.selected ? 14 : 9, van, spot, id: { truckId: van.truck.id } });
-    }
+      const vanRadius = van.selected ? (compact ? 16 : 21) : (compact ? 11 : 13);
+      return { ...van.point, radius: vanRadius, van, id: { truckId: van.truck.id } };
+    });
 
     background(ctx, width, height);
     mapScale(ctx, geometry, width, height);
     for (const directions of geometry.roads.values()) {
       const [segment] = directions;
-      line(ctx, segment.from, segment.to, ink.road, dense ? 1.35 : sparse ? 2.7 : 1.9);
+      line(ctx, segment.from, segment.to, ink.road, dense ? 1.65 : sparse ? 3 : 2);
       if (directions.length === 1) arrow(ctx, segmentPoint(segment, 0.62), 3.5, ink.junction);
     }
     drawLeg(ctx, active, geometry.edges, decisions, minute);
-    const closureMarks = closures(ctx, geometry.roads, closed, vanMarks, width, height);
+    closures(ctx, geometry, closed, width, height);
     const stationNodes = new Set(data.stations.map(station => station.node_id));
     const junctions = [];
     for (const [id, point] of geometry.points) {
       if (stationNodes.has(id)) continue;
       const radius = sparse ? 3.5 : 2.4;
       circle(ctx, point, radius, ink.junction, ink.plate);
-      if (geometry.schematic) junctions.push({ id, point, radius });
+      if (geometry.schematic) junctions.push({ id, point });
     }
     stations.forEach(marker => stationMark(ctx, marker, minute, reducedMotion.matches, showNumber));
-    [...vanMarks].reverse().forEach(mark => vanMark(ctx, mark.van, mark.spot, mark.radius));
-
-    const occupied = [...stationMarks, ...vanMarks, ...closureMarks].map(mark => {
-      const margin = mark.radius + 4;
+    const footprint = stationMarks.map(mark => {
+      const margin = mark.radius + 3;
       return { x: mark.x - margin, y: mark.y - margin, w: margin * 2, h: margin * 2 };
     });
-    const labels = [];
-    if (active) {
-      const mark = vanMarks[0];
-      labels.push(label(ctx, {
-        point: mark, radius: mark.radius, caption: active.truck.id.toUpperCase(),
-        value: active.load + "/" + active.truck.capacity, color: ink.gold, emphasis: true, id: mark.id,
-      }, occupied, width, height));
+    const selectedStation = stations.find(marker => marker.selected);
+    const selectedAnchor = selectedStation && stationLabelAnchor(
+      selectedStation.point, selectedStation.radius, footprint, width, height, chipHeight, false,
+    );
+    if (selectedAnchor) {
+      footprint.push({ x: selectedAnchor.x - 34, y: selectedAnchor.y - chipHeight / 2, w: 68, h: chipHeight });
     }
+    const labels = [];
     const prioritized = [...stations].sort((a, b) => (
-      Number(b.next) * 4 + Number(b.selected) * 2 + Number(Boolean(b.flashLabel)) -
-      Number(a.next) * 4 - Number(a.selected) * 2 - Number(Boolean(a.flashLabel))
+      Number(a.next) * 4 + Number(a.selected) * 2 + Number(Boolean(a.flashLabel)) -
+      Number(b.next) * 4 - Number(b.selected) * 2 - Number(Boolean(b.flashLabel))
     ));
     for (const marker of prioritized) {
       const { station, point, radius, delta, next, selected, flash, flashLabel } = marker;
@@ -485,19 +462,31 @@
         value = [flash.pickup ? "↑" + flash.pickup : "", flash.drop ? "↓" + flash.drop : ""].filter(Boolean).join(" ");
         valueColor = flash.drop ? ink.mint : ink.coral;
       }
+      const center = selected ? selectedAnchor : stationLabelAnchor(point, radius, footprint, width, height, chipHeight, false);
       labels.push(label(ctx, {
-        point, radius, caption: station.id, value, valueColor,
+        caption: station.id, value, valueColor,
         color: next ? ink.gold : selected ? ink.text : valueColor,
         emphasis: next || selected || Boolean(flashLabel), id: { stationId: station.id },
-      }, occupied, width, height));
+      }, center, width));
     }
     for (const junction of junctions) {
-      label(ctx, {
-        point: junction.point, radius: junction.radius, caption: junction.id,
-        color: ink.muted, emphasis: true,
-      }, occupied, width, height);
+      const center = stationLabelAnchor(junction.point, compact ? 16 : 21, footprint, width, height, chipHeight, true);
+      label(ctx, { caption: junction.id, color: ink.muted, emphasis: true }, center, width);
     }
-    canvases.set(canvas, { data, geometry, width, height, labels: labels.filter(Boolean), marks: [...vanMarks, ...stationMarks] });
+    [...vanMarks].reverse().forEach(mark => vanMark(ctx, mark.van, mark.radius));
+    if (active && geometry.cargoLabel) {
+      const mark = vanMarks[0];
+      const w = compact ? 70 : 79;
+      const center = {
+        x: clamp(mark.x, w / 2 + 6, width - w / 2 - 6),
+        y: mark.y - mark.radius - 6 - chipHeight / 2,
+      };
+      labels.push(label(ctx, {
+        caption: active.truck.id.toUpperCase(), value: active.load + "/" + active.truck.capacity,
+        color: ink.gold, emphasis: true, id: mark.id,
+      }, center, width, w));
+    }
+    canvases.set(canvas, { data, geometry, width, height, labels, marks: [...vanMarks, ...stationMarks] });
   }
 
   function hit(canvas, event) {

@@ -406,3 +406,13 @@ body:has(.expanded-map) { overflow: hidden; }
   #compare { margin: 0; }
   .network:is(:fullscreen, .expanded-map) .city-map { flex-basis: 590px; }
 }
+
+.topbar-inner #language { width: auto; min-width: 54px; height: 44px; padding: 4px 6px; }
+.topbar-inner { flex-wrap: wrap; height: auto; min-height: 54px; }
+@media (max-width: 520px) {
+  .topbar-inner { gap: 5px; padding-block: 4px; }
+  .topbar-inner :is(a,.reset) { font-size: 13px; }
+  .topbar-inner .reset { padding-inline: 4px; }
+  .topbar-inner .brand-icon { display: none; }
+}
+.run-settings .setting,.setting select { min-width: 0; max-width: 100%; }

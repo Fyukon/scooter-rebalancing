@@ -28,17 +28,21 @@ const view = {
 };
 
 const eventTitles = {
-  arrive: "Van arrived",
-  closure: "Road closure",
-  deadline: "Deadline reached",
-  depart: "Van departed",
-  dropoff: "Scooters dropped off",
-  invalid: "Run error",
-  pickup: "Scooters picked up",
-  reroute: "Remaining route replanned",
-  service_start: "Service started",
-  unreachable: "Destination unreachable",
+  arrive: ["Van arrived", "Фургон прибыл"],
+  closure: ["Road closure", "Перекрытие"],
+  deadline: ["Deadline reached", "Срок истёк"],
+  depart: ["Van departed", "Фургон выехал"],
+  dropoff: ["Scooters dropped off", "Самокаты доставлены"],
+  invalid: ["Run error", "Ошибка"],
+  pickup: ["Scooters picked up", "Самокаты забраны"],
+  reroute: ["Remaining route replanned", "Маршрут перестроен"],
+  service_start: ["Service started", "Начало обслуживания"],
+  unreachable: ["Destination unreachable", "Нет пути до станции"],
 };
+
+function eventTitle(kind) {
+  return eventTitles[kind] && tr(...eventTitles[kind]);
+}
 
 const roads = {
   open: { color: "#93a9b5", width: 2.5, dash: [] },
@@ -61,24 +65,56 @@ function time(minute) {
 }
 
 function measure(number, unit) {
-  return `${new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(number)} ${unit}`;
+  return `${new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 2 }).format(number)} ${tr(unit, unit === "km" ? "км" : "мин")}`;
+}
+
+const landmarksRu = {
+  "Campus 5": "Кампус 5", University: "Университет", "Robotics Center": "Центр робототехники",
+  "Sports Complex": "Спорткомплекс", "Kindergarten 2": "Детсад № 2", "Popov Technopark": "Технопарк Попова",
+  "City Park": "Городской парк", "Art Space": "Артспейс", "Tsentralnaya St": "ул. Центральная",
+};
+
+const pluralsRu = new Intl.PluralRules("ru");
+
+function countRu(n, one, few, many) {
+  return n + " " + ({one, few, many}[pluralsRu.select(n)] || few);
+}
+
+function scootersRu(n) {
+  return countRu(n, "самокат", "самоката", "самокатов");
+}
+
+function eventCount(n) {
+  return tr(n === 1 ? "1 event" : n + " events", countRu(n, "событие", "события", "событий"));
 }
 
 function nodeName(id) {
-  return view.data.scenario.graph.nodes[id]?.label || id;
+  const label = view.data.scenario.graph.nodes[id]?.label || id;
+  return tr(label, landmarksRu[label] || label);
 }
 
 function zoneName(id) {
   return nodeName(view.data.scenario.zones[id]?.node_id) || id;
 }
 
+function localReason(reason) {
+  if (!reason || document.documentElement.lang !== "ru") return reason;
+  return reason
+    .replace(/Van (\S+) cannot reach zone (\S+) from (\w+)\./g,
+      (_, van, zone, origin) => `${vanName(van)} · нет пути ${nodeName(origin)} → ${zoneName(zone)}.`)
+    .replace(/Deadline reached with a deficit of (\d+) scooters\./, "Срок истёк. Дефицит — $1.")
+    .replace(/Target stocks are short by (\d+) scooters\./, "Дефицит на станциях — $1.")
+    .replace("Completed after the deadline.", "Задание выполнено с опозданием.")
+    .replace("Use each trip number exactly once.", "Укажите номер каждого рейса ровно один раз.");
+}
+
 function vanName(id) {
   const number = /^v(\d+)$/i.exec(id)?.[1];
-  return number ? `Van ${number}` : id;
+  return number ? `${tr("Van", "Фургон")} ${number}` : id;
 }
 
 function actionName(action) {
-  return action === "pickup" ? "Pick up" : "Drop off";
+  return action === "pickup" ? tr("Pick up", "Забрать") : tr("Drop off", "Доставить");
 }
 
 function lastMinute() {
@@ -107,7 +143,7 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
   renderControls();
   try {
     const data = await requestRun({ preset, method, events });
-    if (!data.result?.frames?.length) throw new Error("The simulator returned no snapshots.");
+    if (!data.result?.frames?.length) throw new Error(tr("The simulator returned no snapshots.", "Симулятор не вернул кадры."));
     view.comparison = null;
     view.alternate = false;
     get("restore").hidden = true;
@@ -116,31 +152,39 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
     Object.assign(view, { data, preset, method, customEvents: events, selectedRoad: road });
     const vans = Object.keys(data.scenario.vans);
     if (!vans.includes(view.selectedVan)) view.selectedVan = vans[0] ?? null;
-    const edges = Object.entries(data.scenario.graph.edges);
-    const options = edges.map(([id, edge]) => new Option(`${id} · ${nodeName(edge.start)} → ${nodeName(edge.end)} · ${edge.minutes} min`, id));
-    roadSelect.replaceChildren(new Option("Select a directed road", ""), ...options);
-    roadSelect.value = road;
-    const nodeCount = Object.keys(data.scenario.graph.nodes).length;
-    get("map").classList.toggle("city-map", nodeCount > 4);
-    get("network-summary").textContent = `${nodeCount} nodes · ${edges.length} roads · ${Object.values(data.scenario.zones).reduce((sum, z) => sum + z.stock, 0)} scooters`;
-    get("replay-end").textContent = time(lastMinute());
-    const drops = data.plan.routes.flatMap(route => route.stops).filter(stop => stop.action === "dropoff");
-    const goal = drops.reduce((sum, stop) => sum + stop.quantity, 0);
-    const destinations = new Set(drops.map(stop => stop.zone_id)).size;
-    get("mission").textContent = drops.length
-      ? `Deliver ${goal} scooters to ${destinations} ${destinations === 1 ? "station" : "stations"} within ${data.scenario.deadline_min} minutes.`
-      : "Follow the assigned vans and their stops.";
+    renderScenario();
     seek(minute);
   } catch (error) {
-    get("notice").textContent = `Could not load the run. ${error.message}`;
+    get("notice").textContent = tr("Could not load the run. ", "Не удалось загрузить сценарий. ") + localReason(error.message);
     get("notice").hidden = false;
     get("retry").onclick = () => loadRun({preset, method, events, minute, road});
     get("retry").hidden = false;
-    if (!view.data) get("network-summary").textContent = "Scenario unavailable.";
+    if (!view.data) get("network-summary").textContent = tr("Scenario unavailable.", "Сценарий недоступен.");
   } finally {
     view.loading = false;
     renderControls();
   }
+}
+
+function renderScenario() {
+  const {data, selectedRoad: road} = view;
+  const edges = Object.entries(data.scenario.graph.edges);
+  const options = edges.map(([id, edge]) => new Option(`${id} · ${nodeName(edge.start)} → ${nodeName(edge.end)} · ${edge.minutes} ${tr("min", "мин")}`, id));
+  roadSelect.replaceChildren(new Option(tr("Select a directed road", "Выберите направление"), ""), ...options);
+  roadSelect.value = road;
+  const nodeCount = Object.keys(data.scenario.graph.nodes).length;
+  get("map").classList.toggle("city-map", nodeCount > 4);
+  const stock = Object.values(data.scenario.zones).reduce((sum, z) => sum + z.stock, 0);
+  get("network-summary").textContent = tr(`${nodeCount} nodes · ${edges.length} roads · ${stock} scooters`,
+    `${countRu(nodeCount, "узел", "узла", "узлов")} · ${countRu(edges.length, "дорога", "дороги", "дорог")} · ${scootersRu(stock)}`);
+  get("replay-end").textContent = time(lastMinute());
+  const drops = data.plan.routes.flatMap(route => route.stops).filter(stop => stop.action === "dropoff");
+  const goal = drops.reduce((sum, stop) => sum + stop.quantity, 0);
+  const destinations = new Set(drops.map(stop => stop.zone_id)).size;
+  get("mission").textContent = drops.length
+    ? tr(`Deliver ${goal} scooters to ${destinations} ${destinations === 1 ? "station" : "stations"} within ${data.scenario.deadline_min} minutes.`,
+      `Доставить ${scootersRu(goal)} на ${countRu(destinations, "станцию", "станции", "станций")} за ${data.scenario.deadline_min} мин.`)
+    : tr("Follow the assigned vans and their stops.", "Следите за движением фургонов и их остановками.");
 }
 
 function renderControls() {
@@ -156,7 +200,7 @@ function renderControls() {
   get("reset").disabled = view.loading;
   const playButton = get("play");
   playButton.disabled = !ready || view.loading || lastMinute() <= 0;
-  playButton.lastElementChild.textContent = view.playing ? "Pause" : finished() ? "Replay" : "Play";
+  playButton.lastElementChild.textContent = view.playing ? tr("Pause", "Пауза") : finished() ? tr("Replay", "Повтор") : tr("Play", "Старт");
   playButton.firstElementChild.classList.toggle("pause", view.playing);
   get("previous").disabled = !ready || view.loading || view.minute <= 0;
   get("next").disabled = !ready || view.loading || finished();
@@ -168,8 +212,8 @@ function renderControls() {
 
   const pill = get("run-state");
   const result = view.data?.result;
-  const endStatus = result?.status === "completed" ? "Completed" : result?.status === "partial" ? "Incomplete" : "Invalid";
-  const stateLabel = view.loading ? "Loading" : !ready ? "Unavailable" : finished() ? endStatus : view.playing ? "Playing" : "Paused";
+  const endStatus = result?.status === "completed" ? tr("Completed", "Готово") : result?.status === "partial" ? tr("Incomplete", "Не завершён") : tr("Invalid", "Ошибка");
+  const stateLabel = view.loading ? tr("Loading", "Загрузка") : !ready ? tr("Unavailable", "Недоступен") : finished() ? endStatus : view.playing ? tr("Playing", "Идёт показ") : tr("Paused", "Пауза");
   pill.lastElementChild.textContent = stateLabel;
   pill.classList.toggle("problem", (!ready && !view.loading) || (finished() && (!result.deadline_met || result.status !== "completed")));
 }
@@ -189,7 +233,7 @@ function seek(minute) {
   timeline.max = horizon;
   timeline.value = view.minute;
   timeline.style.setProperty("--progress", `${(horizon ? view.minute / horizon : 0) * 100}%`);
-  timeline.setAttribute("aria-valuetext", `${time(view.minute)} elapsed`);
+  timeline.setAttribute("aria-valuetext", tr(`${time(view.minute)} elapsed`, `Прошло ${time(view.minute)}`));
   if (view.renderedFrame !== currentFrame() || view.renderedFinish !== finished()) renderSnapshot();
   renderControls();
   drawMap();
@@ -275,25 +319,26 @@ function mapCaption(event) {
   const edges = view.data.scenario.graph.edges;
   const location = event.zone_id && zoneName(event.zone_id);
   switch (event.kind) {
-    case "depart": return `Heading to ${nodeName(edges[event.edge_id].end)}`;
-    case "arrive": return `Arrived at ${nodeName(event.node_id)}`;
+    case "depart": return `${tr("Heading to", "В пути →")} ${nodeName(edges[event.edge_id].end)}`;
+    case "arrive": return `${tr("Arrived at", "Прибыл ·")} ${nodeName(event.node_id)}`;
     case "pickup":
     case "dropoff": {
       const action = event.kind === "pickup" ? `Picked up ${event.quantity} at` : `Delivered ${event.quantity} to`;
-      return `${action} ${location} · ${event.load_before} → ${event.load_after} aboard`;
+      return tr(`${action} ${location} · ${event.load_before} → ${event.load_after} aboard`,
+        `${event.kind === "pickup" ? "Забрал" : "Доставил"} ${event.quantity} · ${location} · груз ${event.load_before} → ${event.load_after}`);
     }
     case "service_start":
-      return `${event.action === "pickup" ? "Loading" : "Unloading"} ${event.quantity} at ${location}`;
+      return `${event.action === "pickup" ? tr("Loading", "Погрузка") : tr("Unloading", "Разгрузка")} ${event.quantity} ${tr("at", "·")} ${location}`;
     case "closure": {
       const roads = event.edge_ids.map(id => `${nodeName(edges[id].start)} → ${nodeName(edges[id].end)}`);
-      return "Closed · " + roads.join(", ");
+      return tr("Closed · ", "Перекрыто · ") + roads.join(", ");
     }
     case "reroute": {
       const first = edges[event.remaining_edges_after[0]];
-      return first ? "Detour via " + nodeName(first.end) : "No detour available";
+      return first ? tr("Detour via ", "Объезд через ") + nodeName(first.end) : tr("No detour available", "Нет объезда");
     }
-    case "unreachable": return `Cannot reach ${location}`;
-    default: return event.message;
+    case "unreachable": return tr(`Cannot reach ${location}`, `Нет пути · ${location}`);
+    default: return localReason(event.message);
   }
 }
 
@@ -301,7 +346,7 @@ function renderMapEvents(frame) {
   const list = get("map-events");
   const count = frame.events.length;
   get("map-time").textContent = time(frame.minute);
-  get("map-count").textContent = count === 1 ? "1 event" : `${count} events`;
+  get("map-count").textContent = eventCount(count);
   const urgent = e => ["unreachable", "invalid", "closure", "reroute"].includes(e.kind);
   const events = [...frame.events].sort((a, b) => Number(urgent(b)) - Number(urgent(a)));
   list.replaceChildren(...events.map(event => {
@@ -310,7 +355,7 @@ function renderMapEvents(frame) {
     row.append(mapCaption(event));
     return row;
   }));
-  if (!count) list.append(node("li", "", "No activity at this time"));
+  if (!count) list.append(node("li", "", tr("No activity at this time", "Событий нет")));
   get("map-count").setAttribute("aria-expanded", "false");
   list.classList.remove("expanded");
   list.scrollTop = 0;
@@ -341,41 +386,44 @@ function renderUpdate(history) {
     e.van_id === view.selectedVan && ["reroute", "unreachable", "invalid"].includes(e.kind)
   );
   const event = outcome || incident || important.at(-1);
-  let title = "Awaiting dispatch";
-  let detail = "Step through the route to follow the next event.";
+  let title = tr("Awaiting dispatch", "Ожидаем отправки");
+  let detail = tr("Step through the route to follow the next event.", "Перейдите к следующему событию на маршруте.");
   let tone = "info";
   if (event) {
-    title = eventTitles[event.kind];
-    detail = event.message;
+    title = eventTitle(event.kind);
+    detail = localReason(event.message);
     if (event.kind === "service_start") {
-      title = event.action === "pickup" ? "Loading scooters" : "Unloading scooters";
-      detail = `${vanName(event.van_id)} is handling ${event.quantity} scooters at ${zoneName(event.zone_id)}.`;
+      title = event.action === "pickup" ? tr("Loading scooters", "Погрузка самокатов") : tr("Unloading scooters", "Разгрузка самокатов");
+      detail = tr(`${vanName(event.van_id)} is handling ${event.quantity} scooters at ${zoneName(event.zone_id)}.`,
+        `${vanName(event.van_id)} ${event.action === "pickup" ? "забирает" : "выгружает"} ${scootersRu(event.quantity)} · ${zoneName(event.zone_id)}.`);
     } else if (event.kind === "closure") {
-      title = "Road closure reported";
+      title = tr("Road closure reported", "Дорога перекрыта");
       detail = "";
-      if (van?.edge_id) detail = "The van can finish the road it already entered.";
+      if (van?.edge_id) detail = tr("The van can finish the road it already entered.", "Фургон может проехать до конца участка, на который уже въехал.");
       tone = "alert";
     } else if (event.kind === "unreachable" || event.kind === "invalid") {
-      title = event.kind === "unreachable" ? "No route to the next stop" : "Plan cannot continue";
-      detail = event.kind === "unreachable" && van ? `${vanName(view.selectedVan)} is at ${nodeName(van.node_id)} with ${van.load} scooters onboard.` : event.message;
+      title = event.kind === "unreachable" ? tr("No route to the next stop", "Нет пути до следующей остановки") : tr("Plan cannot continue", "Невозможно продолжить рейс");
+      detail = event.kind === "unreachable" && van ? tr(`${vanName(view.selectedVan)} is at ${nodeName(van.node_id)} with ${van.load} scooters onboard.`,
+        `${vanName(view.selectedVan)} остановился · ${nodeName(van.node_id)} · в кузове ${scootersRu(van.load)}.`) : localReason(event.message);
       tone = "alert";
     } else if (event.kind === "reroute" && event.remaining_edges_after.length) {
       const nodes = event.remaining_edges_after.map(id => nodeName(road[id].end));
-      title = "Detour in effect";
-      detail = "New route: " + [nodeName(road[event.remaining_edges_after[0]].start), ...nodes].join(" → ") + ".";
+      title = tr("Detour in effect", "Фургон едет в объезд");
+      detail = tr("New route: ", "Новый путь — ") + [nodeName(road[event.remaining_edges_after[0]].start), ...nodes].join(" → ") + ".";
     } else if (event.kind === "pickup" || event.kind === "dropoff") {
-      title = event.kind === "pickup" ? "Scooters picked up" : "Delivery recorded";
-      detail = `${vanName(event.van_id)} ${event.kind === "pickup" ? "collected" : "delivered"} ${event.quantity} scooters at ${zoneName(event.zone_id)}.`;
+      title = event.kind === "pickup" ? tr("Scooters picked up", "Самокаты забраны") : tr("Delivery recorded", "Самокаты доставлены");
+      detail = tr(`${vanName(event.van_id)} ${event.kind === "pickup" ? "collected" : "delivered"} ${event.quantity} scooters at ${zoneName(event.zone_id)}.`,
+        `${vanName(event.van_id)} ${event.kind === "pickup" ? "забрал" : "доставил"} ${scootersRu(event.quantity)} · ${zoneName(event.zone_id)}.`);
     }
     if (outcome || event.kind === "closure") {
       const closures = history.filter(e => e.minute === event.minute && e.kind === "closure");
       const closed = [...new Set(closures.flatMap(e => e.edge_ids))].map(id => nodeName(road[id].start) + " → " + nodeName(road[id].end));
-      detail = `Closed: ${closed.join(", ")}. ${detail}`.trim();
+      detail = `${tr("Closed:", "Перекрыто ·")} ${closed.join(", ")}. ${detail}`.trim();
       tone = "alert";
     }
   }
   get("dispatch-update").dataset.tone = tone;
-  const timestamp = event ? `Dispatch · ${time(event.minute)}` : "Dispatch";
+  const timestamp = event ? `${tr("Dispatch", "Диспетчер")} · ${time(event.minute)}` : tr("Dispatch", "Диспетчер");
   for (const [id, text] of [["update-time", timestamp], ["update-title", title], ["update-detail", detail]]) {
     if (get(id).textContent !== text) get(id).textContent = text;
   }
@@ -405,8 +453,8 @@ function renderFleet(failed) {
   const panel = get("van-status");
   const van = frame.vans[view.selectedVan];
   if (!van) {
-    get("map-task").textContent = "No vans assigned";
-    panel.replaceChildren(node("p", "empty", "No vans assigned."));
+    get("map-task").textContent = tr("No vans assigned", "Фургоны не назначены");
+    panel.replaceChildren(node("p", "empty", tr("No vans assigned.", "Фургоны не назначены.")));
   } else {
     const edge = scenario.graph.edges[van.edge_id];
     const route = plan.routes.find((item) => item.van_id === view.selectedVan);
@@ -415,24 +463,24 @@ function renderFleet(failed) {
     const capacity = scenario.vans[view.selectedVan].capacity;
     const heading = node("div", "van-heading");
     const headingText = node("div");
-    const location = service ? `${service.action === "pickup" ? "Loading" : "Unloading"} ${service.quantity} · ${zoneName(service.zone_id)}` : edge ? `${nodeName(edge.start)} → ${nodeName(edge.end)}` : `At ${nodeName(van.node_id)}`;
+    const location = service ? `${service.action === "pickup" ? tr("Loading", "Погрузка") : tr("Unloading", "Разгрузка")} ${service.quantity} · ${zoneName(service.zone_id)}` : edge ? `${nodeName(edge.start)} → ${nodeName(edge.end)}` : `${tr("At", "Стоянка ·")} ${nodeName(van.node_id)}`;
     headingText.append(node("h3", "", vanName(view.selectedVan)), node("p", "van-caption", location));
     heading.append(node("i", "vehicle-icon"), headingText);
     const load = node("div", "load");
     const label = node("div", "load-label");
-    label.append(node("span", "", "Scooters onboard"), node("strong", "", `${van.load} / ${capacity}`));
+    label.append(node("span", "", tr("Scooters onboard", "Самокатов в фургоне")), node("strong", "", `${van.load} / ${capacity}`));
     const meter = node("meter");
     meter.max = Math.max(1, capacity);
     meter.value = van.load;
-    meter.setAttribute("aria-label", "Van load");
+    meter.setAttribute("aria-label", tr("Van load", "Загрузка фургона"));
     load.append(label, meter);
     const stop = node("div", "next-stop");
     const stopLabel = nextStop
       ? `${actionName(nextStop.action)} ${nextStop.quantity} · ${zoneName(nextStop.zone_id)}`
-      : service ? "Final stop in progress" : route?.stops.length ? "All stops served" : "No stops assigned";
-    stop.append(node("span", "", (failed || finished()) && nextStop ? "Unfinished" : "Next stop"), node("strong", "", stopLabel));
-    const intent = failed ? "Blocked · " + stopLabel : nextStop ? "Next · " + stopLabel : stopLabel;
-    get("map-task").textContent = `${vanName(view.selectedVan)} · ${van.load} scooters aboard · ${intent}`;
+      : service ? tr("Final stop in progress", "Последняя остановка") : route?.stops.length ? tr("All stops served", "Все остановки пройдены") : tr("No stops assigned", "Нет остановок");
+    stop.append(node("span", "", (failed || finished()) && nextStop ? tr("Unfinished", "Не выполнено") : tr("Next stop", "Следующая остановка")), node("strong", "", stopLabel));
+    const intent = failed ? tr("Blocked · ", "Нет пути · ") + stopLabel : nextStop ? tr("Next · ", "") + stopLabel : stopLabel;
+    get("map-task").textContent = `${vanName(view.selectedVan)} · ${tr(van.load + " scooters aboard", "в кузове " + scootersRu(van.load))} · ${intent}`;
     panel.replaceChildren(heading, load, stop);
   }
 
@@ -448,8 +496,8 @@ function renderFleet(failed) {
     bar.style.setProperty("--target", zone.target / maxStock * 100 + "%");
     bars.push(bar);
     const dot = node("i", status);
-    dot.title = status;
-    row.append(dot, node("span", "", zoneName(id) + (current < zone.target ? ` · needs ${zone.target - current}` : current === zone.target ? " · on target" : ` · surplus ${current - zone.target}`)), node("strong", "stock-value", `${current} / ${zone.target}`));
+    dot.title = tr(status, current < zone.target ? "Дефицит" : current > zone.target ? "Избыток" : "В норме");
+    row.append(dot, node("span", "", zoneName(id) + (current < zone.target ? ` · ${tr("needs", "нужно")} ${zone.target - current}` : current === zone.target ? tr(" · on target", " · в норме") : ` · ${tr("surplus", "лишних")} ${current - zone.target}`)), node("strong", "stock-value", `${current} / ${zone.target}`));
     return row;
   });
   get("bars").replaceChildren(...bars);
@@ -457,21 +505,24 @@ function renderFleet(failed) {
 }
 
 function renderEvents(history) {
-  get("event-count").textContent = `${history.length} ${history.length === 1 ? "event" : "events"}`;
+  get("event-count").textContent = eventCount(history.length);
   const rows = [...history].reverse().map((event) => {
     const item = node("li", `event-row ${event.kind}`);
     const timestamp = node("time", "", time(event.minute));
     timestamp.dateTime = `PT${Math.round(event.minute * 60)}S`;
     const detail = node("div");
-    const title = eventTitles[event.kind] || event.kind.replaceAll("_", " ");
+    const title = eventTitle(event.kind) || event.kind.replaceAll("_", " ");
     detail.append(node("strong", "", event.van_id ? `${title} · ${vanName(event.van_id)}` : title));
     if (event.kind === "reroute") {
       const before = event.remaining_edges_before.join(" → ");
       const after = event.remaining_edges_after.join(" → ");
-      detail.append(node("p", "", after ? `Replaced ${before} with ${after}.` : `No alternate route for ${before}.`));
+      detail.append(node("p", "", after
+        ? tr(`Replaced ${before} with ${after}.`, `Было ${before}. Стало ${after}.`)
+        : tr(`No alternate route for ${before}.`, `Нет объезда для ${before}.`)));
     } else if (event.kind === "pickup" || event.kind === "dropoff") {
       const scooters = event.quantity === 1 ? "scooter" : "scooters";
-      detail.append(node("p", "", `${event.quantity} ${scooters} at ${zoneName(event.zone_id)} · onboard ${event.load_before} → ${event.load_after}`));
+      detail.append(node("p", "", tr(`${event.quantity} ${scooters} at ${zoneName(event.zone_id)} · onboard ${event.load_before} → ${event.load_after}`,
+        `${zoneName(event.zone_id)} · ${scootersRu(event.quantity)} · в кузове ${event.load_before} → ${event.load_after}`)));
     } else if (event.kind === "closure" || event.edge_id) {
       const names = (event.edge_ids || [event.edge_id]).map(id => {
         const road = view.data.scenario.graph.edges[id];
@@ -481,12 +532,12 @@ function renderEvents(history) {
     } else if (event.kind === "service_start") {
       detail.append(node("p", "", `${actionName(event.action)} ${event.quantity} · ${zoneName(event.zone_id)}`));
     } else if (event.message) {
-      detail.append(node("p", "", event.message));
+      detail.append(node("p", "", localReason(event.message)));
     }
     item.append(timestamp, detail);
     return item;
   });
-  get("event-list").replaceChildren(...(rows.length ? rows : [node("li", "empty", "No events yet.")]));
+  get("event-list").replaceChildren(...(rows.length ? rows : [node("li", "empty", tr("No events yet.", "Пока нет событий."))]));
 }
 
 function table(headers, rows) {
@@ -510,7 +561,7 @@ function renderRoute(actual, failed) {
   const panel = get("route-content");
   const van = currentFrame().vans[view.selectedVan];
   if (!van) {
-    get("route-van").textContent = "No vans assigned";
+    get("route-van").textContent = tr("No vans assigned", "Фургоны не назначены");
     panel.replaceChildren();
     return;
   }
@@ -520,10 +571,10 @@ function renderRoute(actual, failed) {
   const stopRows = stops.map((stop, index) => {
     const done = service[index];
     const active = !failed && !finished() && index === van.next_stop_index;
-    let state = failed || finished() ? "Unserved" : "Planned";
+    let state = failed || finished() ? tr("Unserved", "Не выполнено") : tr("Planned", "По плану");
     if (done) state = time(done.service_end_min ?? done.minute);
-    else if (active && activeServices[view.selectedVan]) state = stop.action === "pickup" ? "Loading" : "Unloading";
-    else if (active) state = "Next";
+    else if (active && activeServices[view.selectedVan]) state = stop.action === "pickup" ? tr("Loading", "Погрузка") : tr("Unloading", "Разгрузка");
+    else if (active) state = tr("Next", "Далее");
     return { values: [zoneName(stop.zone_id), `${actionName(stop.action)} ${stop.quantity}`, state], style: done ? "done" : active ? "active" : "" };
   });
 
@@ -538,15 +589,15 @@ function renderRoute(actual, failed) {
   const legRows = roadsUsed.map((leg) => {
     const road = view.data.scenario.graph.edges[leg.id];
     return {
-      values: [`${nodeName(road.start)} → ${nodeName(road.end)} · ${leg.id}`, time(leg.entry), leg.exit === null ? "In transit" : time(leg.exit)],
+      values: [`${nodeName(road.start)} → ${nodeName(road.end)} · ${leg.id}`, time(leg.entry), leg.exit === null ? tr("In transit", "В пути") : time(leg.exit)],
       style: leg.exit === null ? "active" : "done",
     };
   });
   panel.replaceChildren(
-    node("h3", "", "Assigned stops"),
-    stopRows.length ? table(["Station", "Action", "Served at"], stopRows) : node("p", "empty", "No stops assigned."),
-    node("h3", "", "Actual road legs"),
-    legRows.length ? table(["Directed road", "Entered", "Exited"], legRows) : node("p", "empty", "No roads entered yet."),
+    node("h3", "", tr("Assigned stops", "План остановок")),
+    stopRows.length ? table([tr("Station", "Станция"), tr("Action", "Действие"), tr("Served at", "Выполнено")], stopRows) : node("p", "empty", tr("No stops assigned.", "Нет остановок.")),
+    node("h3", "", tr("Actual road legs", "Пройденные участки")),
+    legRows.length ? table([tr("Directed road", "Направление"), tr("Entered", "Въезд"), tr("Exited", "Выезд")], legRows) : node("p", "empty", tr("No roads entered yet.", "Фургон ещё не выехал.")),
   );
 }
 
@@ -554,13 +605,14 @@ function renderOutcome() {
   const result = view.data.result;
   const end = finished();
   document.querySelector(".outcome").hidden = !end;
-  const hint = end ? result.reason || (result.status === "completed" ? "Run completed" : "Run incomplete") : "Available at the end of replay";
+  const hint = end ? localReason(result.reason) || (result.status === "completed" ? tr("Run completed", "Задание выполнено") : tr("Run incomplete", "Задание выполнено частично")) : tr("Available at the end of replay", "Результаты появятся в конце");
   get("outcome-hint").textContent = hint;
   get("distance").textContent = end ? measure(result.distance_km, "km") : "—";
   get("makespan").textContent = end && result.makespan_min != null ? measure(result.makespan_min, "min") : "—";
-  get("deadline-status").textContent = end ? result.deadline_met ? "Met" : "Missed" : "—";
+  get("deadline-status").textContent = end ? result.deadline_met ? tr("Met", "Соблюдён") : tr("Missed", "Пропущен") : "—";
   get("deadline-status").classList.toggle("missed", end && !result.deadline_met);
-  get("deficit").textContent = end ? `${result.deficit_at_deadline} ${result.deficit_at_deadline === 1 ? "scooter" : "scooters"}` : "—";
+  get("deficit").textContent = end ? tr(`${result.deficit_at_deadline} ${result.deficit_at_deadline === 1 ? "scooter" : "scooters"}`,
+    scootersRu(result.deficit_at_deadline)) : "—";
 }
 
 let layout = null;
@@ -581,8 +633,8 @@ function mapLayout(width, height) {
   pen.font = "700 12px system-ui";
   const outerLabels = nodes.filter(([, p]) => p.x === xMin || p.x === xMax);
   const labelInset = Math.max(...outerLabels.map(([id]) => pen.measureText(nodeName(id)).width / 2)) + 12;
-  const inset = Math.min(width * .12, labelInset);
-  const top = get("balance-chart").offsetWidth ? 70 : 154;
+  const inset = width < 520 ? 16 : labelInset;
+  const top = get("balance-chart").offsetWidth ? 86 : 168;
   const bottom = height - 60;
   const sx = (width - 2 * inset) / (xMax - xMin || 1);
   const sy = (bottom - top) / (yMax - yMin || 1);
@@ -648,7 +700,7 @@ function drawMap() {
   const upcoming = new Set(vans.flatMap((van) => [van.edge_id, ...van.remaining_edges]));
   for (const segment of layout.segments) {
     const color = frame.blocked_edges.includes(segment.id) ? "closed" : upcoming.has(segment.id) ? "upcoming" : traveled.has(segment.id) ? "traveled" : "open";
-    drawRoad(segment, color, displayedMinute);
+    drawRoad(segment, color);
   }
   const route = view.data.plan.routes.find(item => item.van_id === view.selectedVan);
   const selected = frame.vans[view.selectedVan];
@@ -660,12 +712,18 @@ function drawMap() {
   }
   const occupied = Object.values(layout.points).map(p => ({ x: p.x - 8, y: p.y - 8, w: 16, h: 16 }));
   for (const [id, point] of Object.entries(layout.points)) {
-    occupied.push(drawNode(point, id, balances.get(id), id === targetNode));
+    occupied.push(drawNode(point, id, balances.get(id), id === targetNode, occupied));
   }
+  if (layout.result !== view.data.result) {
+    layout.result = view.data.result;
+    layout.cargo = placeCargo(occupied);
+  }
+  const from = layout.cargo[view.index];
+  const to = layout.cargo[view.index + 1];
+  const duration = to && layout.result.frames[view.index + 1].minute - frame.minute;
+  const progress = duration ? Math.max(0, Math.min(1, (displayedMinute - frame.minute) / duration)) : 0;
   for (const [id, van] of Object.entries(frame.vans)) {
-    const line = layout.segments.find((segment) => segment.id === van.edge_id);
-    const fraction = line ? Math.max(0, Math.min(1, (displayedMinute - van.entry_min) / (van.exit_min - van.entry_min))) : 0;
-    const point = line ? pointOn(line, fraction) : layout.points[van.node_id];
+    const point = vanPosition(van, displayedMinute);
     if (!point) continue;
     const service = activeServices[id];
     if (service) {
@@ -676,11 +734,16 @@ function drawMap() {
       pen.arc(point.x, point.y, 13, -Math.PI / 2, (2 * progress - .5) * Math.PI);
       pen.stroke();
     }
-    drawVan(point, id, van.load, line && Math.cos(line.angle) < -.01, occupied);
+    const box = from[id];
+    const position = to?.[id] ? pointOn({start: box, end: to[id]}, progress) : box;
+    drawVan(point, id, van.load, {...box, ...position});
+  }
+  for (const segment of layout.segments) {
+    if (frame.blocked_edges.includes(segment.id)) drawClosure(segment, displayedMinute);
   }
 }
 
-function drawRoad(segment, state, displayedMinute) {
+function drawRoad(segment, state) {
   const { start, end, angle } = segment;
   const style = roads[state];
   pen.lineCap = "round";
@@ -703,43 +766,22 @@ function drawRoad(segment, state, displayedMinute) {
   pen.setLineDash([]);
   pen.lineDashOffset = 0;
 
+  if (state === "closed") return;
   const middle = pointOn(segment, .55);
   pen.save();
   pen.translate(middle.x, middle.y);
   pen.lineWidth = 2;
-  if (state === "closed") {
-    const age = displayedMinute - closedAt[segment.id];
-    if (age >= 0 && age < 1 && !reducedMotion.matches) {
-      pen.save();
-      pen.globalAlpha = 1 - age;
-      pen.strokeStyle = "#ffb294";
-      pen.beginPath();
-      pen.arc(0, 0, 11 + age * 13, 0, 2 * Math.PI);
-      pen.stroke();
-      pen.restore();
-    }
-    pen.fillStyle = "#452a30";
-    pen.beginPath();
-    pen.arc(0, 0, 9.5, 0, Math.PI * 2);
-    pen.fill();
-    pen.beginPath();
-    pen.moveTo(-3.6, -3.6);
-    pen.lineTo(3.6, 3.6);
-    pen.moveTo(3.6, -3.6);
-    pen.lineTo(-3.6, 3.6);
-  } else {
-    pen.rotate(angle);
-    pen.beginPath();
-    pen.moveTo(-2, -4);
-    pen.lineTo(3, 0);
-    pen.lineTo(-2, 4);
-  }
+  pen.rotate(angle);
+  pen.beginPath();
+  pen.moveTo(-2, -4);
+  pen.lineTo(3, 0);
+  pen.lineTo(-2, 4);
   pen.stroke();
   pen.restore();
 
-  if (state !== "closed" && layout.width >= 520 && layout.segments.length <= 12) {
+  if (layout.width >= 520 && layout.segments.length <= 12) {
     const box = pointOn(segment, .37);
-    const text = `${segment.edge.minutes} min`;
+    const text = `${segment.edge.minutes} ${tr("min", "мин")}`;
     pen.font = "600 11px system-ui";
     const width = pen.measureText(text).width + 10;
     pen.fillStyle = "#18323c";
@@ -750,7 +792,36 @@ function drawRoad(segment, state, displayedMinute) {
   }
 }
 
-function drawNode(point, id, balance, target) {
+function drawClosure(segment, displayedMinute) {
+  const marker = segment.marker;
+  const age = displayedMinute - closedAt[segment.id];
+  pen.save();
+  pen.translate(marker.x, marker.y);
+  pen.lineWidth = 2;
+  if (age >= 0 && age < 1 && !reducedMotion.matches) {
+    pen.globalAlpha = 1 - age;
+    pen.strokeStyle = "#ffb294";
+    pen.beginPath();
+    pen.arc(0, 0, 15 + age * 14, 0, Math.PI * 2);
+    pen.stroke();
+    pen.globalAlpha = 1;
+  }
+  pen.fillStyle = "#452a30";
+  pen.strokeStyle = roads.closed.color;
+  pen.beginPath();
+  pen.arc(0, 0, 11, 0, Math.PI * 2);
+  pen.fill();
+  pen.stroke();
+  pen.lineWidth = 3;
+  pen.lineCap = "round";
+  pen.beginPath();
+  pen.moveTo(-4, -4); pen.lineTo(4, 4);
+  pen.moveTo(4, -4); pen.lineTo(-4, 4);
+  pen.stroke();
+  pen.restore();
+}
+
+function drawNode(point, id, balance, target, occupied) {
   const station = balance !== undefined;
   const color = !station ? "#c2dade" : balance < 0 ? "#ff9d9d" : balance > 0 ? "#87e7ca" : "#ceeca0";
   pen.beginPath();
@@ -762,16 +833,30 @@ function drawNode(point, id, balance, target) {
   pen.stroke();
 
   let label = nodeName(id);
-  if (layout.width < 520) label = label.replace(/ (Center|Complex|Technopark|St)$/, "");
-  const status = balance < 0 ? `Needs ${-balance}` : balance > 0 ? `Extra ${balance}` : "✓ Balanced";
-  const size = layout.width < 450 ? 11 : 13;
+  if (layout.width < 520) {
+    label = label.replace(/ (Center|Complex|Technopark|St)$/, "")
+      .replace("Центр робототехники", "Робоцентр").replace("Спорткомплекс", "Спорт")
+      .replace("Технопарк Попова", "Попова").replace("Городской парк", "Парк")
+      .replace("ул. Центральная", "Центральная");
+  }
+  const balanced = tr("✓ Balanced", "✓ Норма");
+  const status = balance < 0 ? tr("Needs ", "Нужно ") + -balance
+    : balance > 0 ? tr("Extra ", "Лишних ") + balance : balanced;
+  const size = layout.width < 450 ? 12 : 14;
   pen.font = `${station ? 700 : 550} ${size}px system-ui`;
-  const w = Math.max(pen.measureText(label).width, station ? pen.measureText(status).width : 0) + 14;
+  const w = Math.max(pen.measureText(label).width, station ? 6 * size : 0) + 14;
   const offset = station && Math.abs(point.x - layout.width / 2) > 48
     ? Math.sign(point.x - layout.width / 2) * (w / 2 - 11) : 0;
-  const x = Math.max(w / 2 + 4, Math.min(point.x + offset, layout.width - w / 2 - 4));
+  let x = Math.max(w / 2 + 4, Math.min(point.x + offset, layout.width - w / 2 - 4));
   const h = station ? 2 * size + 12 : size + 8;
   const y = point.y + 14;
+  if (!station) {
+    for (const other of occupied) {
+      if (!overlap({x: x - w / 2, y, w, h}, other)) continue;
+      const shifted = x < other.x + other.w / 2 ? other.x - w / 2 - 4 : other.x + other.w + w / 2 + 4;
+      if (Math.abs(shifted - point.x) < w / 2) x = shifted;
+    }
+  }
   const change = stockChanges[id];
   const flash = change && view.minute - change.minute < .9 && change.delta !== 0;
   pen.fillStyle = flash ? (change.delta > 0 ? "#b9edb7" : "#ffd691") : "#122b31";
@@ -792,41 +877,97 @@ function drawNode(point, id, balance, target) {
   return { x: x - w / 2, y, w, h };
 }
 
-// Keep cargo tags apart when vans share a junction. A leader marks the actual position.
-function vanBox(point, w, occupied) {
-  const h = 41;
-  let best, least = Infinity;
-  for (const dy of [-56, -36, -78, 12, 57, -104]) {
-    for (const dx of [0, -w * .68, w * .68, -w - 5, w + 5]) {
-      const x = Math.max(4, Math.min(point.x + dx - w / 2, layout.width - w - 4));
-      const y = point.y + dy;
-      if (y < layout.top - 58 || y + h > layout.height - 4) continue;
-      let overlap = 0;
-      for (const box of occupied) {
-        const sharedX = Math.min(x + w, box.x + box.w + 4) - Math.max(x, box.x - 4);
-        const sharedY = Math.min(y + h, box.y + box.h + 4) - Math.max(y, box.y - 4);
-        if (sharedX > 0 && sharedY > 0) overlap += sharedX * sharedY;
+function vanPosition(van, minute) {
+  const line = layout.segments.find(s => s.id === van.edge_id);
+  if (!line) return layout.points[van.node_id];
+  const t = Math.max(0, Math.min(1, (minute - van.entry_min) / (van.exit_min - van.entry_min)));
+  const a = layout.points[line.edge.start];
+  const b = layout.points[line.edge.end];
+  const point = pointOn({start: a, end: b}, t);
+  // Ease into the offset lane from the junction so consecutive roads meet.
+  const ramp = Math.min(1, Math.min(t, 1 - t) * Math.hypot(b.x - a.x, b.y - a.y) / 24);
+  const lane = ramp * ramp * (3 - 2 * ramp);
+  return {x: point.x + lane * (line.start.x - a.x), y: point.y + lane * (line.start.y - a.y)};
+}
+
+function overlap(a, b) {
+  const dx = Math.min(a.x + a.w, b.x + b.w + 3) - Math.max(a.x, b.x - 3);
+  const dy = Math.min(a.y + a.h, b.y + b.h + 3) - Math.max(a.y, b.y - 3);
+  return Math.max(0, dx) * Math.max(0, dy);
+}
+
+// Anchor tags at recorded frames, then interpolate. Position is independent of seek history.
+function placeCargo(fixed) {
+  const closed = new Set(layout.result.frames.flatMap(frame => frame.blocked_edges));
+  const markerBounds = p => ({x: p.x - 12, y: p.y - 12, w: 24, h: 24});
+  for (const line of layout.segments) {
+    if (!closed.has(line.id)) continue;
+    const options = [.55, .45, .65, .35, .75, .25].map(t => pointOn(line, t));
+    line.marker = options.find(p => !fixed.some(box => overlap(markerBounds(p), box))) ?? options[0];
+    fixed.push({...markerBounds(line.marker), protect: true});
+  }
+  let previous = {};
+  return layout.result.frames.map((frame, index) => {
+    const boxes = {};
+    const occupied = [...fixed];
+    const dt = index ? frame.minute - layout.result.frames[index - 1].minute : 0;
+    for (const [id, van] of Object.entries(frame.vans)) {
+      const point = vanPosition(van, frame.minute);
+      if (!point) continue;
+      const box = vanBox(point, occupied, previous[id], dt);
+      occupied.push({...box, protect: true, previous: previous[id]});
+      boxes[id] = box;
+    }
+    previous = boxes;
+    return boxes;
+  });
+}
+
+function vanBox(point, occupied, previous, dt) {
+  const w = layout.width < 520 ? 98 : 112;
+  const h = 54;
+  const protectedBoxes = occupied.filter(o => o.protect);
+  function cost(box) {
+    const distance = Math.hypot(box.x + w / 2 - point.x, box.y + h / 2 - point.y);
+    let score = distance * distance / 100 + occupied.reduce((sum, o) => sum + overlap(box, o), 0);
+    if (!previous) return score;
+    const movement = Math.hypot(box.x - previous.x, box.y - previous.y);
+    score += movement * movement / (180 * dt);
+    // Sample intermediate positions so tags can pass one another and road signs.
+    for (const o of protectedBoxes) {
+      for (const t of [.2, .4, .6, .8, 1]) {
+        const a = pointOn({start: previous, end: box}, t);
+        const b = o.previous ? pointOn({start: o.previous, end: o}, t) : o;
+        score += (o.previous ? 1 : 12) * overlap({x: a.x, y: a.y, w, h}, {x: b.x, y: b.y, w: o.w, h: o.h});
       }
-      if (overlap < least) {
-        best = { x, y, w, h };
-        least = overlap;
-        if (!overlap) return best;
+    }
+    return score;
+  }
+  let best = previous, least = best ? cost(best) : Infinity;
+  for (const dy of [-h - 13, -h + 2, -h / 2, -6, 14, -h - 38, 38, 57, -2 * h - 14, -2 * h - 48]) {
+    for (const dx of [0, -.35, .35, -.64, .64, -1, 1]) {
+      const x = Math.max(4, Math.min(point.x + w * (dx - .5), layout.width - w - 4));
+      const y = Math.max(layout.top - 72, Math.min(point.y + dy, layout.height - h - 4));
+      const box = {x, y, w, h};
+      const score = cost(box);
+      if (score < least) {
+        best = box;
+        least = score;
       }
     }
   }
   return best;
 }
 
-function drawVan(point, id, load, facingLeft, occupied) {
+function drawVan(point, id, load, box) {
   const service = activeServices[id];
-  const activity = service ? (service.action === "pickup" ? "Loading" : "Unloading") : "";
   const blocked = blockedVans.has(id);
-  const title = blocked ? vanName(id) + " · Blocked" : service
-    ? `${vanName(id)} · ${activity} ${service.quantity}` : vanName(id);
-  pen.font = "bold 11px system-ui";
-  const box = vanBox(point, Math.max(83, pen.measureText(title).width + 12), occupied);
-  occupied.push(box);
-  const color = blocked ? "#ff9d9d" : id === view.selectedVan ? "#ffda86" : "#deeeef";
+  const activity = blocked ? tr("Blocked", "Нет пути") : service
+    ? (service.action === "pickup" ? tr("Loading ", "Загрузка ") : tr("Unloading ", "Выгрузка ")) + service.quantity
+    : "";
+  const name = blocked ? vanName(id) : id.replace(/^v/i, "");
+  const title = activity ? name + " · " + activity : vanName(id);
+  const color = blocked ? "#ffaaa2" : id === view.selectedVan ? "#ffda86" : "#deeeef";
   pen.save();
   pen.beginPath();
   pen.moveTo(point.x, point.y);
@@ -835,42 +976,40 @@ function drawVan(point, id, load, facingLeft, occupied) {
   pen.lineWidth = 2;
   pen.stroke();
   pen.beginPath();
-  pen.arc(point.x, point.y, 4, 0, Math.PI * 2);
+  pen.arc(point.x, point.y, 5, 0, Math.PI * 2);
   pen.fillStyle = color;
   pen.fill();
   pen.translate(box.x + box.w / 2, box.y);
   pen.beginPath();
-  pen.roundRect(-box.w / 2, 0, box.w, box.h, 8);
+  pen.roundRect(-box.w / 2, 0, box.w, box.h, 11);
   pen.fill();
+  pen.strokeStyle = "#132c31";
+  pen.stroke();
   pen.fillStyle = "#132c31";
   pen.textAlign = "center";
   pen.textBaseline = "middle";
-  pen.fillText(title, 0, 10);
-  pen.font = "bold 14px system-ui";
-  pen.fillText(String(load), 27, 28);
-  // Scooter silhouette beside the live load count.
-  pen.strokeStyle = "#132c31";
-  pen.lineWidth = 1.7;
+  pen.font = "700 13px system-ui";
+  pen.fillText(title, 0, 12, box.w - 8);
+  pen.font = "750 17px system-ui";
+  pen.fillText(String(load), 33, 35);
+  // Keep the icon facing the same way across turns. Road arrows show direction.
+  pen.lineJoin = pen.lineCap = "round";
   pen.beginPath();
-  pen.moveTo(1, 31); pen.lineTo(11, 31); pen.lineTo(9, 21); pen.lineTo(5, 21);
+  pen.moveTo(1, 39); pen.lineTo(16, 39); pen.lineTo(13, 26); pen.lineTo(8, 26);
   pen.stroke();
-  for (const x of [0, 12]) {
-    pen.beginPath(); pen.arc(x, 33, 2, 0, Math.PI * 2); pen.fill();
+  for (const x of [1, 17]) {
+    pen.beginPath(); pen.arc(x, 42, 2.5, 0, Math.PI * 2); pen.fill();
   }
-  pen.translate(-21, 36);
-  if (facingLeft) pen.scale(-1, 1);
-  pen.fillStyle = id === view.selectedVan ? "#ffcf70" : "#c2d4d7";
-  pen.strokeStyle = "#152a33";
-  pen.lineWidth = 2;
   pen.beginPath();
-  pen.roundRect(-15, -16, 20, 13, 3);
-  pen.roundRect(4, -13, 10, 10, [2, 5, 2, 0]);
-  pen.fill(); pen.stroke();
-  pen.fillStyle = "#193747";
-  pen.fillRect(6, -11, 5, 4);
-  for (const wheel of [-9, 8]) {
-    pen.beginPath(); pen.arc(wheel, -3, 3, 0, Math.PI * 2); pen.fill();
-    pen.strokeStyle = "#fff2c6"; pen.lineWidth = 1; pen.stroke();
+  pen.roundRect(-42, 25, 25, 17, 4);
+  pen.roundRect(-19, 29, 14, 13, [2, 6, 2, 0]);
+  pen.fill();
+  pen.fillStyle = color;
+  pen.fillRect(-16, 31, 6, 4);
+  for (const x of [-34, -12]) {
+    pen.beginPath();
+    pen.arc(x, 41, 3, 0, Math.PI * 2);
+    pen.fill(); pen.stroke();
   }
   pen.restore();
 }
@@ -925,7 +1064,7 @@ function syncFullscreen() {
     item.inert = fallback;
   }
   fullMap.setAttribute("aria-pressed", String(active));
-  fullMap.textContent = active ? "Exit full screen" : "Full screen";
+  fullMap.textContent = active ? tr("Exit full screen", "Свернуть") : tr("Full screen", "На весь экран");
 }
 document.addEventListener("fullscreenchange", syncFullscreen);
 fullMap.addEventListener("click", async () => {
@@ -971,9 +1110,15 @@ const dialog = get("comparison");
 function planName(key) {
   if (key === "ours") {
     const method = methods.find(button => button.dataset.method === view.method);
-    return `Ours (${method.textContent})`;
+    return `${tr("Ours", "Наш план")} (${method.textContent})`;
   }
-  return key === "reference" ? "Reference" : "Imported";
+  return key === "reference" ? tr("Reference", "Эталон") : tr("Imported", "Импорт");
+}
+
+function updateRestore() {
+  if (!view.alternate) return;
+  get("restore").textContent = tr(`${planName(view.alternate)} · Back to ${planName("ours")}`,
+    `${planName(view.alternate)} · Вернуться к нашему плану`);
 }
 
 function replayPlan(key, close = true) {
@@ -981,7 +1126,7 @@ function replayPlan(key, close = true) {
   pause();
   view.alternate = key === "ours" ? false : key;
   get("restore").hidden = !view.alternate;
-  get("restore").textContent = `${planName(key)} · Back to ${planName("ours")}`;
+  updateRestore();
   Object.assign(view.data, {plan, result});
   get("replay-end").textContent = time(lastMinute());
   seek(0);
@@ -994,12 +1139,13 @@ function showComparison() {
   const { ours, reference } = view.comparison;
   get("compare-results").hidden = false;
   get("compare-status").textContent = reference.trials === 1
-    ? "One transfer, one possible order. Try Morning rush or Evening for more choices."
-    : "Best of " + reference.trials + " orders of the same trips on open roads · Same closures in replay.";
+    ? tr("One transfer, one possible order. Try Morning rush or Evening for more choices.", "Одна перевозка даёт только один вариант. Для сравнения выберите утренний или вечерний сценарий.")
+    : tr("Best of " + reference.trials + " orders of the same trips on open roads · Same closures in replay.",
+      `Лучший из ${reference.trials} вариантов на открытых дорогах. При проверке перекрытия одинаковы.`);
   const same = ours.order.join() === reference.order.join();
   get("compare-summary").textContent = same
-    ? "Our plan matches the reference."
-    : "The reference changes who carries which trip or when. Replay either plan to see the difference.";
+    ? tr("Our plan matches the reference.", "Наш план совпал с эталоном.")
+    : tr("The reference changes who carries which trip or when. Replay either plan to see the difference.", "В эталоне изменились назначения или порядок рейсов. Сравните оба плана на карте.");
   const assignments = keys.map(key => {
     const group = node("section");
     group.append(node("h3", "", planName(key)));
@@ -1009,7 +1155,7 @@ function showComparison() {
       for (let i = 0; i < route.stops.length; i += 2) {
         const from = route.stops[i];
         const to = route.stops[i + 1];
-        group.append(node("p", "", `${vanName(route.van_id)} · #${order[index++]} · ${from.quantity} scooters · ${zoneName(from.zone_id)} → ${zoneName(to.zone_id)}`));
+        group.append(node("p", "", `${vanName(route.van_id)} · #${order[index++]} · ${tr(from.quantity + " scooters", scootersRu(from.quantity))} · ${zoneName(from.zone_id)} → ${zoneName(to.zone_id)}`));
       }
     }
     return group;
@@ -1017,25 +1163,28 @@ function showComparison() {
   get("assignments").replaceChildren(...assignments);
   const rows = [];
   const add = (label, value) => rows.push({values: [label, ...plans.map(value)]});
-  add("Planning · ms", p => p.planning_ms == null ? "Unknown" : p.planning_ms < .1 ? "<0.1" : p.planning_ms.toFixed(1));
-  add("Trip order", p => p.order.join("·"));
-  add("Extra trials", p => p.trials ?? "Unknown");
-  for (const [phase, label] of [["forecast", "Open roads"], ["result", "Replay"]]) {
-    add(label + " · status", p => p[phase].status);
-    if (plans.some(p => p[phase].reason)) add(label + " · reason", p => p[phase].reason || "—");
-    add(label + " · deadline", p => p[phase].deadline_met ? "Met" : "Missed");
-    add("Missing at deadline", p => p[phase].deficit_at_deadline);
-    add("Distance · km", p => p[phase].distance_km);
-    add("Finish · min", p => p[phase].makespan_min ?? "Incomplete");
+  const decimal = value => tr(value, String(value).replace(".", ","));
+  add(tr("Planning · ms", "Расчёт · мс"), p => p.planning_ms == null ? tr("Unknown", "Нет данных")
+    : decimal(p.planning_ms < .1 ? "<0.1" : p.planning_ms.toFixed(1)));
+  add(tr("Trip order", "Порядок рейсов"), p => p.order.join("·"));
+  add(tr("Extra trials", "Доп. проверки"), p => p.trials ?? tr("Unknown", "Нет данных"));
+  for (const [phase, label] of [["forecast", tr("Open roads", "Без перекрытий")], ["result", tr("Replay", "Прогон")]]) {
+    add(label + tr(" · status", " · итог"), p => tr(p[phase].status, {completed: "Выполнен", partial: "Частично", invalid: "Ошибка"}[p[phase].status]));
+    if (plans.some(p => p[phase].reason)) add(label + tr(" · reason", " · причина"), p => localReason(p[phase].reason) || "—");
+    add(label + tr(" · deadline", " · срок"), p => p[phase].deadline_met ? tr("Met", "Соблюдён") : tr("Missed", "Пропущен"));
+    add(tr("Missing at deadline", "Дефицит к сроку"), p => p[phase].deficit_at_deadline);
+    add(tr("Distance · km", "Пробег · км"), p => decimal(p[phase].distance_km));
+    add(tr("Finish · min", "Время · мин"), p => p[phase].makespan_min == null ? tr("Incomplete", "Не завершён") : decimal(p[phase].makespan_min));
   }
-  get("compare-table").replaceChildren(table(["Metric", ...keys.map(planName)], rows));
+  get("compare-table").replaceChildren(table([tr("Metric", "Показатель"), ...keys.map(planName)], rows));
   get("compare-play").replaceChildren(...keys.map(key => {
-    const button = node("button", "button secondary", "Replay " + planName(key).toLowerCase());
+    const button = node("button", "button secondary", tr("Replay ", "Показать · ") + planName(key).toLowerCase());
     button.onclick = () => replayPlan(key);
     return button;
   }));
   const { graph, zones, vans, deadline_min, service_minutes_per_scooter } = view.data.scenario;
-  get("prompt").value = "Reassign trips to vans. Each consecutive pickup/dropoff pair is a trip, numbered from 1 across routes in listed order. Keep each van's number of trips. Return only a JSON array of trip numbers in the new order, filling the first van's slots, then the next. Vans start simultaneously at minute zero. Use fastest directed paths (shortest km breaks ties), respecting loads and capacities. Both pickup and dropoff take service_minutes_per_scooter times quantity. No return trip. Meet the deadline first, then minimize shortage at deadline, prefer completion, minimize total km, then finish time.\n" +
+  get("prompt").value = tr("Reassign trips to vans. Each consecutive pickup/dropoff pair is a trip, numbered from 1 across routes in listed order. Keep each van's number of trips. Return only a JSON array of trip numbers in the new order, filling the first van's slots, then the next. Vans start simultaneously at minute zero. Use fastest directed paths (shortest km breaks ties), respecting loads and capacities. Both pickup and dropoff take service_minutes_per_scooter times quantity. No return trip. Meet the deadline first, then minimize shortage at deadline, prefer completion, minimize total km, then finish time.\n",
+    "Распределите рейсы между фургонами. Каждая пара pickup/dropoff — один рейс. Нумерация начинается с 1 и продолжается по порядку во всех маршрутах. Сохраните число рейсов каждого фургона. Верните только JSON-массив номеров в новом порядке, сначала для первого фургона, затем для второго и так далее. Все выезжают в минуту 0. Учитывайте груз и вместимость. Выбирайте самый быстрый путь по направленным дорогам, при равном времени — кратчайший. Погрузка и разгрузка занимают по service_minutes_per_scooter на самокат. Возвращаться на базу не нужно. Приоритеты по убыванию — соблюсти срок, минимизировать дефицит к сроку, завершить задание, минимизировать общий пробег, затем время выполнения.\n") +
     JSON.stringify({edges: graph.edges, zones, vans, deadline_min, service_minutes_per_scooter, routes: ours.plan.routes});
 }
 
@@ -1052,22 +1201,23 @@ async function comparePlans(importing = false) {
     get("compare-results").hidden = true;
   }
   const status = get(importing ? "import-status" : "compare-status");
-  status.textContent = importing ? "Checking trip order…" : "Testing trip orders on open roads…";
+  status.textContent = importing ? tr("Checking trip order…", "Проверяем порядок рейсов…") : tr("Testing trip orders on open roads…", "Перебираем варианты на открытых дорогах…");
   view.loading = true;
   get("import").disabled = true;
   get("compare-play").inert = true;
   renderControls();
   try {
     const order = importing ? JSON.parse(get("order").value) : undefined;
-    if (importing && !Array.isArray(order)) throw new Error("Paste a JSON array of trip numbers.");
+    if (importing && !Array.isArray(order)) throw new Error(tr("Paste a JSON array of trip numbers.", "Вставьте номера рейсов в формате JSON-массива."));
     const response = await requestRun({preset: view.preset, method: view.method, events: view.customEvents, compare: true, order});
     view.comparison = {...view.comparison, ...response};
     if (importing && view.alternate === "imported") replayPlan("ours", false);
-    if (importing) status.textContent = "Evaluated " + order.join(" → ") + ". Source unverified.";
+    if (importing) status.textContent = tr("Evaluated ", "Проверен порядок ") + order.join(" → ") + tr(". Source unverified.", ". Источник не подтверждён.");
     showComparison();
     dialog.scrollTop = 0;
   } catch (error) {
-    status.textContent = error.message;
+    status.textContent = importing && error instanceof SyntaxError
+      ? tr(error.message, "Проверьте формат JSON. Нужен список номеров рейсов.") : localReason(error.message);
   } finally {
     view.loading = false;
     get("import").disabled = false;
@@ -1083,8 +1233,22 @@ get("copy-prompt").onclick = async () => {
   get("prompt").select();
   try {
     await navigator.clipboard.writeText(get("prompt").value);
-    get("import-status").textContent = "Task copied.";
+    get("import-status").textContent = tr("Task copied.", "Задание скопировано.");
   } catch {
-    get("import-status").textContent = "Copy the selected text.";
+    get("import-status").textContent = tr("Copy the selected text.", "Скопируйте выделенный текст.");
   }
+};
+
+window.refreshLanguage = () => {
+  syncFullscreen();
+  renderControls();
+  if (!view.data) return;
+  layout = null;
+  renderScenario();
+  get("van-tabs").replaceChildren();
+  updateRestore();
+  get("import-status").textContent = "";
+  view.renderedFrame = null;
+  seek(view.minute);
+  if (view.comparison) showComparison();
 };
