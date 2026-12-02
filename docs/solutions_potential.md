@@ -269,3 +269,13 @@ References:
 - Replace the default results view with a **Current case / Suite summary** switcher. Current case must use the same three stored runs as the map. Show completed/errors, fleet distance and time of the last van. Use separate zero-based bars and label their units. Suite summary filters saved results by difficulty and compares averages on the same completed cases while reporting completion counts separately. Put the historical release and evaluator-only comparisons inside **Validation details**.
 - This replaces the earlier report-layout discussion. Fresh suite execution remains discussion-only. Station categories are input metadata and are outside the scoring changes.
 - Screenshot references: [event rows](benchmark-ui-references/review-closure-rows.png), [current comparison](benchmark-ui-references/comparison.png), [legacy report](benchmark-ui-references/json-export.png).
+
+### Final annotated controls and capabilities review
+
+- Speed must show exactly one chevron and language must show a visible, contrasting chevron. Keep native select keyboard behavior. Test the dark header and dark playback control in both locales.
+- Align Stock / target with the numeric column on the right, matching the Innopolis reference.
+- Remove the standalone What the benchmark tests disclosure and the separate Archive comparison block. Keep Current case, Suite summary and Validation details.
+- Use a capabilities matrix with functions as rows and the three modes as columns. Cover assignment source, hill climbing, router, closure detours and reassignment of pending trips. Label the actual replay router per mode.
+- Station kind is descriptive in the supplied cases. The adapter passes stock, target and location to dispatch. Do not introduce priority weights by station kind as part of this UI work.
+
+Existing references: [inventory layout](benchmark-ui-references/innopolis-station-inventory.png), [speed control](benchmark-ui-references/speed-control.png), [language control](benchmark-ui-references/language-selector-reference.png), [method comparison](benchmark-ui-references/review-method-table.png).
