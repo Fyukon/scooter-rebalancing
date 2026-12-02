@@ -4,6 +4,16 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Merge main replay updates into hill climbing**. Integrated the updated dispatch replay from PR #6 and resolved the changelog conflict by retaining both histories. All 37 Python tests passed. Browser playback was not exercised.
+
+- **Integrated the course audit with Innopolis replay**. Kept both sets of changelog entries and updated the UI guide for the reachable evening endpoint. Rebuilt and checked Python and Chrome replay tests.
+
+- **Mapped the replay to Innopolis landmarks**. Added an offline OpenStreetMap backdrop, projected city locations and local names across both preset families and the route sheet. The demo uses synthetic directed links and costs. Checked 24 Python tests, five Chrome regressions and desktop and phone screenshots.
+
+- **Cover dispatch replay regressions in Chromium**. Added browser tests for reduced-motion pause during travel and service, dispatch updates at a junction closure, unknown destination markers, stock badge expiry between frames and repeat closure flashes. Documented how to run them against the local server. The five tests reproduced all five defects on `011b85f` and passed on `5577c29`; all 24 standard-library tests, JavaScript syntax checks and the hosted build passed. No simulator or dashboard code changed in this commit.
+
+- **Corrected incident and pause feedback in replay**. Show grouped closures alongside the selected van’s outcome, skip unknown destination markers, redraw on pause, expire stock badges by replay time and flash only the first closure. Checked the five cases in Chrome with local and packaged transports, rebuilt the site and ran all 24 Python tests.
+
 - **Merge main course audit into hill climbing**. Preserved the course audit, the implemented optimizer walkthrough and both changelog histories. All 37 tests passed after resolving conflicts, and all five dispatch preset metrics matched the published report. The isolated PR #8 preview passed 50 tests with the two obsolete identity assertions removed in that copy, and its route metrics matched the previous preview.
 
 - **Interleave optimizer moves within the evaluation budget**. Candidate generation alternates between trip swaps and relocations across source vans. It skips equivalent relocations involving adjacent equal trips. The 24-trip deadline regression now completes at 46 km within the unchanged 256-evaluation limit. All 37 tests passed.
@@ -28,6 +38,15 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-01
 
+- **Synced the replay with the updated main router**. Integrated the upstream course A* implementation and its tests. Rebuilt the web package and replayed the manual and preset incident checks on both transports.
+
+- **Linked each van’s destination to its route sheet**. Highlighted the next stop on the map, marked stranded assignments immediately, and aligned in-service rows with the van panel. Condensed the desktop and phone layouts and suppressed repeated screen-reader announcements. Checked desktop and mobile screenshots, manual closures, terminal seek, service, rewind, reduced motion and pause in Chrome, using the local server and the built Pyodide worker.
+
+- **Showed transfers and closure changes during playback**. The map displays signed stock changes at service completion and a short incident ring at the affected edge. Paired service and next-stop details, widened the phone map, and grouped simultaneous road closures in dispatch updates. Verified JavaScript syntax and morning rendering at two viewport sizes.
+
+- **Animated road and service activity on the replay map**. Draw service progress at occupied stations and animate direction along the selected van’s upcoming road. The run timeline now spans recorded frames; the mobile play control precedes the map. Compared desktop and phone layouts in Chrome and checked JavaScript syntax.
+
+- **Added fleet telemetry to the dispatch map**. The replay now shows completed deliveries, vans’ current cargo and remaining station demand at the selected frame. Reshaped the map surface and header and allowed the timeline to reach its exact endpoint. Checked JavaScript syntax, diff whitespace, and default morning telemetry in desktop and mobile Chrome.
 - **Use course A* for demo routing**: The route provider estimates remaining travel time from open-road hop counts. Dispatch and simulation keep the same route contract and prefer fewer kilometers when travel times tie. Updated the routing guides and added regression coverage for search behavior, rounding and city routes. All 24 tests passed and the hosted site built successfully.
 
 - **Aligned the hackathon guide with course evidence and simulator behavior**. Clarified the Week 14 revision, grading, required outputs, baseline selection, deadline-limited loads, rerouting and completion semantics. Corrected notebook provenance, PSO and PDDL claims, and external benchmark scoring. Recorded two reproducible limitations for the simulator and dashboard owners. Reviewed 28 course PDFs and the external corpus, ran 22 repository tests and 21 archive tests, compared all five presets under both methods, built the site and checked detour and evening replay in Chrome with both transports.
