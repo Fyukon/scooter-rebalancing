@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Clarify deadline outcomes in the scenario demo**: Include the simulator's deadline flag and reason in the JSON summary, and document the fixed BC closure in command help. Make examples a regular Python package to avoid import ambiguity. Added a regression whose 7-minute detour finishes after a 5-minute deadline. All 62 Python tests passed, and the help text was checked.
+
 - **Report invalid scenario demos as CLI errors**: The example command now surfaces the simulator's reason and the input path with a nonzero status when a replay is invalid. Added command-level tests for the renamed BC road and the checked-in detour's route, distance, makespan and deadline deficit. The invalid replay test reproduced the old zero exit code before the fix. All 61 Python tests passed.
 
 - **Add an Innopolis JSON scenario demo**: Added a three-zone JSON fixture and a command to print initial balances and replay the BC closure with the shared planner, router and simulator. The scenario-balance regression now reads that checked-in file. All 59 Python tests passed. The documented command reported surplus 14, deficit 8, and a 4 km detour taking 7 minutes with zero deadline deficit. A temporary copy with an unknown endpoint returned a field-specific error.

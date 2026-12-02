@@ -12,7 +12,10 @@ from backend.simulator import simulate
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="The detour closes road BC at minute 1. Keep the BC edge ID in an edited copy.",
+    )
     parser.add_argument("path", nargs="?", type=Path,
                         default=Path(__file__).with_name("innopolis-detour.json"),
                         help="Path to a copy of the example JSON.")
@@ -35,7 +38,9 @@ def main():
         "status": result["status"],
         "distance_km": result["distance_km"],
         "makespan_min": result["makespan_min"],
+        "deadline_met": result["deadline_met"],
         "deficit_at_deadline": result["deficit_at_deadline"],
+        "reason": result["reason"],
     }
     print(json.dumps(summary, indent=2, allow_nan=False))
 

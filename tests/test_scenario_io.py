@@ -66,6 +66,24 @@ class ScenarioFileTests(unittest.TestCase):
              summary["deficit_at_deadline"]),
             ("completed", 4, 7, 0),
         )
+        self.assertTrue(summary["deadline_met"])
+        self.assertIsNone(summary["reason"])
+
+    def test_demo_command_reports_late_completion(self):
+        scenario = load_scenario_file(EXAMPLE_PATH)
+        scenario["deadline_min"] = 5
+        self.write_scenario(scenario)
+
+        completed = subprocess.run(
+            [sys.executable, "-m", "examples.scenario_demo", str(self.path)],
+            cwd=REPO_ROOT, capture_output=True, text=True, check=True,
+        )
+        summary = json.loads(completed.stdout)
+        self.assertEqual(summary["status"], "completed")
+        self.assertFalse(summary["deadline_met"])
+        self.assertEqual(summary["reason"], "Completed after the deadline.")
+        self.assertEqual(summary["makespan_min"], 7)
+        self.assertEqual(summary["deficit_at_deadline"], 8)
 
     def test_demo_command_reports_an_invalid_replay_as_an_error(self):
         scenario = load_scenario_file(EXAMPLE_PATH)
