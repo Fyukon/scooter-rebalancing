@@ -1,6 +1,8 @@
 import unittest
 
 from backend.dispatch import run_demo
+from backend.providers.routing import find_path
+from backend.simulator import evaluate_plan, simulate
 
 
 class CityExamples(unittest.TestCase):
@@ -25,7 +27,6 @@ class CityExamples(unittest.TestCase):
                 for zone, data in run["scenario"]["zones"].items():
                     shortage = 16 if preset == "evening" and zone == "I" else 0
                     self.assertEqual(stocks[zone], data["target"] - shortage)
-                self.assertEqual(run_demo({"preset": preset, "method": "improved"})["result"], r)
                 for frame in r["frames"]:
                     loads = [v["load"] for v in frame["vans"].values()]
                     self.assertTrue(all(0 <= load <= 10 for load in loads))
@@ -36,3 +37,23 @@ class CityExamples(unittest.TestCase):
                     self.assertEqual({e["van_id"] for e in events if e["kind"] == "unreachable"},
                                      {"v3", "v4"})
                     self.assertTrue(any(e["kind"] == "dropoff" and e["minute"] > 14.5 for e in events))
+
+    def test_improved_city_plan_is_evaluated_offline_and_replayed_with_closures(self):
+        for preset in ("morning", "evening"):
+            with self.subTest(preset=preset):
+                baseline = run_demo({"preset": preset})
+                improved = run_demo({"preset": preset, "method": "improved"})
+                scenario = baseline["scenario"]
+                baseline_metrics = evaluate_plan(scenario, baseline["plan"], find_path)
+                improved_metrics = evaluate_plan(scenario, improved["plan"], find_path)
+                self.assertTrue(baseline_metrics["deadline_met"])
+                self.assertTrue(improved_metrics["deadline_met"])
+                self.assertLessEqual(
+                    (improved_metrics["distance_km"], improved_metrics["makespan_min"]),
+                    (baseline_metrics["distance_km"], baseline_metrics["makespan_min"]),
+                )
+                self.assertEqual(improved["events"], baseline["events"])
+                self.assertEqual(
+                    improved["result"],
+                    simulate(scenario, improved["plan"], find_path, baseline["events"]),
+                )

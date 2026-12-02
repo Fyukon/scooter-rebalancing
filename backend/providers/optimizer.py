@@ -21,36 +21,59 @@ def _score(scenario, result):
             inf if makespan is None else makespan)
 
 
-def _swap_neighbors(plan):
-    for route_index, route in enumerate(plan["routes"]):
-        stops = route["stops"]
-        trips = [stops[index:index + 2] for index in range(0, len(stops), 2)]
-        if len(stops) % 2 or any(
-            pickup["action"] != "pickup" or dropoff["action"] != "dropoff"
-            or pickup["quantity"] != dropoff["quantity"]
-            for pickup, dropoff in trips
-        ):
-            continue
+def _has_paired_stops(stops):
+    return len(stops) % 2 == 0 and all(
+        pickup["action"] == "pickup" and dropoff["action"] == "dropoff"
+        and pickup["quantity"] == dropoff["quantity"]
+        for pickup, dropoff in zip(stops[::2], stops[1::2])
+    )
 
-        for first, second in combinations(range(len(trips)), 2):
+
+def _neighbors(plan, vans):
+    routes = plan["routes"]
+    route_indices = {route["van_id"]: index for index, route in enumerate(routes)}
+    paired = {
+        van_id: index for van_id, index in route_indices.items()
+        if _has_paired_stops(routes[index]["stops"])
+    }
+    receivers = paired | dict.fromkeys(sorted(vans.keys() - route_indices.keys()))
+
+    for van_id, route_index in paired.items():
+        trip_starts = range(0, len(routes[route_index]["stops"]), 2)
+        for left, right in combinations(trip_starts, 2):
             candidate = deepcopy(plan)
-            candidate_stops = candidate["routes"][route_index]["stops"]
-            left, right = first * 2, second * 2
-            candidate_stops[left:left + 2], candidate_stops[right:right + 2] = (
-                candidate_stops[right:right + 2],
-                candidate_stops[left:left + 2],
+            stops = candidate["routes"][route_index]["stops"]
+            stops[left:left + 2], stops[right:right + 2] = (
+                stops[right:right + 2], stops[left:left + 2],
             )
             yield candidate
 
+        for receiver_id, receiver_index in receivers.items():
+            if receiver_id == van_id:
+                continue
+            stop_count = 0 if receiver_index is None else len(routes[receiver_index]["stops"])
+            for pickup in trip_starts:
+                for position in range(0, stop_count + 1, 2):
+                    candidate = deepcopy(plan)
+                    source = candidate["routes"][route_index]["stops"]
+                    trip = source[pickup:pickup + 2]
+                    del source[pickup:pickup + 2]
+                    if receiver_index is None:
+                        candidate["routes"].append({"van_id": receiver_id, "stops": trip})
+                    else:
+                        target = candidate["routes"][receiver_index]["stops"]
+                        target[position:position] = trip
+                    yield candidate
+
 
 def improve_plan(scenario, base_plan, find_path, evaluate_plan):
-    """Select the best single trip swap using the shared evaluator."""
+    """Select the best single trip swap or relocation using the shared evaluator."""
     best_plan = deepcopy(base_plan)
     best_score = _score(scenario, evaluate_plan(scenario, best_plan, find_path))
     if best_score is None:
         return best_plan
 
-    for candidate in _swap_neighbors(best_plan):
+    for candidate in _neighbors(best_plan, scenario["vans"]):
         score = _score(scenario, evaluate_plan(scenario, candidate, find_path))
         if score is not None and score < best_score:
             best_plan, best_score = candidate, score

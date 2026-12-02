@@ -97,3 +97,102 @@ class OptimizerTests(unittest.TestCase):
 
                 self.assertEqual(improved != self.baseline, accept)
                 self.assertIsNot(improved["routes"][0]["stops"][0], self.baseline["routes"][0]["stops"][0])
+
+    def test_moves_a_whole_trip_to_a_free_van(self):
+        self.scenario["vans"]["v2"] = {"node_id": "C", "load": 0, "capacity": 10}
+        first_trip, second_trip = (
+            self.baseline["routes"][0]["stops"][:2],
+            self.baseline["routes"][0]["stops"][2:],
+        )
+        expected = {"routes": [
+            {"van_id": "v1", "stops": second_trip},
+            {"van_id": "v2", "stops": first_trip},
+        ]}
+        for explicit_route in (False, True):
+            with self.subTest(explicit_route=explicit_route):
+                baseline = deepcopy(self.baseline)
+                if explicit_route:
+                    baseline["routes"].append({"van_id": "v2", "stops": []})
+                original = deepcopy(baseline)
+
+                improved = improve_plan(self.scenario, baseline, find_path, evaluate_plan)
+
+                self.assertEqual(improved, expected)
+                self.assertEqual(baseline, original)
+                result = evaluate_plan(self.scenario, improved, find_path)
+                self.assertTrue(result["deadline_met"])
+                self.assertEqual(result["distance_km"], 2)
+                self.assertEqual(result["makespan_min"], 1)
+
+    def test_rejects_relocation_to_a_van_with_insufficient_capacity(self):
+        self.scenario["vans"]["v2"] = {"node_id": "C", "load": 0, "capacity": 1}
+        self.scenario["zones"]["C"]["stock"] = 2
+        self.scenario["zones"]["D"]["target"] = 2
+        stops = self.baseline["routes"][0]["stops"]
+        for stop in stops[:2]:
+            stop["quantity"] = 2
+        evaluated = []
+
+        def evaluate(scenario, plan, router):
+            result = evaluate_plan(scenario, plan, router)
+            evaluated.append((plan, result["status"]))
+            return result
+
+        improved = improve_plan(self.scenario, self.baseline, find_path, evaluate)
+
+        rejected = {"routes": [
+            {"van_id": "v1", "stops": stops[2:]},
+            {"van_id": "v2", "stops": stops[:2]},
+        ]}
+        self.assertIn((rejected, "invalid"), evaluated)
+        self.assertEqual(improved, {"routes": [{"van_id": "v1", "stops": stops[2:] + stops[:2]}]})
+
+    def test_rejects_relocation_before_stock_arrives(self):
+        self.scenario["vans"]["v1"]["node_id"] = "C"
+        self.scenario["vans"]["v2"] = {"node_id": "A", "load": 0, "capacity": 10}
+        self.scenario["zones"]["A"]["stock"] = 0
+        self.scenario["zones"]["D"]["target"] = 0
+        stops = self.baseline["routes"][0]["stops"]
+        stops[1]["zone_id"] = "A"
+        evaluated = []
+
+        def evaluate(scenario, plan, router):
+            result = evaluate_plan(scenario, plan, router)
+            evaluated.append((plan, result["status"]))
+            return result
+
+        improved = improve_plan(self.scenario, self.baseline, find_path, evaluate)
+
+        rejected = {"routes": [
+            {"van_id": "v1", "stops": stops[:2]},
+            {"van_id": "v2", "stops": stops[2:]},
+        ]}
+        self.assertIn((rejected, "invalid"), evaluated)
+        self.assertEqual(improved, self.baseline)
+
+    def test_inserts_a_trip_at_each_boundary_of_an_active_route(self):
+        self.scenario["vans"]["v2"] = {"node_id": "C", "load": 0, "capacity": 10}
+        self.scenario["zones"]["A"]["stock"] = 2
+        self.scenario["zones"]["D"]["target"] = 2
+        receiving_trip, first_trip = (
+            self.baseline["routes"][0]["stops"][:2],
+            self.baseline["routes"][0]["stops"][2:],
+        )
+        second_trip = deepcopy(first_trip)
+        second_trip[1]["zone_id"] = "D"
+        self.baseline["routes"][0]["stops"] = first_trip + second_trip
+        self.baseline["routes"].append({"van_id": "v2", "stops": receiving_trip})
+        evaluated = []
+
+        def evaluate(scenario, plan, router):
+            evaluated.append(plan)
+            return evaluate_plan(scenario, plan, router)
+
+        improve_plan(self.scenario, self.baseline, find_path, evaluate)
+
+        for stops in (second_trip + receiving_trip, receiving_trip + second_trip):
+            with self.subTest(stops=stops):
+                self.assertIn({"routes": [
+                    {"van_id": "v1", "stops": first_trip},
+                    {"van_id": "v2", "stops": stops},
+                ]}, evaluated)
