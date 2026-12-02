@@ -20,7 +20,7 @@ Owner 3 replaced the demo's Dijkstra search with A* from [Lecture 6](course-mate
 
 ## 2026-12-01 · Route optimization · Proposed
 
-If hill climbing stalls from several different starting plans, team member 4 can try [simulated annealing from Tutorial 6](../reference/course_algorithms/03_simulated_annealing_tsp_2opt.ipynb). Use the same `Plan` format, evaluator, time budget, and scenarios. Compare the fraction of feasible solutions, total distance, makespan, and variability across a fixed set of seeds. [Lecture 5](course-materials.md#lectures) supplies the hill-climbing baseline for the proposed comparison; the demo optimizer still returns the input plan unchanged in a copy.
+If hill climbing stalls from several different starting plans, team member 4 can try [simulated annealing from Tutorial 6](../reference/course_algorithms/03_simulated_annealing_tsp_2opt.ipynb). Use the same `Plan` format, evaluator, time budget, and scenarios. Compare the fraction of feasible solutions, total distance, makespan, and variability across a fixed set of seeds. [Lecture 5](course-materials.md#lectures) supplies the hill-climbing baseline for the proposed comparison; the demo Hill Climbing implementation and its [initial results](optimization-results.md) supply the comparison baseline.
 
 ## 2026-12-01 · Objective priority (Lexicographic makespan-first vs. distance-first) · Proposed
 

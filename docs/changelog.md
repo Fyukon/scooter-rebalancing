@@ -4,11 +4,22 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Bring hill climbing into the dispatch integration branch**. Combined the current scenario loader and CLI with the optimizer from #9. Dispatch can now improve the greedy plan before simulating closures. Preserved the changelog entries from both parents. All 77 Python tests and the hosted build passed.
+
 - **Clarify deadline outcomes in the scenario demo**: Include the simulator's deadline flag and reason in the JSON summary, and document the fixed BC closure in command help. Make examples a regular Python package to avoid import ambiguity. Added a regression whose 7-minute detour finishes after a 5-minute deadline. All 62 Python tests passed, and the help text was checked.
 
 - **Report invalid scenario demos as CLI errors**: The example command now surfaces the simulator's reason and the input path with a nonzero status when a replay is invalid. Added command-level tests for the renamed BC road and the checked-in detour's route, distance, makespan and deadline deficit. The invalid replay test reproduced the old zero exit code before the fix. All 61 Python tests passed.
 
 - **Add an Innopolis JSON scenario demo**: Added a three-zone JSON fixture and a command to print initial balances and replay the BC closure with the shared planner, router and simulator. The scenario-balance regression now reads that checked-in file. All 59 Python tests passed. The documented command reported surplus 14, deficit 8, and a 4 km detour taking 7 minutes with zero deadline deficit. A temporary copy with an unknown endpoint returned a field-specific error.
+- **Stabilize hill climbing distance ties and sync main**. Integrated the scenario loader and zone balances from main and retained both changelog histories. The simulator sums completed road distances with compensated summation, so equal mileage lets the optimizer prefer the faster plan. Added the fractional-distance regression and required a strict offline distance gain in Morning. All 74 Python tests, five Chromium replay tests, and the hosted build passed. Substituting an identity optimizer failed the Morning assertion.
+
+- **Sync hill climbing with the merged A-star router**. Preserved both changelog histories after PR #11 merged. All five preset metrics matched the published comparison. All 60 Python tests, five Chromium replay tests, and the hosted build passed.
+
+- **Integrate hill climbing with the merged greedy planner**. Merged main after PR #8, kept both changelog histories, and combined the fixture replay and optimizer dispatch tests. Regenerated the preset comparisons and city route sheets with the greedy planner and documented the closure replay trade-offs. All 58 Python tests, five Chromium replay tests, and the hosted build passed.
+
+- **Interleave relocations by recipient van**. The optimizer rotates through relocation candidates for each source and recipient within the existing evaluation budget. A three-van regression now finds a 93 km plan that completes at minute 45 with no unmet demand. All 38 Python tests passed.
+
+- **Merge main replay updates into hill climbing**. Integrated the updated dispatch replay from PR #6 and resolved the changelog conflict by retaining both histories. All 37 Python tests passed. Browser playback was not exercised.
 
 - **Verify zone balances are independent across calls**: The JSON scenario test now updates the first surplus and deficit dictionaries and verifies that a second call's results and the scenario remain intact. All 59 Python tests passed. A test double that reuses the same dictionaries triggered the new assertion.
 
@@ -63,6 +74,22 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 - **Cover dispatch replay regressions in Chromium**. Added browser tests for reduced-motion pause during travel and service, dispatch updates at a junction closure, unknown destination markers, stock badge expiry between frames and repeat closure flashes. Documented how to run them against the local server. The five tests reproduced all five defects on `011b85f` and passed on `5577c29`; all 24 standard-library tests, JavaScript syntax checks and the hosted build passed. No simulator or dashboard code changed in this commit.
 
 - **Corrected incident and pause feedback in replay**. Show grouped closures alongside the selected van’s outcome, skip unknown destination markers, redraw on pause, expire stock badges by replay time and flash only the first closure. Checked the five cases in Chrome with local and packaged transports, rebuilt the site and ran all 24 Python tests.
+
+- **Merge main course audit into hill climbing**. Preserved the course audit, the implemented optimizer walkthrough and both changelog histories. All 37 tests passed after resolving conflicts, and all five dispatch preset metrics matched the published report. The isolated PR #8 preview passed 50 tests with the two obsolete identity assertions removed in that copy, and its route metrics matched the previous preview.
+
+- **Interleave optimizer moves within the evaluation budget**. Candidate generation alternates between trip swaps and relocations across source vans. It skips equivalent relocations involving adjacent equal trips. The 24-trip deadline regression now completes at 46 km within the unchanged 256-evaluation limit. All 37 tests passed.
+
+- **Skip identical trip swaps**. The optimizer skips equivalent swaps before copying a plan or spending an evaluation. A regression with 24 identical trips now relocates work to an idle van and reduces 47 km to 46 km within the deadline. The results report includes the review measurements for the distance and makespan trade-off. All 35 tests passed. An isolated preview with PR #8 passed all 48 tests after removing its two identity-optimizer assertions locally.
+
+- **Document optimizer results and handoff**. Updated the optimization, plan and integration guides to match the implemented Hill Climbing provider. Recorded paired dispatch runs, city route sheets, the production evaluation limit check, and an isolated preview with the greedy planner from PR #8. All 34 tests passed and the hosted bundle built in an isolated snapshot. The external archive and browser playback were not exercised.
+
+- **Repeat hill climbing within an evaluation budget**. The optimizer starts a new round from the best strict improvement and stops when no move improves the score or 256 simulations have been used, including the baseline. A truncated round keeps its best evaluated plan. All 34 tests passed, including repeated improvements, ties, determinism and budget exhaustion. Ten optimizer runs per built-in preset used 1 to 69 evaluations, with median local runtimes below 14 ms per preset.
+
+- **Relocate whole trips between vans**. The optimizer evaluates moving a pickup and its matching dropoff to each trip boundary in another van’s paired route, including idle vans without a route. The shared simulator rejects moves that exceed capacity or pick up unavailable stock. The two-van test reaches 2 km and completes in 1 minute. The city tests retain fixed baseline expectations and independently verify that dispatch replays the improved plan with the same closures. All 31 tests passed.
+
+- **Evaluate and swap trips within one van**. The optimizer uses the shared simulator to choose the best single swap of complete pickup and dropoff pairs. It rejects invalid plans, preserves on-time completion, and compares distance before makespan. For late and partial plans, deadline and final deficits take priority. The baseline stays independent. All 26 unit tests passed, including the 7 km to 3 km fixture. Direct dispatch runs in both modes matched on the five built-in presets.
+
+- **Add first hill climbing regression test**. Added a four-zone fixture that verifies the shared evaluator measures 7 km for the baseline and 3 km for the reordered trips, both within the deadline. The test checks that the optimizer preserves the input plan. All 24 existing tests passed. The new test reaches its expected 7 km versus 3 km failure with the current optimizer stub.
 
 - **Pin the verified benchmark archive digest**: Recorded the SHA-256 of the team copy in the benchmark guide. Recounted all 1,000 scenario JSON files and verified the 128-scooter gap in all 83 hard/daytime cases. No archive contents were added to the repository.
 

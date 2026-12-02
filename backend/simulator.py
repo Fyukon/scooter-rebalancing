@@ -2,7 +2,7 @@
 
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
-from math import isfinite
+from math import fsum, inf, isfinite
 from typing import Optional
 
 
@@ -152,7 +152,6 @@ def simulate(scenario, plan, find_path, events=()):
     errors = []
     unreachable = []
     minute = 0
-    distance = 0
     deficit_at_deadline = None
     frame_events = []
 
@@ -224,7 +223,6 @@ def simulate(scenario, plan, find_path, events=()):
                 road = roads[edge_id]
                 van.node_id = road["end"]
                 van.traveled_edges.append(edge_id)
-                distance += road["km"]
                 log(
                     "arrive", f"{van_id} arrived at {van.node_id} via {edge_id}.",
                     van_id=van_id, edge_id=edge_id, node_id=van.node_id,
@@ -349,6 +347,13 @@ def simulate(scenario, plan, find_path, events=()):
         status, reason = "completed", None if minute <= deadline else "Completed after the deadline."
     else:
         status, reason = "partial", " ".join(unreachable) or f"Target stocks are short by {final_deficit} scooters."
+    try:
+        distance = fsum(
+            roads[edge_id]["km"] for van in vans.values() for edge_id in van.traveled_edges
+        )
+    except OverflowError:
+        distance = inf
+
     return {
         "status": status,
         "deadline_met": completed and minute <= deadline,
