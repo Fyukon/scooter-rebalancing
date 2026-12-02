@@ -3,7 +3,7 @@ name: ui
 description: Use for the map, playback, manual closures, route sheets, and plan comparisons.
 ---
 
-# Dashboard, replay and defense demo
+# Dashboard, replay and demo
 
 | Owner and module | Input → output | Acceptance check |
 |---|---|---|
@@ -22,10 +22,10 @@ The engine receives the request and computes a whole run. `loadRun` stores its r
 | Van snapshot | Current node or edge with entry time and expected exit time, load, and next stop index | Map, van panel, and subsequent replanning |
 | Result row | Scenario and method IDs, completed/partial/invalid status, whether the deadline was met, deficit at the deadline, kilometers, full completion time or an empty value, and reason | Comparison table and presentation |
 
-Use different line styles for traveled and upcoming roads and mark a closed road with ×. Selecting a van shows its load, next stop, and actual event sequence. For a manual closure, save the edge ID and simulation minute. This allows both the baseline and improved plans to encounter the same incident during the defense.
+Use different line styles for traveled and upcoming roads and mark a closed road with ×. Selecting a van shows its load, next stop, and actual event sequence. For a manual closure, save the edge ID and simulation minute. This allows both the baseline and improved plans to encounter the same incident during the demo.
 
 For **Evening closures**, drag the timeline to its end or use **Next event** to reach 45:00. Baseline shows 22 km and a deadline deficit of 8 scooters. Improved shows 20 km and a deficit of 16. Both runs are partial and leave the completion time empty.
 
-The defense report includes actual stops, actions, roads, times, and reasons for deviations. Label predicted and observed values separately.
+The demo report includes actual stops, actions, roads, times, and reasons for deviations. Label predicted and observed values separately.
 
-Use the [five-owner walkthrough](../references/integration.md#follow-one-dispatch-across-all-five-owners) for playback, closure replay, and equal-plan comparisons. Apply the [JavaScript conventions](../javascript-style/SKILL.md) when touching the dashboard or either transport. For a defense run, use the [demo instructions](../../README.md) and [defense criteria](../references/brief.md).
+Use the [five-owner walkthrough](../references/integration.md#follow-one-dispatch-across-all-five-owners) for playback, closure replay, and equal-plan comparisons. Apply the [JavaScript conventions](../javascript-style/SKILL.md) when touching the dashboard or either transport. For a demo run, use the [demo instructions](../../README.md).

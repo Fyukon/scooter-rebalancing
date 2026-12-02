@@ -5,7 +5,7 @@ Use this file to record alternatives worth trying. Track each proposal separatel
 ## Entry template
 
 - Date, author, module, and status (proposed / under evaluation / accepted / deferred / rejected).
-- For an algorithm, name the problem and cite the Introduction to AI lecture, tutorial, lab or assignment that teaches it. An option without a course source stays outside the [team plan](../README.md#course-references), even as a comparison solver.
+- Identify the problem, expected benefit and comparison method for each proposed algorithm.
 - Current behavior and an example that demonstrates the problem.
 - Proposed change and the option of keeping the current approach.
 - Affected contracts and compatibility with scenarios and other modules.
@@ -14,33 +14,33 @@ Use this file to record alternatives worth trying. Track each proposal separatel
 
 ## 2026-12-01 · Road routing · Implemented
 
-Owner 3 replaced the demo's Dijkstra search with A* from [Lecture 6](course-materials.md#lectures) and [Assignment 1](../reference/course_algorithms/01_astar_online_replanning_hw1.py). A* estimates remaining minutes from the cheapest open road leaving the current node. The estimate is zero at the destination. The router computes this bound while reading the roads, and closures can change it.
+Owner 3 replaced the demo's Dijkstra search with A*. A* estimates remaining minutes from the cheapest open road leaving the current node. The estimate is zero at the destination. The router computes this bound while reading the roads, and closures can change it.
 
 `PathResult` still reports minutes first, kilometers to break ties, and unreachable when no open path exists. The simulator calls the same router from the next junction after a closure. In the [closure fixture](../skills/references/integration.md), closing B→C at minute 1 yields B→D→C from B and delivery of all eight scooters at minute 7.
 
 ## 2026-12-01 · Route optimization · Proposed
 
-If hill climbing stalls from several different starting plans, team member 4 can try [simulated annealing from Tutorial 6](../reference/course_algorithms/03_simulated_annealing_tsp_2opt.ipynb). Use the same `Plan` format, evaluator, time budget, and scenarios. Compare the fraction of feasible solutions, total distance, makespan, and variability across a fixed set of seeds. [Lecture 5](course-materials.md#lectures) supplies the hill-climbing baseline for the proposed comparison; the demo Hill Climbing implementation and its [initial results](optimization-results.md) supply the comparison baseline.
+If hill climbing stalls from several different starting plans, team member 4 can try simulated annealing. Use the same `Plan` format, evaluator, time budget, and scenarios. Compare the fraction of feasible solutions, total distance, makespan, and variability across a fixed set of seeds.
 
 ## 2026-12-01 · Objective priority (Lexicographic makespan-first vs. distance-first) · Proposed
 
 - **Date, author, module, status:** 2026-12-01 · Owner 4 (Optimization) / Owner 5 (Evaluation) · `Proposed`
-- **Current behavior & problem:** [The optimization skill](../skills/optimization/SKILL.md) keeps `distance-first` (`reduce distance, using makespan to break ties`) for feasible, on-time plans. However, minimizing distance first can overload a single nearby van while leaving other vans idle, hurting Final metric 1 (`makespan`) from revised Week 14 Slide 24. Note also that a naive weighted scalarization such as `makespan + 1e-4 * total_distance` does **not** enforce strict makespan priority (for example, `(20.0 min, 30 km) -> 20.003` would lose to a slower `(20.001 min, 10 km) -> 20.002`).
+- **Current behavior & problem:** [The optimization skill](../skills/optimization/SKILL.md) keeps `distance-first` (`reduce distance, using makespan to break ties`) for feasible, on-time plans. However, minimizing distance first can overload a single nearby van while leaving other vans idle, hurting makespan. Note also that a naive weighted scalarization such as `makespan + 1e-4 * total_distance` does **not** enforce strict makespan priority (for example, `(20.0 min, 30 km) -> 20.003` would lose to a slower `(20.001 min, 10 km) -> 20.002`).
 - **Proposed change vs. keeping current:** Keep `distance-first` as the active rule in [skills/optimization/SKILL.md](../skills/optimization/SKILL.md) until the team compares both, and experiment in `improve_plan` with a **strict lexicographic `(makespan, total_distance)`** objective after physical feasibility and deadline checks (or name any weighted trade-off explicitly as a separate weighted mode). Always report both Final metric 1 (`makespan`) and Final metric 2 (`total_distance`).
 - **Affected contracts:** Internal experiment flag in `backend/providers/optimizer.py` (`improve_plan`); `skills/optimization/SKILL.md`, `Plan`, and `backend/simulator.py` stay unchanged.
 - **Comparison criterion:** Compare `distance-first` vs. lexicographic `(makespan, total_distance)` on 2–5 van scenarios by on-time completion rate, Final metric 1 (`makespan`), and Final metric 2 (`total_distance`).
 
-## 2026-12-01 · Course-grounded metaheuristics & strict validity-first ranking · Proposed
+## 2026-12-01 · Metaheuristics & strict validity-first ranking · Proposed
 
 - **Date, author, module, status:** 2026-12-01 · Owner 2 (Planner) / Owner 4 (Optimizer) · `Proposed`
-- **Current behavior & problem:** Revised Week 14 Slide 20 states that non-course algorithms may only be used additionally *in a very limited way*, making `OR-Tools` or pure external heuristics risky as a primary solver. Plain Hill Climbing can also stall on multi-van pickup–delivery routing, while copying an unbounded penalty offset (`FEASIBILITY_OFFSET`) without bounding other terms can let an illegal short route beat a valid long one. In addition, zones with `|imbalance| > capacity` require split visits, and `04_tabu_search_tsp_2opt.ipynb`'s $O(1)$ four-edge `2-opt` delta is invalid on directed graphs.
+- Hill climbing can stall. Rank feasibility explicitly, allow split visits and recompute reversed internal edge costs for 2-opt on directed graphs.
 - **Proposed change vs. keeping current:**
-  1. Exclude external solvers, including `OR-Tools`, from this comparison. Draw the optimization candidates from [../reference/course_algorithms/README.md](../reference/course_algorithms/README.md):
-     - **Strict lexicographic validity-first ranking** (adapted from [02_ga_validity_first_path_planning.ipynb](../reference/course_algorithms/02_ga_validity_first_path_planning.ipynb)): discard results with `status == "invalid"`. Rank valid results by ascending `(deficit_at_deadline, service_rank, primary, secondary)`. The deadline deficit is the sum of `max(0, target - stock)` across zones at the deadline, using final stocks if the run completes earlier. At equal deadline deficit, `service_rank` is 0 for on-time completion, 1 for late completion, and 2 for partial runs. Completed plans use `(distance_km, makespan_min)` or the reverse, depending on the selected objective. Partial plans use `(final_remaining_deficit, distance_km)`, deriving the remaining deficit from the last frame's stocks and the same zone targets. Partial plans never use `makespan_min`.
+  1. Compare the following approaches using the same feasibility checks.
+     - **Strict lexicographic validity-first ranking**. Discard results with `status == "invalid"`. Rank valid results by ascending `(deficit_at_deadline, service_rank, primary, secondary)`. The deadline deficit is the sum of `max(0, target - stock)` across zones at the deadline, using final stocks if the run completes earlier. At equal deadline deficit, `service_rank` is 0 for on-time completion, 1 for late completion, and 2 for partial runs. Completed plans use `(distance_km, makespan_min)` or the reverse, depending on the selected objective. Partial plans use `(final_remaining_deficit, distance_km)`, deriving the remaining deficit from the last frame's stocks and the same zone targets. Partial plans never use `makespan_min`.
      - **Ranking acceptance:** Set the A→C fixture deadline to minute 3. Both the empty plan and the eight-scooter delivery have a deadline deficit of 8. The delivery must win under both objectives because it completes at minute 4. At equal deadline deficit between two partial plans, prefer the lower final deficit even when that plan drives farther.
-     - **Simulated Annealing** ([03_simulated_annealing_tsp_2opt.ipynb](../reference/course_algorithms/03_simulated_annealing_tsp_2opt.ipynb)): begin with a completed plan and restrict the first experiment to valid completed neighbors with the same `(deficit_at_deadline, service_rank)`. Use the scalar `Δ = candidate_primary - current_primary` in `exp(-Δ/T)` for worsening moves, with temperature in the primary metric's units. Track the best plan with the full tuple. Hill Climbing and [Tabu Search](../reference/course_algorithms/04_tabu_search_tsp_2opt.ipynb) compare full tuples. Within one tier, a move from 20 min / 30 km to 21 min / 29 km must yield `Δ = +1 min` in makespan-first mode and `Δ = -1 km` in distance-first mode. Optionally compare [GA](../reference/course_algorithms/05_ga_tsp_permutation_week9.ipynb) and [ACO](../reference/course_algorithms/06_aco_tsp_ant_system.ipynb). Re-evaluate each `2-opt` reversal through `find_path` / `evaluate_plan` because costs on the directed graph can change on every reversed leg.
-     - Generate split visits for zones with `|imbalance| > capacity`. Slide 22's empty vans require a pickup before their first delivery at scenario start. For a replanned suffix, use the van's load at its next available time. Each pickup must fit the remaining capacity and each drop-off must fit the available load. In the A→C fixture with BC closed after pickup, a van carrying eight scooters must be able to start its suffix with the drop-off at C via B→D→C, with no second pickup.
-  2. For the defense, explain the additional modeling each classroom example would need. Week 10’s sorted real-valued keys encode a stop permutation for PSO, but need a decoder for feasible transfers. The Week 11 PDDL example models action preconditions and effects; concurrent vans and numerical durations would require a richer model. The team has no fleet-scale performance measurements for either option.
+     - **Simulated Annealing**. Begin with a completed plan and restrict the first experiment to valid completed neighbors with the same `(deficit_at_deadline, service_rank)`. Use the scalar `Δ = candidate_primary - current_primary` in `exp(-Δ/T)` for worsening moves, with temperature in the primary metric's units. Track the best plan with the full tuple. Hill Climbing and Tabu Search compare full tuples. Within one tier, a move from 20 min / 30 km to 21 min / 29 km must yield `Δ = +1 min` in makespan-first mode and `Δ = -1 km` in distance-first mode. Optional comparisons include genetic algorithms and ant colony optimization. Re-evaluate each `2-opt` reversal through `find_path` / `evaluate_plan` because costs on the directed graph can change on every reversed leg.
+     - Generate split visits for zones with `|imbalance| > capacity`. Empty vans require a pickup before their first delivery at scenario start. For a replanned suffix, use the van's load at its next available time. Each pickup must fit the remaining capacity and each drop-off must fit the available load. In the A→C fixture with BC closed after pickup, a van carrying eight scooters must be able to start its suffix with the drop-off at C via B→D→C, with no second pickup.
+  2. Require any alternative search method to decode feasible transfers and account for concurrent vans.
 - **Affected contracts:** Internal to `backend/providers/planner.py` (`build_plan`) and `backend/providers/optimizer.py` (`improve_plan`); `Plan` and `evaluate_plan` stay unchanged.
 - **Comparison criterion:** Multi-seed ablation across Greedy vs. Hill Climbing vs. Simulated Annealing vs. Tabu Search (reporting feasibility rate, deadline deficit, final remaining deficit, makespan, total distance, and runtime).
 
@@ -58,7 +58,7 @@ If hill climbing stalls from several different starting plans, team member 4 can
 
 - **Date, author, module, status:** 2026-12-01 · Owner 3 (Routing) / Owner 5 (Simulator) · `Proposed`
 - **Current behavior & problem:** `backend/simulator.py` advances simulation time using raw `float` equality (`van.exit_min == minute`, `van.service_end == minute`, `closures.pop(minute, [])`, `minute = min(next_actions)`). In IEEE-754 floating-point arithmetic, a departure at `0.3` sorts before a closure timestamp computed as `0.1 + 0.2` (`0.30000000000000004`), allowing a van to enter an edge that should already be closed. The same issue changes deadline scoring: on the normal preset with AB = 0.1 min, BC = 0.2 min and deadline = 0.3 min, the existing engine reports a completed run at 0.30000000000000004 with eight scooters missing at the deadline. The intended result is an on-time delivery with zero deficit. Separately, an `A*` heuristic `straight_line_dist_km / v_max` loses admissibility if `v_max` underestimates the fastest edge speed or uses inconsistent units (e.g., `km/h` instead of `km/min` for minute edge weights).
-- **Proposed change vs. keeping current:** Use integer ticks of 0.0000001 min. At scenario and closure ingress, validate decimal inputs at their supplied precision before converting to ticks. Accept finite, nonnegative times and durations that are exact multiples of the tick, with edge durations requiring at least one tick. For programmatically supplied floats, require a unique tick whose canonical float value is within one ULP; this absorbs binary representation error such as `0.1 + 0.2`. Reject off-grid values and perform all scheduling and comparisons on ticks after conversion. For a fixed traffic period, the [A* reference](../reference/course_algorithms/README.md) suggests a Euclidean heuristic only when coordinates are in known distance units convertible to km and every active edge's endpoint distance is at most its road length. Then use `straight_line_km / max(edge.km / edge.minutes)` over all active edges. Use `h = 0` for display coordinates, failed geometry checks, or an unavailable positive speed bound.
+- **Proposed change vs. keeping current:** Use integer ticks of 0.0000001 min. At scenario and closure ingress, validate decimal inputs at their supplied precision before converting to ticks. Accept finite, nonnegative times and durations that are exact multiples of the tick, with edge durations requiring at least one tick. For programmatically supplied floats, require a unique tick whose canonical float value is within one ULP; this absorbs binary representation error such as `0.1 + 0.2`. Reject off-grid values and perform all scheduling and comparisons on ticks after conversion. For a fixed traffic period, consider a Euclidean heuristic only when coordinates are in known distance units convertible to km and every active edge's endpoint distance is at most its road length. Then use `straight_line_km / max(edge.km / edge.minutes)` over all active edges. Use `h = 0` for display coordinates, failed geometry checks, or an unavailable positive speed bound.
 - **Affected contracts:** Scenario and closure producers must supply times on the supported grid. `RunResult` and `PathResult` still expose minutes. The routing provider needs validated distance units and edge geometry to enable the Euclidean heuristic.
 - **Comparison criterion:** A closure at `0.1 + 0.2` must block departure at `0.3`. A closure at `0.3000004` must allow departure at `0.3`. Accept an edge duration of `0.0000001` min and reject `0.00000004` min. Check the planned A* against hand-calculated fastest paths. Include display nodes S=(0,0), X=(10,0), G=(1,0) with directed edges S→G (5 km, 5 min), S→X (1 km, 1 min), X→G (1 km, 1 min). Treating display units as kilometers gives `h(X)=9` and can return the 5-minute direct path. With the geometry guard, the result must be the 2-minute path via X.
 
@@ -72,7 +72,7 @@ If hill climbing stalls from several different starting plans, team member 4 can
 
 ## Historical design notes (outside the implementation plan)
 
-These earlier alternatives are retained for context. In particular, regret-2 insertion, transportation flow, large neighborhood search, multi-objective path labels and external solvers have no cited course source here. None is scheduled for implementation or comparison. The [routing decision above](#2026-12-01--road-routing--implemented) supersedes the earlier pathfinding options.
+These earlier alternatives are retained for context. In particular, regret-2 insertion, transportation flow, large neighborhood search, multi-objective path labels and external solvers are unscheduled for implementation or comparison. The [routing decision above](#2026-12-01--road-routing--implemented) supersedes the earlier pathfinding options.
 
 <details>
 <summary>Earlier design options and suggested comparisons</summary>
@@ -127,7 +127,7 @@ Start with two moves: relocate a transfer's pickup and delivery to new positions
 1. **Control the inputs.** Use the same snapshot, starting positions, deadline, and events at the same simulated times. Record the scenario version, method, seed, and search budget. Measure algorithm runtime separately from simulated trip duration.
 2. **Check physical feasibility.** For negative stock, an overload, an unknown ID, or entry onto a closed edge, report where the violation occurred and why. Count invalid runs separately.
 3. **Measure service by the deadline.** Capture the state at the deadline even if the animation continues. Report the sum of `max(0, target − actual)` across zones at that instant, plus the number and fraction of complete, on-time solutions. In generated balanced scenarios with initially empty vans, this accounts for all specified demand. For arbitrary targets, agree in advance whether they represent minimum or exact final stocks.
-4. **Compare efficiency on matched cases.** For scenarios both methods complete, compare total distance and makespan pairwise and report the number of pairs. For partial results, report the remaining deficit and last event time, identifying the run as incomplete. Put the archive's score in its own column. If the more complex method ever takes longer or drives farther, explain one such example at the defense.
+4. **Compare efficiency on matched cases.** For scenarios both methods complete, compare total distance and makespan pairwise and report the number of pairs. For partial results, report the remaining deficit and last event time, identifying the run as incomplete. Put the archive's score in its own column. If the more complex method ever takes longer or drives farther, explain one such example in the report.
 5. **Isolate each component's contribution.** Compare greedy assignment with regret-2 using the same pathfinder. Then compare the same planner with and without local search.
 
 </details>
@@ -135,157 +135,3 @@ Start with two moves: relocate a transfer's pickup and delivery to new positions
 ## Local dashboard implementation choice (2026-12-01)
 
 The integration prototype uses a local Python HTTP server and a browser canvas. The reference scenario can run offline with Python alone, including playback and interaction. The event engine and its frames can also support the proposed Streamlit interface if the team later adopts it.
-
-## Benchmark dashboard visualization handoff
-
-The dashboard replays saved Benchmark V2 evaluations. This proposal is an implementation handoff for the main benchmark dashboard. Preserve the existing route and scoreboard data and verify the UI in English and Russian.
-
-### Requested changes
-
-- Keep manual **Morning / Daytime / Evening / Night** navigation. Open only a matching recorded case and clearly identify unavailable periods. Each replay represents one independent benchmark period.
-- Show exactly three primary modes: **Baseline** (Relay greedy + A*), **Improved** (same greedy and A* plus current hill climbing), and **Archive Greedy** (archived assignments and evaluator routing). Keep incident policy identical for Baseline and Improved to isolate hill climbing. Label archive routing explicitly. Replace the old four-row primary selector.
-- Regenerate and independently score both Relay modes on the pinned 1,000-case suite. Run Python and browser regressions. Report completion and errors separately, plus lower/tied/higher counts for each metric. Verify any claim of universal improvement from paired results.
-- Replace the scenario dialog Close text with an accessible close icon. Align difficulty and period select chevrons with identical sizes, right insets and vertical centers. Keep downward indicators in the closed state and verify keyboard behavior and disabled styling.
-- Optional design proposal: add a compact visual guide below the dashboard showing the three algorithm pipelines.
-- Replace the fullscreen text button with a fullscreen icon and the Play/Pause text with play/pause icons. Retain localized accessible names, keyboard focus, and fullscreen exit behavior.
-- Center the previous/next event icons and align the playback controls. Align each legend marker with its label, including surplus, shortage, balanced, route and closed, across responsive widths.
-- Align the speed selector with adjacent controls and offer 1×, 1.5×, 2× and 4×. Use 1× as the default. The optional 8× is outside the initial change.
-
-### Acceptance checks
-
-- From `medium_night_s36`, selecting another available period opens the matching case and refreshes the map and station values. Playback stops at the end of the selected case.
-- The three playback labels identify the planning method and router. Switching between them selects the corresponding stored run and shows its actual metrics. The chooser close icon works by keyboard, and both filter chevrons align.
-- At desktop and mobile widths, the icon controls, speed selector, and legend align without clipping or overlap. Play/pause, event stepping, fullscreen and keyboard operation remain usable. Verify both locales.
-
-### Open discussion
-
-- The case picker filters by difficulty and the results section already aggregates saved complete runs by group. The browser has no batch recompute. Decide separately whether users need a filtered group report, a playlist of saved cases, or an offline command that re-scores a selected group. No batch feature is requested in this handoff.
-- Station inspection currently follows the selected van's next stop or a manually selected station. It exposes current stock, target, balance and pickup/drop history. Retain it pending a decision on its presentation.
-
-### Algorithm walkthroughs and control-case hints
-
-- Replace the abstract algorithm labels in the optional visual guide with three small flowcharts using the same concrete pickup, delivery and closure. Show where the van starts, which step picks the stops, which step finds roads, and a yes/no junction for a blocked next road. Explain that A* uses travel time already spent plus an estimate to the destination. For Improved, branch on whether a candidate passes feasibility and improves the score within the finish-time bound. For Archive Greedy, show the saved assignments entering the shared evaluator for routing.
-- Add a localized “What to check” line in every control-case chooser row. Keep the searchable case ID. Cover all nine controls: zero trips when balanced, a single pickup/delivery, parallel vans, capacity requiring multiple trips, detour after closure, no entry at closure time, finish an edge already entered, route changes with traffic weights, and validation of a submitted detour. Verify English and Russian at narrow widths.
-- Keep the explicit Relay JSON export and use a download icon with a localized accessible label and tooltip that identifies the scenario solution.
-- Move the scooter status below the benchmark map and use the Innopolis status and road legend as the reference. Show Delivered, On vans and Shortage for the current replay minute. Use the same layout in both locales and ensure that narrow widths retain all values and labels.
-
-### Screenshot references
-
-- [Comparison](benchmark-ui-references/comparison.png)
-- [Fullscreen](benchmark-ui-references/fullscreen.png)
-- [Language](benchmark-ui-references/language.png)
-- [Speed control](benchmark-ui-references/speed-control.png)
-- [Playback](benchmark-ui-references/playback.png)
-- [Legend](benchmark-ui-references/legend.png)
-- [Station](benchmark-ui-references/station.png)
-- [Speed menu](benchmark-ui-references/speed-menu.png)
-- [Close](benchmark-ui-references/close.png)
-- [Filter arrows](benchmark-ui-references/filter-arrows.png)
-- [Json export](benchmark-ui-references/json-export.png)
-- [Innopolis status](benchmark-ui-references/innopolis-status.png)
-- [Benchmark status](benchmark-ui-references/benchmark-status.png)
-
-### Collapsible algorithm guide
-
-- Add a collapsed-by-default **How the algorithms work** section below the dashboard with a dedicated subsection for each of the three modes. Include the concrete flowcharts from the algorithm walkthrough above, with visible yes/no decisions. Use the same example in both locales.
-- Add an accessible information icon beside each mode label. Activating it expands the guide, navigates to that mode's subsection, and moves keyboard focus to its heading. This action preserves the selected scenario, mode, van and playback position. Check keyboard activation, repeated navigation between modes, and manual collapse in English and Russian.
-- Below each flowchart, explain the objective at each step. Relay greedy picks the next feasible pickup–delivery assignment by earliest delivery completion. A* finds the fastest route between the current node and the next stop on known open roads, breaking time ties by distance. Hill climbing compares whole trip swaps or moves between vans to reduce fleet distance while respecting feasibility and the completed forecast's finish-time ceiling. The archive view uses saved assignments and evaluator routing. Distinguish the duration of a road leg from overall fleet finish time.
-- The worked example starts with eight spare scooters at A and a shortage of eight at C. Show how a van reaches A, picks up the scooters, and goes via B to C if the road stays open or B → D → C when B → C is closed. For the improved mode, introduce a second trip or van so an accepted or rejected reassignment can be illustrated. For the archived mode, identify the evaluator as the component choosing the roads.
-
-Additional reference screenshots:
-
-- [Incident list](benchmark-ui-references/incident-list.png)
-- [Dashboard context](benchmark-ui-references/dashboard-context.png)
-- [Van details](benchmark-ui-references/van-details.png)
-- [Station details](benchmark-ui-references/station-details.png)
-
-### Fleet overview and incident wording
-
-- Replace the selected-van-only sidebar card with one row per scenario van, including idle vans. At the current replay time show cargo/capacity, current activity and next stop when available. Derive states from recorded visits and traversals. Keep map selection and highlighting behavior intact.
-- Remove nested vertical scrolling from the sidebar. Let the desktop grid grow with its content and stack the sidebar below the map at narrow widths. Test a five-van case with a long event list and normal page scrolling.
-- Give incident rows explicit action labels: Road closed, Trip reassigned, Detour started. Explain closure direction, distinguish reassignment of an unstarted trip from physical handover, and name the junction where a detour begins. Clicking an event should retain existing replay navigation. [Reference](benchmark-ui-references/incident-wording.png)
-
-### Shared navigation and station inventory
-
-- Use the Benchmark header as the common Relay header on both pages. Render Benchmark V2 and Innopolis as sibling navigation tabs with a visible active state. Preserve the locale when navigating. Put a compact, consistently styled RU/EN selector at the right edge, using the supplied header and selector references. Keep page-specific actions accessible.
-- Replace the single-station summary with the Innopolis-style station inventory list: station name or ID, shortage/surplus/balanced label, and right-aligned stock / target. Update all rows at the current replay time. Keep station selection and history accessible from the list.
-- Use the concrete [algorithm flowcharts](benchmark-algorithm-flowcharts.md) in the collapsible guide. Put the algorithm objectives immediately below their diagram and localize diagrams and captions in English and Russian.
-
-- [innopolis-station-inventory](benchmark-ui-references/innopolis-station-inventory.png)
-- [innopolis-header](benchmark-ui-references/innopolis-header.png)
-- [benchmark-header](benchmark-ui-references/benchmark-header.png)
-- [language-selector-reference](benchmark-ui-references/language-selector-reference.png)
-- [brief-fleet](benchmark-ui-references/brief-fleet.png)
-- [brief-routing](benchmark-ui-references/brief-routing.png)
-
-### Local preview review corrections
-
-- Keep the map and its playback controls within the initial desktop viewport. Restore vertical scrolling inside the sidebar, even on a five-van or long-inventory case. Leave breathing room between the van controls and period controls.
-- Show exactly Baseline, Improved and Archive in the primary comparison. Drop the repeated Relay prefix and place an information button beside each individual mode. The buttons open the corresponding real flowchart with connectors and labeled yes/no branches.
-- Match the actual Benchmark header styling on Innopolis, including the brand mark, tab underline, alignment and language selector. Use a single working fullscreen toggle with distinct expand and collapse icons; do not show a dead close button.
-- Use the Innopolis inventory layout with a status dot and aligned stock/target values. Remove the Follow Next Stop dropdown. Show fleet details inside the selected row of the fleet list, with the original segmented capacity meter; omit the duplicate standalone van heading and card.
-- Omit the full-working-day autoplay button and automatic transitions. Matching cases remain separate Benchmark V2 evaluations.
-
-Review references:
-- [review-innopolis-header](benchmark-ui-references/review-innopolis-header.png)
-- [review-benchmark-header](benchmark-ui-references/review-benchmark-header.png)
-- [review-period-spacing](benchmark-ui-references/review-period-spacing.png)
-- [review-station-list-before](benchmark-ui-references/review-station-list-before.png)
-- [review-station-list-target](benchmark-ui-references/review-station-list-target.png)
-
-### Hard case and scenario picker follow-up
-
-- Keep Hard networks readable at normal desktop size. Allocate more canvas height for dense graphs and reduce unused projection margins while preserving aspect ratio and map hit targets.
-- Make the station inventory a collapsed-by-default disclosure. Keep the existing inventory rows inside it.
-- Move the selected plan's archive comparison below the replay. Keep the three plan rows spacious and remove the play marker from the separate information icon.
-- Make under-map stock counts and their labels readable against the dark map panel. Keep semantic colors secondary to explicit labels.
-- Place Difficulty, Period and Case Number selectors above the map. Populate dependent choices directly from the catalogue. Offer only case IDs that exist for the selected group and period. Preserve a discoverable list for control-case hints.
-- Implement the supplied flowcharts in code with labeled decisions and connected branches. Precede each flowchart with a short overview and follow it with a specific explanation of each algorithm's role. Prototype a compact comparison by trip assignment, hill climbing and road routing separately from score tables. Confirm the final comparison columns with the owner.
-
-References:
-- [hard-map-scale](benchmark-ui-references/hard-map-scale.png)
-- [station-disclosure](benchmark-ui-references/station-disclosure.png)
-- [archive-comparison-placement](benchmark-ui-references/archive-comparison-placement.png)
-
-### Benchmark review: case chooser, method guide and export
-
-- Label the right-aligned catalogue button **Choose case** in both locales. It selects a specific benchmark from the archive.
-- Give the implementation comparison a full-width table with comfortable spacing. Use three independently collapsible method panels, with headings side by side where space permits. Each information button must open only its matching method. Match the worked Mermaid references node-for-node, with visible split and merge connectors rather than disconnected arrows.
-- Restore the text label **Download Relay route JSON**. Add a keyboard-accessible asterisk tooltip that explains the selected case's explicit solution format and evaluator use.
-- Align chevrons consistently in every select across Benchmark and Innopolis, including filters, playback speed, language and report controls.
-- Discussion only: the results section currently mixes replay, like-for-like evaluation and historical trends. Consider one current-case report synced to the three visible modes, plus a separate expandable historical report. For bulk runs, distinguish saved catalogue aggregates and a fresh offline evaluator run with progress and per-case export. Preserve the existing reports and batch behavior pending agreement.
-
-References:
-- [review-map-junctions](benchmark-ui-references/review-map-junctions.png)
-- [review-method-table](benchmark-ui-references/review-method-table.png)
-- [review-flow-branches](benchmark-ui-references/review-flow-branches.png)
-- [review-allocation-brief](benchmark-ui-references/review-allocation-brief.png)
-- [review-closure-rows](benchmark-ui-references/review-closure-rows.png)
-- [review-select-chevrons](benchmark-ui-references/review-select-chevrons.png)
-
-### Approved event timeline and results views
-
-- Rename the incident panel **Route events**. Group rows by elapsed simulation minute, with one timestamp such as “2.00 min from start” per group. Use concise localized titles and one detail line. A bidirectional closure, a pending-trip reassignment, a trip reorder and a road detour are different events. Keep case IDs visible and keep click-to-seek; a detour action selects the van and takes the replay to the decision. Verify both Russian and English.
-- Replace the default results view with a **Current case / Suite summary** switcher. Current case must use the same three stored runs as the map. Show completed/errors, fleet distance and time of the last van. Use separate zero-based bars and label their units. Suite summary filters saved results by difficulty and compares averages on the same completed cases while reporting completion counts separately. Put the historical release and evaluator-only comparisons inside **Validation details**.
-- This replaces the earlier report-layout discussion. Fresh suite execution remains discussion-only. Station categories are input metadata and are outside the scoring changes.
-- Screenshot references: [event rows](benchmark-ui-references/review-closure-rows.png), [current comparison](benchmark-ui-references/comparison.png), [legacy report](benchmark-ui-references/json-export.png).
-
-### Final annotated controls and capabilities review
-
-- Speed must show exactly one chevron and language must show a visible, contrasting chevron. Keep native select keyboard behavior. Test the dark header and dark playback control in both locales.
-- Align Stock / target with the numeric column on the right, matching the Innopolis reference.
-- Remove the standalone What the benchmark tests disclosure and the separate Archive comparison block. Keep Current case, Suite summary and Validation details.
-- Use a capabilities matrix with functions as rows and the three modes as columns. Cover assignment source, hill climbing, router, closure detours and reassignment of pending trips. Label the actual replay router per mode.
-- Station kind is descriptive in the supplied cases. The adapter passes stock, target and location to dispatch. Do not introduce priority weights by station kind as part of this UI work.
-
-Existing references: [inventory layout](benchmark-ui-references/innopolis-station-inventory.png), [speed control](benchmark-ui-references/speed-control.png), [language control](benchmark-ui-references/language-selector-reference.png), [method comparison](benchmark-ui-references/review-method-table.png).
-
-### Review: compact map controls and open demo questions
-
-- Browser comments 2, 3 and 6: remove the map-side This case / All 1000 switcher, the header results link and the duplicate Choose case action. Keep the three plan rows scoped to the displayed case. Keep suite statistics in the lower Results section. Existing difficulty, period and case-number selectors provide case navigation.
-- Browser comment 1, discussion: separate assigned pickup/drop trips from road-by-road playback, with collapsible road details per leg. Keep allocation by van distinct from chronological route sheets. See slide 24 for both deliverables.
-- Browser comment 4, discussion: the selected run summary shows final completion, total fleet distance, finish time, remaining shortage, deadline and detours. It is not the live simulation counter.
-- Browser comment 5, approved: remove **Show the working day**. Keep manual period navigation. The Week 14 brief requires rebalancing before the next period, while Benchmark V2 cases each have their own initial state and deadline.
-- Browser comment 7, discussion: the JSON button exports the selected case's explicit Relay solution for evaluator validation. The reviewed slides require the allocation plan, route sheets and two final metrics. They do not prescribe an on-page export button.
-
-Related screenshot references: [route and van details](benchmark-ui-references/van-details.png), [case controls](benchmark-ui-references/review-period-spacing.png), [JSON export](benchmark-ui-references/json-export.png).
