@@ -217,3 +217,18 @@ Additional reference screenshots:
 - [language-selector-reference](benchmark-ui-references/language-selector-reference.png)
 - [brief-fleet](benchmark-ui-references/brief-fleet.png)
 - [brief-routing](benchmark-ui-references/brief-routing.png)
+
+### Local preview review corrections
+
+- Keep the map and its playback controls within the initial desktop viewport. Restore vertical scrolling inside the sidebar, even on a five-van or long-inventory case. Leave breathing room between the van controls and period controls.
+- Show exactly Baseline, Improved and Archive in the primary comparison. Drop the repeated Relay prefix and place an information button beside each individual mode. The buttons open the corresponding real flowchart with connectors and labeled yes/no branches.
+- Match the actual Benchmark header styling on Innopolis, including the brand mark, tab underline, alignment and language selector. Use a single working fullscreen toggle with distinct expand and collapse icons; do not show a dead close button.
+- Use the Innopolis inventory layout with a status dot and aligned stock/target values. Remove the Follow Next Stop dropdown. Show fleet details inside the selected row of the fleet list, with the original segmented capacity meter; omit the duplicate standalone van heading and card.
+- For a family with all four saved cases, play morning, daytime, evening and night sequentially with distinct snapshot boundaries. Disable the action for incomplete families. No state carryover is present in Benchmark V2.
+
+Review references:
+- [review-innopolis-header](benchmark-ui-references/review-innopolis-header.png)
+- [review-benchmark-header](benchmark-ui-references/review-benchmark-header.png)
+- [review-period-spacing](benchmark-ui-references/review-period-spacing.png)
+- [review-station-list-before](benchmark-ui-references/review-station-list-before.png)
+- [review-station-list-target](benchmark-ui-references/review-station-list-target.png)

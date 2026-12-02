@@ -4,6 +4,9 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Record local benchmark preview review corrections**. Captured the compact map, scrollable sidebar, three comparison modes, flowchart navigation, fleet and station layout, and sequential daytime playback requirements with screenshot references. Checked the documentation diff.
+
+
 - **Add dashboard design references and worked flowcharts**. Specified shared navigation and station inventory, added six references and three executable Mermaid diagrams for the handoff. Checked the documentation diff.
 
 
