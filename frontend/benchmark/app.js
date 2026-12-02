@@ -36,7 +36,7 @@ function filterCases() {
   const text = el("search").value.trim().toLowerCase();
   const rows = catalogue.filter(row => (!el("group").value || row.difficulty === el("group").value)
     && (!el("period").value || row.period === el("period").value) && row.id.includes(text));
-  const featured = ["edge_closure_detour", "easy_daytime_s11", "medium_night_s36", "hard_morning_s11"];
+  const featured = ["easy_morning_s11", "edge_closure_detour", "easy_daytime_s11", "medium_night_s36", "hard_morning_s11"];
   rows.sort((a, b) => Number(featured.includes(b.id)) - Number(featured.includes(a.id)) || a.id.localeCompare(b.id, "en", {numeric:true}));
   el("found").textContent = tr(rows.length + " cases · ", "Найдено " + rows.length + " · ") + el("method").selectedOptions[0].text;
   el("cases").replaceChildren(...rows.map(row => {
@@ -97,6 +97,110 @@ function closure(e) {
   return e.edge_ids.length === 2 ? first.from + " ↔ " + first.to : leg(first);
 }
 
+const modes = ["team", "stops", "baseline", "greedy"];
+const measures = ["distance_km", "makespan_minutes"];
+let averages, completedPairs, allCases = false;
+
+function averageRuns() {
+  // Use the same cases for every row, even if a future export has invalid runs.
+  const pairs = catalogue.filter(row => modes.every(key => row.metrics[key]?.complete));
+  completedPairs = pairs.length;
+  averages = {};
+  for (const key of modes) {
+    averages[key] = {complete: !!completedPairs};
+    for (const field of measures) {
+      averages[key][field] = completedPairs
+        ? pairs.reduce((total, row) => total + row.metrics[key][field], 0) / completedPairs : null;
+    }
+  }
+}
+
+function switchRun(key) {
+  if (key === mode) return;
+  const position = minute, van = truckId;
+  el("method").value = key;
+  startRun();
+  if (!run.error) {
+    if (run.routes.some(r => r.truck_id === van)) truckId = van;
+    seek(position);
+  }
+}
+
+function compareRuns() {
+  const labels = {
+    team: tr("Relay · adaptive", "Relay · адаптивный"),
+    stops: tr("Relay · fixed", "Relay · фиксированный"),
+    baseline: tr("Relay · baseline", "Relay · базовый"),
+    greedy: tr("Archive · greedy", "Архив · Greedy"),
+  };
+  const descriptions = {
+    team: tr("Relay groups trips to cut distance. After a closure, it can change vans for pending trips and find detours with A*.",
+             "Relay распределяет рейсы, чтобы сократить пробег. При перекрытии может передать будущий рейс другому фургону и найти объезд через A*."),
+    stops: tr("Hill climbing improves the plan before departure. Assignments stay fixed. The evaluator routes the vans.",
+              "Hill climbing улучшает план до выезда. Рейсы остаются у своих фургонов. Дороги выбирает оценщик."),
+    baseline: tr("Relay assigns the earliest feasible delivery first. The evaluator chooses roads. No hill climbing.",
+                 "Relay назначает первой доставку, которую можно завершить раньше. Без hill climbing. Дороги выбирает оценщик."),
+    greedy: tr("Archive greedy serves the largest initial shortages first. The evaluator chooses the roads.",
+               "Greedy из архива начинает со станций с наибольшим исходным дефицитом. Дороги выбирает оценщик."),
+  };
+  if (!averages) averageRuns();
+  const scores = allCases ? averages : record;
+  const valid = modes.filter(key => scores[key].complete);
+  el("scope-all").textContent = tr("All ", "Все ") + catalogue.length;
+  el("scope-case").setAttribute("aria-pressed", !allCases);
+  el("scope-all").setAttribute("aria-pressed", allCases);
+  el("compare-complete").textContent = allCases
+    ? tr("Means · all four completed ", "Средние · все планы выполнены в ") + completedPairs + " / " + catalogue.length + tr(" cases", " сценариях")
+    : tr("Served in full by deadline · ", "Планы без дефицита к сроку · ") + valid.length + " / 4";
+  el("plan-description").textContent = descriptions[mode];
+  const body = el("run-table").tBodies[0];
+  const focused = body.contains(document.activeElement);
+  body.replaceChildren();
+  for (const key of modes) {
+    const row = body.insertRow(), result = scores[key];
+    const pick = node("button", labels[key]);
+    pick.dataset.run = key;
+    pick.setAttribute("aria-pressed", key === mode);
+    pick.disabled = !!record[key].error;
+    row.insertCell().append(pick);
+    row.onclick = () => { if (!pick.disabled) switchRun(key); };
+    if (focused && key === mode) pick.focus({preventScroll:true});
+    if (!result.complete) {
+      const cell = row.insertCell();
+      cell.colSpan = 2;
+      cell.textContent = allCases ? "—" : score(result);
+      continue;
+    }
+    for (const field of measures) {
+      const value = result[field], values = valid.map(id => scores[id][field]);
+      const cell = row.insertCell();
+      cell.textContent = num(value);
+      cell.classList.toggle("best", value <= Math.min(...values) + eps);
+      const bar = node("span");
+      bar.className = "bar";
+      bar.style.width = (100 * value / (Math.max(...values) || 1)) + "%";
+      cell.append(bar);
+    }
+  }
+  const other = mode === "greedy" ? "team" : "greedy";
+  const advantage = el("advantage");
+  advantage.replaceChildren();
+  if (scores[mode].complete && scores[other].complete) {
+    advantage.append(other === "greedy" ? tr("vs archive greedy", "Относительно Greedy") : tr("vs adaptive", "Относительно Relay"));
+    for (const field of measures) {
+      const diff = scores[mode][field] - scores[other][field];
+      const unit = field === "distance_km" ? tr(" km", " км") : tr(" min", " мин");
+      const tied = Math.abs(diff) < 0.005;
+      const value = node("span", (tied ? "0" : (diff < 0 ? "−" : "+") + num(Math.abs(diff))) + unit);
+      value.className = tied ? "" : diff < 0 ? "gain" : "loss";
+      advantage.append(value);
+    }
+  }
+}
+
+el("scope-case").onclick = () => { allCases = false; compareRuns(); };
+el("scope-all").onclick = () => { allCases = true; compareRuns(); };
+
 function startRun() {
   pause();
   mode = el("method").value;
@@ -108,6 +212,7 @@ function startRun() {
   desk.hidden = Boolean(run.error);
   message(run.error ? scenario.id + tr(" · Invalid submission. ", " · Недопустимый маршрут. ") + run.error : "");
   if (run.error) return;
+  compareRuns();
   const end = run.makespan_minutes;
   truckId = (run.routes.find(r => r.visits.length) || run.routes[0]).truck_id;
   events = [];
@@ -117,6 +222,7 @@ function startRun() {
   el("incidents").replaceChildren(...scenario.events.map(e => {
     add(e.at_minute, tr("Road closed · ", "Перекрыта дорога · ") + closure(e));
     const btn = button(num(e.at_minute) + tr(" min · ", " мин · ") + closure(e), () => jump(e.at_minute));
+    btn.dataset.minute = e.at_minute;
     if (e.at_minute > end + eps) {
       btn.append(tr(" · After finish", " · После рейса"));
       btn.disabled = true;
@@ -135,6 +241,7 @@ function startRun() {
       follow(d.truck_id);
       jump(d.at_minute);
     });
+    btn.dataset.minute = d.at_minute;
     btn.className = "decision";
     el("incidents").append(btn);
   }
@@ -145,9 +252,12 @@ function startRun() {
       follow(Object.keys(change.after)[0]);
       jump(t);
     });
+    btn.dataset.minute = t;
     btn.className = "decision reassignment";
     el("incidents").append(btn);
   }
+  const incidents = el("incidents");
+  incidents.append(...Array.from(incidents.children).sort((a, b) => a.dataset.minute - b.dataset.minute));
   el("vans").replaceChildren(...run.routes.map(r => {
     for (const v of r.visits) {
       const completed = [v.drop && tr("Delivered ", "Доставил ") + v.drop, v.pickup && tr("Picked up ", "Забрал ") + v.pickup].filter(Boolean).join(" · ");
@@ -243,7 +353,9 @@ function inspect() {
     (diff > 0 ? diff + " spare" : diff < 0 ? -diff + " needed" : "On target"),
     `стоит ${stock.get(s.id)}, нужно ${s.target} · ` + (diff > 0 ? "лишних " + diff : diff < 0 ? "нужно ещё " + -diff : "норма"));
   el("history").onclick = () => eventList(s.id + tr(" · Recorded visits", " · История станции"), events.filter(e => e.station === s.id));
-  scenario.events.forEach((e, i) => el("incidents").children[i].classList.toggle("active", e.at_minute <= minute + eps));
+  for (const btn of el("incidents").children) {
+    btn.classList.toggle("active", Number(btn.dataset.minute) <= minute + eps);
+  }
 }
 
 function eventList(title, list) {
@@ -500,8 +612,8 @@ async function init() {
     ]);
     reportSuite();
     const query = new URLSearchParams(location.search);
-    el("method").value = ["team","stops","baseline","greedy"].includes(query.get("run")) ? query.get("run") : "team";
-    const id = query.get("case") || "medium_night_s36";
+    el("method").value = modes.includes(query.get("run")) ? query.get("run") : "team";
+    const id = query.get("case") || "easy_morning_s11";
     const row = catalogue.find(row => row.id === id);
     if (row) return loadCase(row);
     el("browse").disabled = false;

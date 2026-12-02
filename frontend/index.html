@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#132e30">
   <title data-ru="Relay · Сценарии Benchmark v2">Relay · Benchmark v2 replay</title>
-  <link rel="stylesheet" href="/benchmark/style.css">
+  <link rel="stylesheet" href="/benchmark/style.css?v=compare1">
   <script defer src="/language.js?v=adaptive1"></script>
   <script defer src="/benchmark/map.js"></script>
-  <script defer src="/benchmark/app.js?v=adaptive1"></script>
+  <script defer src="/benchmark/app.js?v=compare1"></script>
 </head>
 <body>
 <header class="top">
@@ -22,9 +22,9 @@
 </header>
 <main class="wrap">
   <div class="intro">
-    <div><h1 data-ru="Перевозка самокатов">Scooter rebalancing</h1><p data-ru="Фургоны забирают лишние самокаты и к заданному сроку развозят их туда, где их не хватает.">Move spare scooters to stations running short before the deadline.</p></div>
+    <div><h1 data-ru="Доставка самокатов">Scooter deliveries</h1><p data-ru="Задача — перевезти лишние самокаты туда, где их не хватает, и успеть к сроку. Сравните наши планы Relay с Greedy из архива.">Move spare scooters to the stations running short before the deadline. Compare our Relay plans with archive greedy.</p></div>
     <div class="picker">
-      <label><span data-ru="Сценарий">Scenario</span> <button id="browse" disabled data-ru="Выбрать">Browse cases</button></label>
+      <button id="browse" disabled data-ru="Выбрать сценарий">Browse cases</button>
       <label><span data-ru="Режим проверки">Recorded run</span> <select id="method" disabled>
         <option value="team" data-ru="Адаптивный · A*">Adaptive · A*</option>
         <option value="stops" data-ru="Hill climbing · оценщик">Hill climbing · Evaluator</option>
@@ -61,10 +61,34 @@
       </div>
     </div>
     <aside class="inspector">
+      <section id="compare-runs" aria-labelledby="compare-title">
+        <div class="split">
+          <h2 id="compare-title" data-ru="Сравнение">Compare plans</h2>
+          <div class="scope">
+            <button id="scope-case" aria-pressed="true" data-ru="Сценарий">This case</button>
+            <button id="scope-all" aria-pressed="false"></button>
+          </div>
+        </div>
+        <p class="sub" id="compare-complete"></p>
+        <table id="run-table" aria-labelledby="compare-title">
+          <thead><tr>
+            <th scope="col" data-ru="Показать на карте">Show on map</th>
+            <th scope="col" title="Combined distance of all vans" data-ru-title="Общий пробег всех фургонов" data-ru="Пробег, км">Fleet km</th>
+            <th scope="col" title="Time until the last delivery" data-ru-title="Время до последней доставки" data-ru="Финиш, мин">Finish, min</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="advantage" aria-live="polite"></p>
+        <p id="plan-description" class="sub"></p>
+      </section>
       <section>
         <h2 data-ru="Самокаты сейчас">Fleet progress</h2>
         <div class="counts"><div><strong id="missing"></strong><span data-ru="Не хватает">Still needed</span></div><div><strong id="aboard"></strong><span data-ru="В пути">On board</span></div><div><strong id="delivered"></strong><span data-ru="Доставлено">Delivered</span></div></div>
         <progress id="progress" aria-label="Initial shortage resolved" data-ru-aria-label="Устранённая доля дефицита"></progress>
+      </section>
+      <section>
+        <h2 data-ru="Перекрытия и объезды">Closures &amp; reroutes</h2>
+        <div id="incidents"></div>
       </section>
       <section>
         <div class="split"><h2 id="following"></h2><button id="route" class="link" data-ru="Маршрут ↗">Route sheet ↗</button></div>
@@ -76,10 +100,6 @@
         <label class="split"><strong data-ru="Станция">Station</strong><select id="station" aria-label="Inspect station" data-ru-aria-label="Выбрать станцию"></select></label>
         <p id="station-summary"></p>
         <button id="history" class="link" data-ru="История станции ↗">Station visits ↗</button>
-      </section>
-      <section>
-        <h2 data-ru="Перекрытия и объезды">Closures &amp; reroutes</h2>
-        <div id="incidents"></div>
       </section>
       <section id="outcome">
         <div class="split"><h2 data-ru="Итог рейсов">Final scorecard</h2><b id="status"></b></div>

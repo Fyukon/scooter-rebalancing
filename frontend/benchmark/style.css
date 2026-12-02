@@ -191,3 +191,38 @@ body:has(.expanded) { overflow: hidden; }
   #expand { padding-inline: 6px; }
 }
 body:has(#report[hidden]) #results-link { visibility: hidden; }
+
+/* Compare finished runs beside the live fleet state. */
+main:has(#desk:not([hidden])) .picker label { display: none; }
+@media (min-width: 921px) {
+  #desk { grid-template-columns: minmax(0,1fr) clamp(384px,34%,468px); }
+  .inspector section { padding: 12px 18px; }
+  #desk .inspector section { flex: none; }
+}
+#compare-runs { background: white; }
+.scope { display: flex; background: #eaf0ed; padding: 3px; border-radius: 11px; }
+.scope button { font-size: 13px; min-height: 32px; padding: 4px 10px; background: none; border: 0; }
+.scope [aria-pressed=true] { color: #fff; background: #254843; }
+#run-table { margin: 8px 0; border-collapse: separate; border-spacing: 0 3px; }
+#run-table th { font-size: 12px; color: var(--dim); background: transparent; padding: 2px 7px; border: 0; }
+#run-table td { background: #f1f5f2; padding: 3px 8px; border: 0; }
+#run-table td:first-child { border-radius: 8px 0 0 8px; padding: 0; }
+#run-table td:last-child { border-radius: 0 8px 8px 0; }
+#run-table button { border: 0; background: transparent; width: 100%; text-align: left; padding: 6px 8px; }
+#run-table button::before { content: "▷"; margin-right: 7px; }
+#run-table button[aria-pressed=true]::before { content: "▶"; color: #d2f49e; }
+#run-table button:focus-visible { outline-offset: -3px; }
+#run-table tr:has(button:enabled) { cursor: pointer; }
+#run-table tr:hover td { background: #e2eee6; }
+#run-table tr:has([aria-pressed=true]) td { background: #174c45; color: white; }
+#run-table .bar { display: block; height: 3px; margin-top: 3px; border-radius: 5px; background: #74958b; }
+#run-table .best { font-weight: 800; }
+#run-table .best .bar { background: #117864; }
+#run-table tr:has([aria-pressed=true]) .bar { background: #d2f49e; }
+#advantage { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#plan-description { min-height: 3em; }
+#advantage { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#advantage span { border-radius: 6px; padding: 2px 6px; background: #edf1ef; }
+#advantage .gain { background: #dbf3e6; color: #105a45; }
+#advantage .loss { background: #fff0e7; color: #8b4132; }
+#incidents .decision.active { background: #dcf3e7; color: #175345; border-color: #94cbbb; }
