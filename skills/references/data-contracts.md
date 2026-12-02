@@ -17,6 +17,8 @@ These are the dictionaries and callbacks wired by [run_demo](../../backend/dispa
 
 The file loader is a Python entry point. [Run a custom file with an explicit plan](../scenario/SKILL.md#run-a-custom-file) whose IDs match the scenario. The dispatch API still selects named presets, with closure commands supplied separately. Each scenario carries travel times for one period. See the [benchmark adapter proposal](benchmark.md) for the external archive format.
 
+[compute_balances(scenario)](../../backend/providers/scenario.py) returns `(surplus, deficit)` as fresh dictionaries keyed by zone ID. Counts are positive integers and zones at their initial target appear in neither. Planning can update these projections while keeping the initial scenario intact.
+
 ## Plan: owner 2 to owners 4 and 5
 
 [build_plan(scenario, find_path)](../../backend/providers/planner.py) returns a `dict` of ordered stops, not paths or actual deliveries. It prices candidate transfers with the supplied router and commits them greedily by earliest finish. For example:

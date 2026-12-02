@@ -15,6 +15,18 @@ Trace `run_demo → load_scenario` from [dispatch](../../backend/dispatch.py) in
 
 Use the [worked fixture](../references/integration.md) for a known answer and the [brief](../references/brief.md) for fleet scale. For archive imports or exports, coordinate the [benchmark adapter](../references/benchmark.md) with owner 5.
 
+## Compute initial zone balances
+
+[compute_balances(scenario)](../../backend/providers/scenario.py) accepts a loaded file or a preset. Each call returns two fresh dictionaries with positive counts keyed by zone ID. Zones at their target appear in neither dictionary. The same function supplies the planner's initial projected stocks. The dashboard shows the difference for the selected replay frame.
+
+```python
+from backend.providers.scenario import compute_balances
+from backend.scenario_io import load_scenario_file
+
+scenario = load_scenario_file("scenario.json")
+surplus, deficit = compute_balances(scenario)
+```
+
 ## Run a custom file
 
 [Load the UTF-8 JSON file](../../backend/scenario_io.py) and pass an explicit plan whose van and zone IDs appear in the file to [simulate](../../backend/simulator.py). The demo dispatch API accepts preset names. The example below supplies the plan directly.
