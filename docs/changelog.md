@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Integrate fractional event timing and closure replay with dispatch**. Dispatch accepts an equivalent repeat of a road closure once and rejects a conflicting reuse of its ID. Replay reports only newly closed roads, in the order first requested. Travel and service use the same decimal clock: unloading at 7.8 meets a 7.8-minute deadline, and an unrepresentable road exit leaves the van and its cargo at the junction. This commit preserves the earlier integration plan as a dated snapshot. All 100 Python tests and 10 Chromium tests passed, as did the hosted build. The local HTTP and bundled Pyodide versions agreed on both planning methods across all five presets.
+
 - **Respect custom evaluator prices when ranking tied trips**. Hill climbing now uses the distance reported by a custom evaluator for every candidate, even when it also returns replay frames. At the same price of 0.7, the 3-minute van beats the 5-minute van. The built-in evaluator and reference still rank by exact road distance. All 89 Python tests and 10 Chromium tests passed. The hosted build passed, and both methods produced matching results across all five presets on HTTP and Pyodide.
 
 - **Integrate the latest hill-climbing fixes with plan comparison**. Combined the updated #9 regressions and data contract with the replay branch. The simulator, optimizer and reference comparison now share the same exact fleet-distance calculation. The optimizer still creates neighbor streams on demand. All 88 Python tests, 10 Chromium tests and the hosted build passed. Both transports ran all five presets with both methods, including closure, stock, cargo and playback checks.

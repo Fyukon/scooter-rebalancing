@@ -77,6 +77,16 @@ def _number(value):
         return False
 
 
+def _end_minute(start, duration, count=1):
+    # Add decimal input minutes before rounding once to a JSON timestamp.
+    try:
+        end = Fraction(str(start)) + Fraction(str(duration)) * count
+        minute = end.numerator if end.denominator == 1 else float(end)
+        return minute if isfinite(minute) else None
+    except OverflowError:
+        return None
+
+
 def _routes(plan, vans, zones):
     routes = plan.get("routes") if isinstance(plan, dict) else None
     if not isinstance(routes, list):
@@ -124,10 +134,9 @@ def _closures(events, roads):
         for edge_id in edges:
             if not isinstance(edge_id, str) or edge_id not in roads:
                 raise ValueError(f"Closure {command_id} has an unknown edge {edge_id!r}.")
-        command = (minute, sorted(set(edges)))
-        if command_id in by_id and by_id[command_id] != command:
+        command = (minute, dict.fromkeys(edges))
+        if by_id.setdefault(command_id, command) != command:
             raise ValueError(f"Closure ID {command_id} is used for different commands.")
-        by_id[command_id] = command
     by_minute = defaultdict(list)
     for command_id, (minute, edges) in sorted(by_id.items()):
         by_minute[minute].append((command_id, edges))
@@ -240,8 +249,11 @@ def simulate(scenario, plan, find_path, events=()):
 
     while True:
         for command_id, edges in closures.pop(minute, []):
-            blocked.update(edges)
-            log("closure", f"Closed roads {', '.join(edges)}.", command_id=command_id, edge_ids=edges)
+            newly_closed = [edge for edge in edges if edge not in blocked]
+            if newly_closed:
+                blocked.update(newly_closed)
+                log("closure", f"Closed roads {', '.join(newly_closed)}.",
+                    command_id=command_id, edge_ids=newly_closed)
 
         for van_id, van in vans.items():
             if van.exit_min == minute:
@@ -283,11 +295,8 @@ def simulate(scenario, plan, find_path, events=()):
             elif quantity > van.load:
                 fail(van_id, van, "invalid", f"Van {van_id} has insufficient load at {zone_id}.", zone_id=zone_id)
                 continue
-            try:
-                service_end = minute + service_rate * quantity
-            except OverflowError:
-                service_end = None
-            if not _number(service_end):
+            service_end = _end_minute(minute, service_rate, quantity)
+            if service_end is None:
                 fail(
                     van_id, van, "invalid",
                     f"Van {van_id} has a non-finite service completion time at {zone_id}.",
@@ -335,15 +344,21 @@ def simulate(scenario, plan, find_path, events=()):
                 van.path = path
 
             edge_id, duration = van.path.popleft()
+            van.exit_min = _end_minute(minute, duration)
+            if van.exit_min is None:
+                fail(
+                    van_id, van, "invalid", f"Van {van_id} has a non-finite exit time on {edge_id}.",
+                    edge_id=edge_id,
+                )
+                continue
             log(
                 "depart", f"{van_id} entered {edge_id} from {van.node_id}.",
                 van_id=van_id, edge_id=edge_id, node_id=van.node_id,
-                entry_min=minute, exit_min=minute + duration,
+                entry_min=minute, exit_min=van.exit_min,
             )
             van.edge_id = edge_id
             van.node_id = None
             van.entry_min = minute
-            van.exit_min = minute + duration
 
         final_deficit = deficit()
         completed = not errors and final_deficit == 0 and all(
