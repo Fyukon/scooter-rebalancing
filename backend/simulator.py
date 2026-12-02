@@ -3,7 +3,8 @@
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from fractions import Fraction
-from math import inf, isfinite
+from math import isfinite
+from sys import float_info
 from typing import Optional
 
 
@@ -359,10 +360,9 @@ def simulate(scenario, plan, find_path, events=()):
     else:
         status, reason = "partial", " ".join(unreachable) or f"Target stocks are short by {final_deficit} scooters."
     total_distance = fleet_distance(roads, frames[-1]["vans"])
-    try:
-        distance = int(total_distance) if total_distance.denominator == 1 else float(total_distance)
-    except OverflowError:
-        distance = inf
+    if total_distance > float_info.max:
+        raise ValueError("Fleet distance exceeds the supported range for browser replay.")
+    distance = int(total_distance) if total_distance.denominator == 1 else float(total_distance)
 
     return {
         "status": status,
