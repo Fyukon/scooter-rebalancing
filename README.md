@@ -8,16 +8,27 @@ python3 server.py
 
 Open http://127.0.0.1:8765. To use another port, pass `--port 8766`. Run the regression checks with `python3 -m unittest -v`.
 
+To run the replay regressions in Chromium with the local HTTP server, use [uv](https://docs.astral.sh/uv/) for the optional Playwright dependency:
+
+```sh
+PLAYWRIGHT_SKIP_BROWSER_GC=1 uv run --no-project --with playwright playwright install chromium
+uv run --no-project --with playwright python -m unittest -v tests.browser_replay
+```
+
+## Innopolis map
+
+The offline backdrop and approximate landmark positions come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The [map extract](frontend/innopolis.js) retains building, street, green-space and water geometry from the [city center](https://www.openstreetmap.org/#map=16/55.751/48.748). Local coordinates are rounded from `x = (longitude − 48.74) × 62500`, `y = (55.755 − latitude) × 111300`. North is up. The view adjusts the aspect ratio for readability. The directed connections, traffic times, distances and scooter stocks are simulation inputs. Each preset has its own node IDs.
+
 ## City-scale examples
 
-Use the Scenario selector to switch between city operations and the three guided examples. Select a van to follow its assigned stops and highlighted roads. The larger cases use the greedy baseline planner, nonzero service times and A* routing on a nine-node, 24-edge city map.
+Use the Scenario selector to switch between city operations and the three guided examples. Select a van to follow its assigned stops and highlighted roads. The larger cases use fixed dispatch assignments, nonzero service times and A* routing on a nine-node, 24-edge city map.
 
 | Scenario | What to watch | Expected outcome |
 |---|---|---|
-| Morning rush | Three vans serve six zones with 180 scooters. Van 1 reroutes at minute 4.5 after Market St → University closes. Van 3 finishes City Hall → East Plaza first, then returns for the remaining eight at West Metro. | 36 delivered, 15 km across the fleet, finished in 25 minutes. |
-| Evening closures | Four vans share a fleet of 192 scooters. East Plaza → River Park (FI) closes at minute 3 and South Bridge → River Park (HI) at minute 9. Van 3 reaches the bridge with eight scooters while the others finish their stops. | 30 delivered, 8 still onboard, 22 km, partial at the 45-minute deadline. |
+| Morning rush | Three vans serve six zones with 180 scooters. Van 1 reroutes at minute 4.5, then returns for a second load. | 36 delivered, 14 km across the fleet, finished in 31 minutes. |
+| Evening closures | Four vans share a fleet of 192 scooters. Popov Technopark → Tsentralnaya St (FI) closes at minute 3 and Art Space → Tsentralnaya St (HI) at minute 9. Two vans reach Art Space with 16 scooters while the others continue serving their stops. | 22 delivered, 16 still onboard, 16.5 km, partial at the 45-minute deadline. |
 
-The city travel times are in `backend/providers/city_examples.py`. That file also keeps the earlier hand-written assignments as a comparison fixture. With every road open, the greedy plan takes 20 minutes over 10 km in the morning case versus 21 minutes over 9 km for the fixture, and 24 minutes over 19 km in the evening case versus 19 minutes over 13.5 km. The improved planner remains an identity stub.
+The fixture assignments and city travel times are in `backend/providers/city_examples.py`. The improved planner remains an identity stub.
 
 ## Demonstrate a road closure
 
@@ -35,8 +46,6 @@ The team selects only algorithms taught in Introduction to AI. This is stricter 
 
 The demo uses A* from [Lecture 6](docs/course-materials.md#lectures) and [Assignment 1](reference/course_algorithms/01_astar_online_replanning_hw1.py) for each road path, including detours. It minimizes travel time, then kilometers. Its [time estimate](skills/routing/SKILL.md) uses open-road connectivity, not the scale of the map drawing.
 
-The baseline planner uses [greedy search](docs/course-materials.md#2-construct-a-feasible-allocation-before-optimizing-it): at each step it commits the transfer that finishes earliest. See the [planning guide](skills/planning/SKILL.md) for its rules and known weakness.
-
 ## Repository layout
 
 | Directory | Responsibility |
@@ -45,7 +54,7 @@ The baseline planner uses [greedy search](docs/course-materials.md#2-construct-a
 | `backend/providers/` | The four replaceable contracts: `scenario.py`, `planner.py`, `routing.py`, and `optimizer.py`. Each teammate can replace the corresponding demo implementation independently. |
 | `frontend/` | Browser dashboard, road map, playback controls and local API transport. |
 | `hosting/` | Sites build, browser worker and hosted transport. |
-| `tests/` | Simulator, provider and planner regression tests and reference scenarios used in assertions. |
+| `tests/` | Simulator regression tests and reference scenarios used in assertions. |
 | `docs/` | [Implementation proposals](docs/solutions_potential.md) and [changelog](docs/changelog.md). |
 
 Run `server.py` from the root to start the local HTTP server. Every agent must start at [AGENTS.md](AGENTS.md) and follow the instructions for its task.
