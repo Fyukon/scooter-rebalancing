@@ -184,3 +184,17 @@ The dashboard replays saved Benchmark V2 evaluations. This proposal is an implem
 - [Json export](benchmark-ui-references/json-export.png)
 - [Innopolis status](benchmark-ui-references/innopolis-status.png)
 - [Benchmark status](benchmark-ui-references/benchmark-status.png)
+
+### Collapsible algorithm guide
+
+- Add a collapsed-by-default **How the algorithms work** section below the dashboard with a dedicated subsection for each of the three modes. Include the concrete flowcharts from the algorithm walkthrough above, with visible yes/no decisions. Use the same example in both locales.
+- Add an accessible information icon beside each mode label. Activating it expands the guide, navigates to that mode's subsection, and moves keyboard focus to its heading. This action preserves the selected scenario, mode, van and playback position. Check keyboard activation, repeated navigation between modes, and manual collapse in English and Russian.
+- Below each flowchart, explain the objective at each step. Relay greedy picks the next feasible pickup–delivery assignment by earliest delivery completion. A* finds the fastest route between the current node and the next stop on known open roads, breaking time ties by distance. Hill climbing compares whole trip swaps or moves between vans to reduce fleet distance while respecting feasibility and the completed forecast's finish-time ceiling. The archive view uses saved assignments and evaluator routing. Distinguish the duration of a road leg from overall fleet finish time.
+- The worked example starts with eight spare scooters at A and a shortage of eight at C. Show how a van reaches A, picks up the scooters, and goes via B to C if the road stays open or B → D → C when B → C is closed. For the improved mode, introduce a second trip or van so an accepted or rejected reassignment can be illustrated. For the archived mode, identify the evaluator as the component choosing the roads.
+
+Additional reference screenshots:
+
+- [Incident list](benchmark-ui-references/incident-list.png)
+- [Dashboard context](benchmark-ui-references/dashboard-context.png)
+- [Van details](benchmark-ui-references/van-details.png)
+- [Station details](benchmark-ui-references/station-details.png)
