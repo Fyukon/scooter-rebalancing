@@ -4,11 +4,19 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Integrated the course audit with Innopolis replay**. Kept both sets of changelog entries and updated the UI guide for the reachable evening endpoint. Rebuilt and checked Python and Chrome replay tests.
+
 - **Mapped the replay to Innopolis landmarks**. Added an offline OpenStreetMap backdrop, projected city locations and local names across both preset families and the route sheet. The demo uses synthetic directed links and costs. Checked 24 Python tests, five Chrome regressions and desktop and phone screenshots.
 
 - **Cover dispatch replay regressions in Chromium**. Added browser tests for reduced-motion pause during travel and service, dispatch updates at a junction closure, unknown destination markers, stock badge expiry between frames and repeat closure flashes. Documented how to run them against the local server. The five tests reproduced all five defects on `011b85f` and passed on `5577c29`; all 24 standard-library tests, JavaScript syntax checks and the hosted build passed. No simulator or dashboard code changed in this commit.
 
 - **Corrected incident and pause feedback in replay**. Show grouped closures alongside the selected van’s outcome, skip unknown destination markers, redraw on pause, expire stock badges by replay time and flash only the first closure. Checked the five cases in Chrome with local and packaged transports, rebuilt the site and ran all 24 Python tests.
+
+- **Pin the verified benchmark archive digest**: Recorded the SHA-256 of the team copy in the benchmark guide. Recounted all 1,000 scenario JSON files and verified the 128-scooter gap in all 83 hard/daytime cases. No archive contents were added to the repository.
+
+- **Correct the audit’s sources, transfer legs and completion reporting**: Restored the revised Week 14 slide numbers and identified how to find the deck and request the reviewed benchmark ZIP. The archive digest is unverified. Corrected the original audit entry’s bold subject. The planning guide now prices the loaded trip from pickup after loading; the defense brief reports no makespan while demand remains unmet. Checked the directed two-minute transfer and a two-stop partial run (2 km, one scooter short), all 24 unit tests, the hosted build and the audit’s relative Markdown links. No runtime code changed.
+
+- **Merge main A* routing into the evidence audit**: Kept the audit’s allocation and closure examples and both branches’ changelog entries. The course walkthrough now follows the implemented reverse-BFS time bound and the router’s frontier order, including the elapsed-time and distance tie-breaks. All 24 unit tests passed; `npm ci` and `npm run build` succeeded.
 
 ## 2026-12-01
 
@@ -22,6 +30,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 - **Added fleet telemetry to the dispatch map**. The replay now shows completed deliveries, vans’ current cargo and remaining station demand at the selected frame. Reshaped the map surface and header and allowed the timeline to reach its exact endpoint. Checked JavaScript syntax, diff whitespace, and default morning telemetry in desktop and mobile Chrome.
 - **Use course A* for demo routing**: The route provider estimates remaining travel time from open-road hop counts. Dispatch and simulation keep the same route contract and prefer fewer kilometers when travel times tie. Updated the routing guides and added regression coverage for search behavior, rounding and city routes. All 24 tests passed and the hosted site built successfully.
+
+- **Aligned the hackathon guide with course evidence and simulator behavior**. Clarified the Week 14 revision, grading, required outputs, baseline selection, deadline-limited loads, rerouting and completion semantics. Corrected notebook provenance, PSO and PDDL claims, and external benchmark scoring. Recorded two reproducible limitations for the simulator and dashboard owners. Reviewed 28 course PDFs and the external corpus, ran 22 repository tests and 21 archive tests, compared all five presets under both methods, built the site and checked detour and evening replay in Chrome with both transports.
 
 - **Require agents to sync main before working**: Updated `AGENTS.md` to require fetching and fast-forwarding local `main` at session start and every time agents read the guide, while keeping the current branch checked out. All 22 unit tests passed.
 
