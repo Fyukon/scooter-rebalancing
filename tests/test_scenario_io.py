@@ -36,14 +36,9 @@ class ScenarioFileTests(unittest.TestCase):
         self.assertEqual(result["frames"][-1]["vans"]["v1"]["traveled_edges"], ["AB", "BD", "DC"])
 
     def test_balances_for_a_loaded_scenario_use_zone_ids(self):
-        scenario = load_scenario("normal")
-        scenario["zones"] = {
-            "campus": {"node_id": "A", "stock": 24, "target": 10},
-            "tech-park": {"node_id": "C", "stock": 4, "target": 12},
-            "sports-complex": {"node_id": "D", "stock": 7, "target": 7},
-        }
-        self.write_scenario(scenario)
-        loaded = load_scenario_file(self.path)
+        example = Path(__file__).resolve().parents[1] / "examples" / "innopolis-detour.json"
+        scenario = json.loads(example.read_text(encoding="utf-8"))
+        loaded = load_scenario_file(example)
 
         first_surplus, first_deficit = compute_balances(loaded)
         surplus, deficit = compute_balances(loaded)
