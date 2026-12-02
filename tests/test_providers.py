@@ -99,6 +99,21 @@ class ProviderTests(unittest.TestCase):
 
 
 class RoutingContractTests(unittest.TestCase):
+    def test_prunes_open_roads_that_cannot_reach_goal(self):
+        graph = {"nodes": {node: {} for node in "SABXG"}, "edges": {
+            name: dict(start=name[0], end=name[1], minutes=minutes, km=1)
+            for name, minutes in (("SA", 1.0), ("AX", 1), ("XA", 1), ("AG", 1),
+                                  ("SB", 4), ("BG", 4))
+        }}
+        for blocked, expected in ((["AG"], ["SB", "BG"]),
+                                  (["AG", "BG"], [])):
+            with self.subTest(blocked=blocked):
+                with patch("backend.providers.routing.heappop", wraps=heappop) as pop:
+                    result = find_path(graph, "S", "G", 0, blocked)
+                self.assertEqual(result["edges"], expected)
+                self.assertEqual(result["status"], "ok" if expected else "unreachable")
+                self.assertEqual(pop.call_count, 3 if expected else 0)
+
     def _route_choice_graph(self):
         return {
             "nodes": {node: {} for node in ("S", "A", "B", "C", "G")},

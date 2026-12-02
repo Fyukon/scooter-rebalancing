@@ -34,6 +34,24 @@ def _prepare_roads(graph, end, blocked):
     return outgoing, remaining_minutes, max_minutes, float_minutes
 
 
+def _nodes_that_can_reach(roads, outgoing, goal):
+    """Follow open roads backward from the goal."""
+    incoming = {}
+    for origin, edge_ids in outgoing.items():
+        for edge_id in edge_ids:
+            destination = roads[edge_id]["end"]
+            incoming.setdefault(destination, []).append(origin)
+
+    reachable = {goal}
+    pending = [goal]
+    while pending:
+        for origin in incoming.get(pending.pop(), ()):
+            if origin not in reachable:
+                reachable.add(origin)
+                pending.append(origin)
+    return reachable
+
+
 def find_path(graph, start, end, departure_min, blocked_edges):
     """Minimize minutes, then kilometers. The fixed period ignores departure_min."""
     roads = graph["edges"]
@@ -42,7 +60,8 @@ def find_path(graph, start, end, departure_min, blocked_edges):
         return unreachable
     blocked = set(blocked_edges or ())
     outgoing, remaining_minutes, max_minutes, float_minutes = _prepare_roads(graph, end, blocked)
-    if start not in remaining_minutes:
+    reachable = _nodes_that_can_reach(roads, outgoing, end)
+    if start not in reachable:
         return unreachable
     # Beyond binary64's exact integer range a float road can round away whole
     # minutes. Use h = 0 if even a simple path could reach that scale.
@@ -66,10 +85,10 @@ def find_path(graph, start, end, departure_min, blocked_edges):
                         total_minutes=elapsed, km=distance)
         for edge_id in outgoing[node]:
             edge = roads[edge_id]
-            cost = (elapsed + edge["minutes"], distance + edge["km"])
             dest = edge["end"]
-            if dest not in remaining_minutes:
+            if dest not in reachable:
                 continue
+            cost = (elapsed + edge["minutes"], distance + edge["km"])
             candidates = best.get(dest, [])
             if float_minutes:
                 # A shared suffix can round different elapsed times to a tie.

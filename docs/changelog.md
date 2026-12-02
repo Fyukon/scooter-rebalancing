@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Prune roads that cannot reach the routing goal**. Mark the junctions that can reach the goal via open directed roads before running A*. Dispatch receives the same route results. The regression covers a route with an isolated branch and a fully blocked destination. All 30 Python unit tests passed. A 14-node unreachable case now returns before A* removes any queue entries.
+
 - **Sync A* with the merged routing contract tests**. Kept the changelog entries from both branches and ran all 29 Python unit tests together. The junction detour integration test passed separately with the new router.
 
 - **Sync the A* branch with the Innopolis replay**. Kept both changelog histories and combined the updated Innopolis road example with the open-exit routing estimate. All 25 Python unit tests and the diff whitespace check passed.
