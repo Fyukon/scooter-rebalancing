@@ -1,6 +1,8 @@
 # External benchmark and adapter
 
-The reviewed archive contains 991 standard scenarios, 9 edge cases, an evaluator, and saved baseline results. It uses a proposed synthetic format. Confirm which version the teams adopt. Use the archive to evaluate allocation and report its scoring separately from the brief's requirements.
+The counts and score below describe the `benchmarks.zip` used for the December 1 [PR #5 audit](https://github.com/Fyukon/scooter-rebalancing/pull/5) at `2d8761b`. For the same input, ask the PR author for that original ZIP through the team’s private channel. The commit identifies the audit, not the archive bytes: the repository contains neither the ZIP nor a verified archive version or SHA-256. Before comparing runs, compute `shasum -a 256 benchmarks.zip` on the original and the candidate copy and compare the digests.
+
+That snapshot contains 991 standard scenarios, 9 edge cases, an evaluator and saved baseline results. Confirm which version the teams adopt. Report archive scores separately from the brief’s requirements.
 
 - The archive uses Euclidean distances, a speed of 30 km/h, a common depot with mandatory return, shift and distance limits, and separate collection of low-battery scooters. Its files omit road edges and closure events. Use a graph scenario for the rerouting demo.
 - Easy, medium, and hard vehicle capacities are 8, 12, and 16 respectively. The 991 standard cases include 499 weekend and 492 weekday snapshots; the nine edge cases omit this label. In all 83 hard/daytime cases, total target stock exceeds available stock by 128. Preserve the original inputs when reporting comparable scores on this dataset. Label runs using the brief's capacity of 10 separately.

@@ -4,7 +4,7 @@ Each section describes a decision the dispatcher must make, the algorithm behind
 
 ## 1. Build the scenario and define success
 
-Rebalance 150–200 scooters with 2–5 initially empty vans of capacity 10 before the next demand period. The four periods are 07:00–10:00, 10:00–17:00, 17:00–22:00 and 22:00–07:00. Travel times depend on traffic. A road can close during execution. The optimization objective is total fleet distance subject to serving demand and respecting capacity. Report both the last van’s finish time and total fleet km. Report order does not establish a tie-break rule. Charging is automatic.
+Rebalance 150–200 scooters with 2–5 initially empty vans of capacity 10 before the next demand period. The four periods are 07:00–10:00, 10:00–17:00, 17:00–22:00 and 22:00–07:00. Travel times depend on traffic. A road can close during execution. The optimization objective is total fleet distance subject to serving demand and respecting capacity. Report total fleet km and the time when all tasks are complete. If demand remains unmet, the last arrival is not a full completion time. Report order does not establish a tie-break rule. Charging is automatic.
 
 Model the dispatcher as an agent using PEAS. Measure fulfilled demand, distance and completion time (performance). The graph, zones and vans form its environment. Its actions are pickup, delivery and route decisions (actuators). It observes stocks, van positions, loads and announced closures (sensors). Dispatch builds the plan before passing scheduled incidents to the simulator. When a closure occurs, the simulator updates the blocked roads and asks the router for an affected van’s remaining path at the next junction. The van keeps its assigned stops.
 
@@ -16,12 +16,12 @@ Greedy search repeatedly chooses the best available move under a local score. It
 
 **Proposed baseline.** The current presets use fixed assignments. For their greedy replacement, evaluate one empty van, surplus zone and deficit zone at a time:
 
-1. Set the load limit to the minimum of unreserved surplus, remaining demand and free capacity. Price both legs from the van’s next available position. Skip an unreachable leg.
-2. Starting at the van’s available time, add approach time, loading time, loaded travel and unloading time. In the fixed-period model both service operations cost `q × service_minutes_per_scooter`. Use the largest positive whole quantity up to the load limit that fits before the deadline. For example, with 4 minutes of travel, 1 minute of service per scooter at each end and 10 minutes left, only 3 scooters fit.
+1. Set the load limit to the minimum of unreserved surplus, remaining demand and free capacity. Route the empty van from its projected node to the pickup node, departing when it is next available.
+2. For a candidate quantity `q`, load at the pickup, then route from the pickup node to the delivery node, departing when loading finishes. Skip the transfer if either leg is unreachable. Include unloading in the finish time; each service operation takes `q × service_minutes_per_scooter`. Use the largest positive whole quantity up to the load limit that finishes by the deadline. With 4 minutes of travel, 1 minute of service per scooter at each end and 10 minutes left, only 3 scooters fit.
 3. Choose the transfer with the earliest delivery completion. Break exact ties by van, source and destination ID. Reserve its quantity in the projection and advance the van’s position and clock. The [planning contract](../skills/planning/SKILL.md) specifies earliest finish. The external archive uses km per scooter on depot round trips.
 4. Return the ordered stops as a single `Plan` when no candidate remains. A greedy plan can leave demand unmet even if another assignment would succeed. Read actual unmet demand from the simulator’s `deficit_at_deadline`. At execution a pickup reserves stock at service start; stock and load change together at service completion.
 
-**Check.** With 13 surplus scooters, one empty capacity-10 van and a deficit of 13, the baseline needs two trips carrying 10 and 3 if time permits. With two vans, their combined reservations must stay within the same 13 available scooters.
+**Check.** On directed roads V→S and S→D taking one minute each, a van at V reaches pickup S at minute 1 and delivery D at minute 2 with zero service time. That transfer meets a minute-2 deadline. With 13 surplus scooters, one empty capacity-10 van and a deficit of 13, the baseline needs two trips carrying 10 and 3 if time permits. With two vans, their combined reservations must stay within the same 13 available scooters.
 
 ## 3. Find road paths and respond to closures
 
@@ -53,7 +53,7 @@ The [integration fixture](../skills/references/integration.md) gives a hand-chec
 
 ## Source catalog
 
-The Drive links open the course PDFs with the viewer's existing permissions. File names follow the source collection. Week 13 and the earlier Week 14 deck are bundled below. The [team brief](../skills/references/brief.md) records the later Week 14 clarifications. The available collection contains 13 lecture PDFs, eight tutorials and seven lab documents (including one solution edition). Separate Week 8 and Week 12 lecture decks were not found in the reviewed collection.
+The Drive links open the course PDFs with the viewer's existing permissions. File names follow the source collection. Week 13 and the earlier Week 14 deck are bundled below. The [team brief](../skills/references/brief.md) maps the revised requirements to their slides. The original catalog covers 13 lecture PDFs, eight tutorials and seven lab documents (including one solution edition). Separate Week 8 and Week 12 lecture decks were not found in the reviewed collection.
 
 ### Lectures
 
@@ -70,6 +70,7 @@ The Drive links open the course PDFs with the viewer's existing permissions. Fil
 - [IntroAI - Lecture 11 (PDDL).pdf — classical planning](https://drive.google.com/file/d/1OzqhYLORZ25wyq0QNoEwi09GaiICSLPV/view)
 - [Week 13 Lecture.pdf — neural networks and the perceptron](course-materials/week-13.pdf)
 - [Week 14 Lecture Slides.pdf — earlier edition of the hackathon brief](course-materials/week-14.pdf)
+- Revised Week 14 (December 1): look for `Week 14 Lecture Slides.pdf` in the team’s local hackathon materials. Both editions have the same source filename. In the revision, slide 24 lists two final metrics: makespan and total fleet km. The [reviewer who compared the copies](https://github.com/Fyukon/scooter-rebalancing/pull/5#discussion_r4765337714) can identify the file if you only have the earlier edition.
 
 ### Tutorials
 
