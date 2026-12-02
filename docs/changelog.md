@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Skip identical trip swaps**. The optimizer skips equivalent swaps before copying a plan or spending an evaluation. A regression with 24 identical trips now relocates work to an idle van and reduces 47 km to 46 km within the deadline. The results report includes the review measurements for the distance and makespan trade-off. All 35 tests passed. An isolated preview with PR #8 passed all 48 tests after removing its two identity-optimizer assertions locally.
+
 - **Document optimizer results and handoff**. Updated the optimization, plan and integration guides to match the implemented Hill Climbing provider. Recorded paired dispatch runs, city route sheets, the production evaluation limit check, and an isolated preview with the greedy planner from PR #8. All 34 tests passed and the hosted bundle built in an isolated snapshot. The external archive and browser playback were not exercised.
 
 - **Repeat hill climbing within an evaluation budget**. The optimizer starts a new round from the best strict improvement and stops when no move improves the score or 256 simulations have been used, including the baseline. A truncated round keeps its best evaluated plan. All 34 tests passed, including repeated improvements, ties, determinism and budget exhaustion. Ten optimizer runs per built-in preset used 1 to 69 evaluations, with median local runtimes below 14 ms per preset.

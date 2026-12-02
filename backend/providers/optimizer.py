@@ -42,8 +42,11 @@ def _neighbors(plan, vans):
     receivers = paired | dict.fromkeys(sorted(vans.keys() - route_indices.keys()))
 
     for van_id, route_index in paired.items():
-        trip_starts = range(0, len(routes[route_index]["stops"]), 2)
+        original_stops = routes[route_index]["stops"]
+        trip_starts = range(0, len(original_stops), 2)
         for left, right in combinations(trip_starts, 2):
+            if original_stops[left:left + 2] == original_stops[right:right + 2]:
+                continue
             candidate = deepcopy(plan)
             stops = candidate["routes"][route_index]["stops"]
             stops[left:left + 2], stops[right:right + 2] = (

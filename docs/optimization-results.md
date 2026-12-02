@@ -16,7 +16,7 @@ Measured with the fixture planner in the feature branch at `877b230`, based on `
 
 The evening fixture improves the offline makespan at equal distance. In live replay, both plans remain partial. The smaller replay distance measures actual travel, including vans that could not reach their next stop.
 
-The one-trip controls return an equivalent plan. The four-zone regression shows 7 km / 7 min becoming 3 km / 3 min with one van and 2 km / 1 min with a second van. A synthetic 20-trip case exercised the production limit of exactly 256 evaluations. It returned an on-time plan of 38 km from a 39 km baseline.
+The one-trip controls return an equivalent plan. The four-zone regression shows 7 km / 7 min becoming 3 km / 3 min with one van and 2 km / 1 min with a second van. A synthetic 20-trip case exercised the production limit of exactly 256 evaluations. At the measured revision it returned an on-time plan of 38 km from a 39 km baseline. A subsequent regression uses 24 identical trips and shows that skipping identical swaps leaves room to evaluate relocation, reducing the baseline from 47 to 46 km.
 
 ## Replay route sheets
 
@@ -53,6 +53,20 @@ The planner in [PR #8](https://github.com/Fyukon/scooter-rebalancing/pull/8) was
 | Evening | 19 / 24 → 19 / 19 | 22 / — → 20 / — | 8 → 16 |
 
 Morning's shorter plan takes longer, consistent with the distance-first objective. Evening shows a limitation of planning before incidents are known. With closures, the optimized plan's deadline deficit grows from 8 to 16. Optimizing these planned trips offers no guarantee of better replay performance under future closures. Re-run the comparison after #8 merges.
+
+## Distance and completion time
+
+In [Bulat's review experiment](https://github.com/Fyukon/scooter-rebalancing/pull/9#discussion_r4765875377), he used exhaustive search as an optimum reference for 40 small instances (two vans, four zones). The table reports his review measurements.
+
+| Metric | Greedy planner (#8) | Greedy planner + Hill Climbing |
+|---|---:|---:|
+| Fleet distance gap to optimum | 15% | 5.8% |
+| Instances with optimal fleet distance | 8 / 40 | 27 / 40 |
+| Makespan gap to optimum | 19% | 38% |
+
+The optimizer deliberately favors fleet distance for on-time plans. It uses makespan to choose between equal-distance plans. For the defense, show the open-road improvement first and disclose both replay effects with the greedy planner: Morning takes 31 min instead of 25, and Evening's deadline deficit grows from 8 to 16. Report both distance and makespan.
+
+Keep the fixture measurements while #8 is open. After the planner PR removes its identity-optimizer assertions and merges, combine it with this branch, rerun the full suite, and refresh the tables.
 
 ## Reproduce the preset comparison
 

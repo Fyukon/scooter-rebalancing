@@ -244,3 +244,23 @@ class OptimizerTests(unittest.TestCase):
                 result = evaluate_plan(self.scenario, improved, find_path)
                 self.assertTrue(result["deadline_met"])
                 self.assertEqual(result["distance_km"], distance)
+
+    def test_identical_trip_swaps_leave_budget_for_relocation(self):
+        self.scenario["vans"]["v2"] = {"node_id": "A", "load": 0, "capacity": 10}
+        self.scenario["zones"]["A"]["stock"] = 24
+        self.scenario["zones"]["B"]["target"] = 24
+        self.scenario["zones"]["C"]["stock"] = 0
+        self.scenario["zones"]["D"]["target"] = 0
+        self.scenario["deadline_min"] = 50
+        stops = self.baseline["routes"][0]["stops"]
+        stops[:] = [deepcopy(stop) for _ in range(24) for stop in stops[2:]]
+
+        baseline = evaluate_plan(self.scenario, self.baseline, find_path)
+        self.assertTrue(baseline["deadline_met"])
+        self.assertEqual(baseline["distance_km"], 47)
+
+        improved = improve_plan(self.scenario, self.baseline, find_path, evaluate_plan)
+        result = evaluate_plan(self.scenario, improved, find_path)
+
+        self.assertTrue(result["deadline_met"])
+        self.assertEqual(result["distance_km"], 46)
