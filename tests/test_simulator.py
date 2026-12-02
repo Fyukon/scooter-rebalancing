@@ -65,6 +65,16 @@ class ReferenceSimulationTests(unittest.TestCase):
         result = self.run_preset("normal")
         self.assert_metrics(result, "completed", True, 0, 2**53 + 1, 4)
 
+    def test_fleet_distance_outside_the_finite_json_range_is_rejected(self):
+        edges = self.scenario["graph"]["edges"]
+        edges["AB"]["km"] = 1e308
+        edges["BD"]["km"] = 1e308
+        for last_km in (1, 0.5):
+            with self.subTest(last_km=last_km):
+                edges["DC"]["km"] = last_km
+                with self.assertRaisesRegex(ValueError, "Fleet distance exceeds the supported range"):
+                    self.run_preset("detour")
+
     def test_closure_reroutes_only_the_remaining_path(self):
         result = self.run_preset("detour")
         self.assert_metrics(result, "completed", True, 0, 4, 7)

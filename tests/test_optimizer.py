@@ -1,8 +1,9 @@
 import unittest
 from copy import deepcopy
 from unittest.mock import Mock, patch
+from weakref import ref
 
-from backend.providers.optimizer import _neighbors, _swaps, improve_plan
+from backend.providers.optimizer import _neighbors, _relocations, _swaps, improve_plan
 from backend.providers.planner import build_plan
 from backend.providers.routing import find_path
 from backend.simulator import evaluate_plan
@@ -285,15 +286,42 @@ class OptimizerTests(unittest.TestCase):
                 self.assertEqual(result["distance_km"], 0.7)
                 self.assertEqual(result["makespan_min"], 5 if shorter else 3)
 
-    def test_first_neighbor_copies_only_one_candidate(self):
+    def test_first_neighbor_opens_only_one_relocation_stream(self):
         vans = {f"v{i}": {} for i in range(100)}
         plan = {"routes": [
             {"van_id": van_id, "stops": self.baseline["routes"][0]["stops"][:2]}
             for van_id in vans
         ]}
-        with patch("backend.providers.optimizer.deepcopy", wraps=deepcopy) as copy_plan:
+        with (
+            patch("backend.providers.optimizer.deepcopy", wraps=deepcopy) as copy_plan,
+            patch("backend.providers.optimizer._relocations", wraps=_relocations) as relocations,
+        ):
             next(_neighbors(plan, vans))
         self.assertEqual(copy_plan.call_count, 1)
+        self.assertEqual(relocations.call_count, 1)
+
+    def test_neighbor_streams_release_consumed_plan_copies(self):
+        class Candidate(dict):
+            pass
+
+        vans = {f"v{i}": {} for i in range(100)}
+        plan = {"routes": [
+            {"van_id": van_id, "stops": self.baseline["routes"][0]["stops"][:2]}
+            for van_id in vans
+        ]}
+        copies = []
+
+        def copy_candidate(original):
+            candidate = Candidate(deepcopy(original))
+            copies.append(ref(candidate))
+            return candidate
+
+        with patch("backend.providers.optimizer.deepcopy", side_effect=copy_candidate):
+            neighbors = _neighbors(plan, vans)
+            for _ in range(4):
+                next(neighbors)
+            self.assertEqual(len(copies), 4)
+            self.assertTrue(all(candidate() is None for candidate in copies[:-1]))
 
     def test_identical_trips_skip_swap_pair_enumeration(self):
         route = self.baseline["routes"][0]
