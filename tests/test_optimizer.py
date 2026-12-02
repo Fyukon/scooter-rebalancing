@@ -3,6 +3,7 @@ from copy import deepcopy
 from unittest.mock import Mock, patch
 
 from backend.providers.optimizer import improve_plan
+from backend.providers.planner import build_plan
 from backend.providers.routing import find_path
 from backend.simulator import evaluate_plan
 
@@ -244,6 +245,25 @@ class OptimizerTests(unittest.TestCase):
                 result = evaluate_plan(self.scenario, improved, find_path)
                 self.assertTrue(result["deadline_met"])
                 self.assertEqual(result["distance_km"], distance)
+
+    def test_equal_fractional_distance_keeps_the_faster_greedy_plan(self):
+        scenario = self.scenario
+        scenario["vans"]["v2"] = dict(scenario["vans"]["v1"])
+        scenario["zones"]["A"]["stock"] = 40
+        scenario["zones"]["B"]["target"] = 40
+        scenario["zones"]["C"]["stock"] = 0
+        scenario["zones"]["D"]["target"] = 0
+        scenario["graph"]["edges"]["AB"]["km"] = 0.1
+        scenario["graph"]["edges"]["BA"]["km"] = 0.2
+        scenario["deadline_min"] = 45
+
+        baseline = build_plan(scenario, find_path)
+        improved = improve_plan(scenario, baseline, find_path, evaluate_plan)
+
+        for plan in (baseline, improved):
+            result = evaluate_plan(scenario, plan, find_path)
+            self.assertTrue(result["deadline_met"])
+            self.assertEqual((result["distance_km"], result["makespan_min"]), (0.8, 3))
 
     def test_identical_trip_swaps_leave_budget_for_relocation(self):
         self.scenario["vans"]["v2"] = {"node_id": "A", "load": 0, "capacity": 10}
