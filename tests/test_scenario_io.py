@@ -5,8 +5,10 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from backend.dispatch import run_demo
+from backend.providers.routing import find_path
 from backend.providers.scenario import load_scenario
 from backend.scenario_io import load_scenario_file
+from backend.simulator import simulate
 
 
 class ScenarioFileTests(unittest.TestCase):
@@ -85,16 +87,58 @@ class ScenarioFileTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, r"scenario\.json.*line 2, column"):
             load_scenario_file(self.path)
 
-    def test_rejects_duplicate_keys_and_nonfinite_json_numbers(self):
-        for data, message in (
-            ('{"id": "one", "id": "two"}', "Duplicate JSON key 'id'"),
-            ('{"deadline_min": NaN}', "NaN is not a JSON number"),
-            ('{"deadline_min": 1e999}', "JSON number '1e999' is out of range"),
+    def test_reports_file_and_nested_field_for_duplicate_and_overflow(self):
+        for minutes_field, message in (
+            ('"minutes": 2, "minutes": 3', "duplicate"),
+            ('"minutes": 1e999', "out of range"),
         ):
-            with self.subTest(data=data):
-                self.path.write_text(data, encoding="utf-8")
-                with self.assertRaisesRegex(ValueError, message):
+            with self.subTest(minutes_field=minutes_field):
+                scenario = load_scenario()
+                edge = scenario["graph"]["edges"]["BC"]
+                edge["minutes"] = "replace-duration"
+                raw = json.dumps(scenario).replace('"minutes": "replace-duration"', minutes_field)
+                self.path.write_text(raw, encoding="utf-8")
+                with self.assertRaises(ValueError) as error:
                     load_scenario_file(self.path)
+                self.assertIn("scenario.json: graph.edges.BC.minutes:", str(error.exception))
+                self.assertIn(message, str(error.exception))
+
+    def test_rejects_nonstandard_json_constant(self):
+        self.path.write_text('{"deadline_min": NaN}', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "NaN is not a JSON number"):
+            load_scenario_file(self.path)
+
+    def test_rejects_service_time_overflow_at_largest_van_capacity(self):
+        scenario = load_scenario()
+        scenario["vans"] = {
+            "v1": {"node_id": "A", "capacity": 1},
+            "v2": {"node_id": "A", "capacity": 10},
+        }
+        scenario["service_minutes_per_scooter"] = 1e308
+        self.write_scenario(scenario)
+        with self.assertRaises(ValueError) as error:
+            load_scenario_file(self.path)
+        self.assertIn("scenario.json: service_minutes_per_scooter:", str(error.exception))
+
+    def test_custom_zone_ids_work_with_a_matching_plan(self):
+        scenario = load_scenario("detour")
+        scenario["zones"]["campus"] = scenario["zones"].pop("A")
+        scenario["zones"]["tech-park"] = scenario["zones"].pop("C")
+        self.write_scenario(scenario)
+        plan = {
+            "routes": [{
+                "van_id": "v1",
+                "stops": [
+                    {"zone_id": "campus", "action": "pickup", "quantity": 8},
+                    {"zone_id": "tech-park", "action": "dropoff", "quantity": 8},
+                ],
+            }],
+        }
+        events = [{"id": "roadworks", "minute": 1, "edges": ["BC"]}]
+        result = simulate(load_scenario_file(self.path), plan, find_path, events)
+        self.assertEqual((result["status"], result["distance_km"], result["makespan_min"],
+                          result["deficit_at_deadline"]), ("completed", 4, 7, 0))
+        self.assertEqual(result["frames"][-1]["stocks"], {"campus": 0, "tech-park": 8})
 
     def test_can_omit_display_and_simulator_defaults(self):
         scenario = load_scenario()

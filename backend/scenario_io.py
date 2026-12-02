@@ -6,24 +6,28 @@ from pathlib import Path
 from sys import float_info
 
 
-def _unique_object(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"Duplicate JSON key {key!r}.")
-        result[key] = value
-    return result
+class _ObjectPairs(list):
+    """Keep keys and duplicates until their full paths are known."""
+
+
+def _decode(value, field=""):
+    if isinstance(value, _ObjectPairs):
+        result = {}
+        for key, item in value:
+            child = f"{field}.{key}" if field else key
+            if key in result:
+                raise ValueError(f"{child}: duplicate JSON key.")
+            result[key] = _decode(item, child)
+        return result
+    if isinstance(value, list):
+        return [_decode(item, f"{field}[{index}]") for index, item in enumerate(value)]
+    if isinstance(value, float) and not isfinite(value):
+        raise ValueError(f"{field or 'scenario'}: JSON number is out of range.")
+    return value
 
 
 def _reject_constant(value):
     raise ValueError(f"{value} is not a JSON number.")
-
-
-def _parse_float(value):
-    number = float(value)
-    if not isfinite(number):
-        raise ValueError(f"JSON number {value!r} is out of range.")
-    return number
 
 
 def _records(value, field):
@@ -91,6 +95,7 @@ def _validate_scenario(scenario):
         _count(zone.get("stock"), f"{field}.stock")
         _count(zone.get("target"), f"{field}.target")
 
+    largest_capacity = 0
     for identifier, van in _records(scenario.get("vans"), "vans").items():
         field = f"vans.{identifier}"
         _node(van.get("node_id"), nodes, f"{field}.node_id")
@@ -98,12 +103,20 @@ def _validate_scenario(scenario):
         load = _count(van.get("load", 0), f"{field}.load")
         if load > capacity:
             raise ValueError(f"{field}.load: cannot exceed capacity {capacity}.")
+        largest_capacity = max(largest_capacity, capacity)
 
     if _number(scenario.get("deadline_min"), "deadline_min") < 0:
         raise ValueError("deadline_min: expected a nonnegative time.")
-    service = _number(scenario.get("service_minutes_per_scooter", 0), "service_minutes_per_scooter")
+    service_field = "service_minutes_per_scooter"
+    service = _number(scenario.get(service_field, 0), service_field)
     if service < 0:
-        raise ValueError("service_minutes_per_scooter: expected a nonnegative time.")
+        raise ValueError(f"{service_field}: expected a nonnegative time.")
+    try:
+        _number(service * largest_capacity, service_field)
+    except (OverflowError, ValueError) as exc:
+        raise ValueError(
+            f"{service_field}: service time at van capacity {largest_capacity} must be finite."
+        ) from exc
 
 
 def load_scenario_file(path):
@@ -111,12 +124,8 @@ def load_scenario_file(path):
     path = Path(path)
     try:
         with path.open(encoding="utf-8") as source:
-            scenario = json.load(
-                source,
-                object_pairs_hook=_unique_object,
-                parse_constant=_reject_constant,
-                parse_float=_parse_float,
-            )
+            raw = json.load(source, object_pairs_hook=_ObjectPairs, parse_constant=_reject_constant)
+        scenario = _decode(raw)
         _validate_scenario(scenario)
     except json.JSONDecodeError as exc:
         raise ValueError(f"{path}: invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}") from exc
