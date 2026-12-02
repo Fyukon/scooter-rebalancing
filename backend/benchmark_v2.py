@@ -51,8 +51,12 @@ def _scenario(case):
     }
 
 
+def _submission_stop(zone_id, action, quantity):
+    return {"station_id": zone_id, "pickup" if action == "pickup" else "drop": quantity}
+
+
 def solve(case):
-    """Return explicit paths, the same stops without paths, and online reroutes."""
+    """Return an explicit solution or error, the planned stops and online reroutes."""
     scenario = _scenario(case)
     paths = {}
 
@@ -64,13 +68,23 @@ def solve(case):
         return paths[key]
 
     plan = build_plan(scenario, route)
+    stops_only = {"routes": [
+        {
+            "truck_id": van["van_id"],
+            "stops": [_submission_stop(stop["zone_id"], stop["action"], stop["quantity"]) for stop in van["stops"]],
+        }
+        for van in plan["routes"]
+    ]}
     closures = [
         {"id": f"closure-{index}", "minute": _closure_minute(event["at_minute"]), "edges": event["edge_ids"]}
         for index, event in enumerate(case["events"])
     ]
-    replay = simulate(scenario, plan, route, closures)
+    try:
+        replay = simulate(scenario, plan, route, closures)
+    except ValueError as exc:
+        return {"error": f"{case['id']}: {exc}"}, stops_only, []
     if replay["status"] == "invalid":
-        raise ValueError(f"{case['id']}: {replay['reason']}")
+        return {"error": f"{case['id']}: {replay['reason']}"}, stops_only, []
 
     roads = scenario["graph"]["edges"]
     stops = {van["van_id"]: [] for van in plan["routes"]}
@@ -83,9 +97,8 @@ def solve(case):
                 legs[event["van_id"]].append(event["edge_id"])
             elif action in ("pickup", "dropoff"):
                 truck_id = event["van_id"]
-                quantity_field = "pickup" if action == "pickup" else "drop"
                 stops[truck_id].append({
-                    "station_id": event["zone_id"], quantity_field: event["quantity"], "edge_ids": legs[truck_id],
+                    **_submission_stop(event["zone_id"], action, event["quantity"]), "edge_ids": legs[truck_id],
                 })
                 legs[truck_id] = []
             elif action == "reroute":
@@ -99,16 +112,12 @@ def solve(case):
                 })
 
     explicit_routes = []
-    stops_only_routes = []
     for van in plan["routes"]:
         truck_id = van["van_id"]
         delivered_stops = stops[truck_id]
         if len(delivered_stops) != len(van["stops"]):
-            raise ValueError(f"{case['id']}: {truck_id} could not reach every planned stop. {replay['reason']}")
+            error = f"{case['id']}: {truck_id} could not reach every planned stop. {replay['reason']}"
+            return {"error": error}, stops_only, decisions
         explicit_routes.append({"truck_id": truck_id, "stops": delivered_stops})
-        stops_only_routes.append({
-            "truck_id": truck_id,
-            "stops": [{key: value for key, value in stop.items() if key != "edge_ids"} for stop in delivered_stops],
-        })
 
-    return {"routes": explicit_routes}, {"routes": stops_only_routes}, decisions
+    return {"routes": explicit_routes}, stops_only, decisions

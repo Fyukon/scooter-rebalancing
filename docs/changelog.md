@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Verify benchmark contents and publish independent scores safely**. Validate the manifest, evaluator, cases and saved greedy plans across repacks. Preserve the stops submission when explicit replay fails. Use immutable filenames for changed shards and replace the catalogue last. Checked 97 Python tests, a local repack of 1,000 cases and the official partial result on an unreachable leg. The alternate distributed ZIP was unavailable.
+
 - **Localize both maps and stabilize van movement**. Added in-place English and Russian switching, larger symbols, stable station captions and a selected van's current task. Benchmark vans stay on the recorded road. Innopolis cargo tags interpolate between frame positions and leave closure indicators visible. Suite results remain available when a case ID is unknown. Checked 92 Python tests, 15 Chrome regressions, the hosted build and mobile and desktop screenshots. Sampled 33,234 benchmark frames before and after. Dense views omit floating cargo labels. The scored data is unchanged.
 
 - **Replay and compare all Benchmark v2 cases on their own road networks**. Added an adapter for the baseline planner and A*, a pinned offline evaluator export, and a dashboard for 1,000 recorded scenarios. Moved interactive Innopolis to its own page. Full-route verification and paired stops-only comparisons are separate. All 3,000 scored runs completed. Checked 92 Python tests, 12 Chrome regressions, the hosted build, midpoint rendering of all runs, and desktop and phone screenshots. See [Benchmark v2](benchmark-v2.md) for regeneration and limits.

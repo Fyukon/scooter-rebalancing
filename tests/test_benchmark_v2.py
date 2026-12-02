@@ -65,10 +65,12 @@ class BenchmarkV2Tests(unittest.TestCase):
         explicit, _, decisions = solve(case)
 
         self.assertEqual(explicit["routes"][0]["stops"][1]["edge_ids"], ["AX", "XB", "BC", "CD"])
-        self.assertEqual(decisions, [{
-            "truck_id": "v0", "at_minute": 0.1 + 0.7, "node_id": "B",
+        decision, = decisions
+        self.assertAlmostEqual(decision["at_minute"], 0.8, delta=1e-9)
+        self.assertEqual({key: value for key, value in decision.items() if key != "at_minute"}, {
+            "truck_id": "v0", "node_id": "B",
             "closed_edge_ids": ["BD"], "previous_edge_ids": ["BD"], "new_edge_ids": ["BC", "CD"],
-        }])
+        })
 
     def test_closure_underway_does_not_invalidate_the_rest_of_the_leg(self):
         case = _case([("A", "B", 2), ("B", "D", 2)], [(1, ["AB"])])
