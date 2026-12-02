@@ -7,6 +7,7 @@ from threading import Thread
 from playwright.sync_api import expect, sync_playwright
 
 from backend.dispatch import run_demo
+from backend.providers.city_examples import city_plan
 from backend.providers.routing import find_path
 from backend.simulator import simulate
 from server import Handler
@@ -102,6 +103,11 @@ class ReplayTests(unittest.TestCase):
         }""", rgb)
 
     def test_evening_stock_badge_expires_without_a_new_frame(self):
+        # Replay the hand-written evening fixture: its last drop-off (+4) is at minute 19 and the next frame is at 45.
+        run: dict = run_demo({"preset": "evening"})
+        run["plan"] = city_plan("evening")
+        run["result"] = simulate(run["scenario"], run["plan"], find_path, run["events"])
+        self.page.route("**/api/run", lambda route: route.fulfill(json=run))
         self.select("evening")
         self.seek(19)
         self.el("#play").dispatch_event("click")
