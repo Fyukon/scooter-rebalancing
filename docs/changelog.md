@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Focus the routing documentation on behavior**. Updated the README and routing skill to describe path selection and the remaining-time estimate. Restored the course-materials guide to its version before the branch. Verified documentation scope with Git diffs and checked whitespace.
+
 - **Route with A* using the cheapest open exit**. Estimate remaining minutes from the fastest open exit at each junction. Preserve shorter alternatives when rounding on a shared road can create a time tie. Updated the routing notes and provider tests. All 25 branch tests passed, plus the four routing contract tests from PR #10.
 
 
