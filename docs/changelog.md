@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Document benchmark walkthrough and map status references**. Added requirements for the algorithm walkthroughs, localized control hints, JSON export icon and under-map status. Linked the supplied screenshots. Checked the documentation diff.
+
 - **Refine benchmark visualization acceptance criteria**. Specified three dashboard modes, paired suite verification and scenario-picker controls in the implementation handoff. Checked the documentation diff.
 
 - **Document benchmark dashboard visualization follow-ups**. Added a documentation handoff for the working-day view, planning selector, and replay controls. Checked the current dashboard labels and exporter arguments against the proposal.

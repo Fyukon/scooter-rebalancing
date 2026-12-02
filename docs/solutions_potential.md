@@ -161,3 +161,26 @@ The dashboard replays saved Benchmark V2 evaluations. This proposal is an implem
 
 - The case picker filters by difficulty and the results section already aggregates saved complete runs by group. The browser has no batch recompute. Decide separately whether users need a filtered group report, a playlist of saved cases, or an offline command that re-scores a selected group. No batch feature is requested in this handoff.
 - Station inspection currently follows the selected van's next stop or a manually selected station. It exposes current stock, target, balance and pickup/drop history. Retain it pending a decision on its presentation.
+
+### Algorithm walkthroughs and control-case hints
+
+- Replace the abstract algorithm labels in the optional visual guide with three small flowcharts using the same concrete pickup, delivery and closure. Show where the van starts, which step picks the stops, which step finds roads, and a yes/no junction for a blocked next road. Explain that A* uses travel time already spent plus an estimate to the destination. For Improved, branch on whether a candidate passes feasibility and improves the score within the finish-time bound. For Archive Greedy, show the saved assignments entering the shared evaluator for routing.
+- Add a localized “What to check” line in every control-case chooser row. Keep the searchable case ID. Cover all nine controls: zero trips when balanced, a single pickup/delivery, parallel vans, capacity requiring multiple trips, detour after closure, no entry at closure time, finish an edge already entered, route changes with traffic weights, and validation of a submitted detour. Verify English and Russian at narrow widths.
+- Keep the explicit Relay JSON export and use a download icon with a localized accessible label and tooltip that identifies the scenario solution.
+- Move the scooter status below the benchmark map and use the Innopolis status and road legend as the reference. Show Delivered, On vans and Shortage for the current replay minute. Use the same layout in both locales and ensure that narrow widths retain all values and labels.
+
+### Screenshot references
+
+- [Comparison](benchmark-ui-references/comparison.png)
+- [Fullscreen](benchmark-ui-references/fullscreen.png)
+- [Language](benchmark-ui-references/language.png)
+- [Speed control](benchmark-ui-references/speed-control.png)
+- [Playback](benchmark-ui-references/playback.png)
+- [Legend](benchmark-ui-references/legend.png)
+- [Station](benchmark-ui-references/station.png)
+- [Speed menu](benchmark-ui-references/speed-menu.png)
+- [Close](benchmark-ui-references/close.png)
+- [Filter arrows](benchmark-ui-references/filter-arrows.png)
+- [Json export](benchmark-ui-references/json-export.png)
+- [Innopolis status](benchmark-ui-references/innopolis-status.png)
+- [Benchmark status](benchmark-ui-references/benchmark-status.png)
