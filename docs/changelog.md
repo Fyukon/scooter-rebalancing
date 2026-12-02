@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Merge main course audit into hill climbing**. Preserved the course audit, the implemented optimizer walkthrough and both changelog histories. All 37 tests passed after resolving conflicts, and all five dispatch preset metrics matched the published report. The isolated PR #8 preview passed 50 tests with the two obsolete identity assertions removed in that copy, and its route metrics matched the previous preview.
+
 - **Interleave optimizer moves within the evaluation budget**. Candidate generation alternates between trip swaps and relocations across source vans. It skips equivalent relocations involving adjacent equal trips. The 24-trip deadline regression now completes at 46 km within the unchanged 256-evaluation limit. All 37 tests passed.
 
 - **Skip identical trip swaps**. The optimizer skips equivalent swaps before copying a plan or spending an evaluation. A regression with 24 identical trips now relocates work to an idle van and reduces 47 km to 46 km within the deadline. The results report includes the review measurements for the distance and makespan trade-off. All 35 tests passed. An isolated preview with PR #8 passed all 48 tests after removing its two identity-optimizer assertions locally.
@@ -18,9 +20,17 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 - **Add first hill climbing regression test**. Added a four-zone fixture that verifies the shared evaluator measures 7 km for the baseline and 3 km for the reordered trips, both within the deadline. The test checks that the optimizer preserves the input plan. All 24 existing tests passed. The new test reaches its expected 7 km versus 3 km failure with the current optimizer stub.
 
+- **Pin the verified benchmark archive digest**: Recorded the SHA-256 of the team copy in the benchmark guide. Recounted all 1,000 scenario JSON files and verified the 128-scooter gap in all 83 hard/daytime cases. No archive contents were added to the repository.
+
+- **Correct the audit’s sources, transfer legs and completion reporting**: Restored the revised Week 14 slide numbers and identified how to find the deck and request the reviewed benchmark ZIP. The archive digest is unverified. Corrected the original audit entry’s bold subject. The planning guide now prices the loaded trip from pickup after loading; the defense brief reports no makespan while demand remains unmet. Checked the directed two-minute transfer and a two-stop partial run (2 km, one scooter short), all 24 unit tests, the hosted build and the audit’s relative Markdown links. No runtime code changed.
+
+- **Merge main A* routing into the evidence audit**: Kept the audit’s allocation and closure examples and both branches’ changelog entries. The course walkthrough now follows the implemented reverse-BFS time bound and the router’s frontier order, including the elapsed-time and distance tie-breaks. All 24 unit tests passed; `npm ci` and `npm run build` succeeded.
+
 ## 2026-12-01
 
 - **Use course A* for demo routing**: The route provider estimates remaining travel time from open-road hop counts. Dispatch and simulation keep the same route contract and prefer fewer kilometers when travel times tie. Updated the routing guides and added regression coverage for search behavior, rounding and city routes. All 24 tests passed and the hosted site built successfully.
+
+- **Aligned the hackathon guide with course evidence and simulator behavior**. Clarified the Week 14 revision, grading, required outputs, baseline selection, deadline-limited loads, rerouting and completion semantics. Corrected notebook provenance, PSO and PDDL claims, and external benchmark scoring. Recorded two reproducible limitations for the simulator and dashboard owners. Reviewed 28 course PDFs and the external corpus, ran 22 repository tests and 21 archive tests, compared all five presets under both methods, built the site and checked detour and evening replay in Chrome with both transports.
 
 - **Require agents to sync main before working**: Updated `AGENTS.md` to require fetching and fast-forwarding local `main` at session start and every time agents read the guide, while keeping the current branch checked out. All 22 unit tests passed.
 
