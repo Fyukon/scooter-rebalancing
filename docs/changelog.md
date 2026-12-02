@@ -2,6 +2,10 @@
 
 Add one entry per commit, in that same commit, under its date (newest first). Start with **the exact commit subject**, then state what this commit changed, in which module, and what changed for its consumers. List the checks actually run and any limits. If one task spans several commits, describe each increment separately. Add corrections as new entries; do not rewrite earlier ones. Record proposals and hypotheses in [solutions_potential.md](solutions_potential.md).
 
+## 2026-12-03
+
+- **Prepare the repository for hackathon submission**. Removed 110 benchmark shards outside the current catalogue. The dashboard and hosted bundle still ship the same 1,000 cases in 43 shards and the previous-release comparison metrics. Added the defense walkthrough to the README, archived the integration proposal and documented implemented trip reassignment. Verified 127 Python tests, 23 Chromium tests, the hosted build, local documentation links and byte-for-byte equality of the retained benchmark data. Deployment was outside the verification scope.
+
 ## 2026-12-02
 
 - **Remove teaching materials and related references**. Removed archived examples, their three tests and supporting documents. Updated contributor guides and removed related passages from earlier entries. Runtime code and benchmark data are unchanged. All 127 remaining unit tests passed.

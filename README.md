@@ -1,12 +1,16 @@
 # Scooter rebalancing simulator
 
+Relay assigns pickup and delivery trips to vans, routes them through city traffic, and replans when roads close. The dashboard compares fleet distance and completion time across 1,000 Benchmark v2 cases.
+
 Run the local demo with Python 3.9 or newer. It uses the Python standard library and runs the dispatch screen in your browser.
 
 ~~~sh
 python3 server.py
 ~~~
 
-Open http://127.0.0.1:8765. To use another port, pass `--port 8766`. Run the regression checks with `python3 -m unittest -v`.
+Open http://127.0.0.1:8765. In the default case, `easy_morning_s11`, select the reassignment at minute 2 to see van v0 take over a seven-scooter trip from v1 after a road closes. For a live road closure, open **Innopolis demo** and use the closure control. See the [benchmark results](docs/benchmark-v2.md#results) for fleet distance and completion time.
+
+To use another port, pass `--port 8766`. Run the regression checks with `python3 -m unittest -v`.
 
 To run the replay regressions in Chromium with the local HTTP server, use [uv](https://docs.astral.sh/uv/) for the optional Playwright dependency:
 
@@ -79,9 +83,7 @@ The baseline planner uses greedy search. At each step it commits the transfer th
 | `frontend/` | Browser dashboard, road map, playback controls and local API transport. |
 | `hosting/` | Sites build, browser worker and hosted transport. |
 | `tests/` | Simulator, provider and planner regression tests and reference scenarios used in assertions. |
-| `docs/` | [Implementation proposals](docs/solutions_potential.md) and [changelog](docs/changelog.md). |
-
-Run `server.py` from the root to start the local HTTP server. Every agent must start at [AGENTS.md](AGENTS.md) and follow the instructions for its task.
+| `docs/` | [Benchmark methodology and results](docs/benchmark-v2.md), [implementation notes](docs/solutions_potential.md), and [changelog](docs/changelog.md). |
 
 ## Build the shared Site
 
