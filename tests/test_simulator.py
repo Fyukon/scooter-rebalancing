@@ -60,6 +60,10 @@ class ReferenceSimulationTests(unittest.TestCase):
         result = self.run_preset("normal")
         payload = json.loads(json.dumps(result, allow_nan=False))
         self.assertEqual(payload["distance_km"], 2**53 + 1)
+    def test_integer_distance_preserves_the_kilometer_above_float_precision(self):
+        self.scenario["graph"]["edges"]["AB"]["km"] = 2**53
+        result = self.run_preset("normal")
+        self.assert_metrics(result, "completed", True, 0, 2**53 + 1, 4)
 
     def test_closure_reroutes_only_the_remaining_path(self):
         result = self.run_preset("detour")

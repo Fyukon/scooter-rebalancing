@@ -2,9 +2,41 @@
 
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
-from decimal import MAX_PREC, Decimal, localcontext
-from math import isfinite
+from fractions import Fraction
+from math import inf, isfinite
 from typing import Optional
+
+
+def fleet_distance(roads, van_snapshots):
+    """Sum completed road lengths exactly using each input's decimal spelling."""
+    total = 0
+    for van in van_snapshots.values():
+        for edge_id in van["traveled_edges"]:
+            km = roads[edge_id]["km"]
+            total += km if isinstance(km, int) else Fraction(str(km))
+    return total
+
+
+def _reported_distance(total):
+    if total.denominator == 1:
+        return int(total)
+    try:
+        return float(total)
+    except OverflowError:
+        return inf
+
+
+def _ranking_distance(result, scenario):
+    reported = result["distance_km"]
+    frames = result.get("frames")
+    if not isinstance(reported, float) or not frames or scenario is None:
+        return reported
+    try:
+        exact = fleet_distance(scenario["graph"]["edges"], frames[-1]["vans"])
+    except KeyError:
+        return reported  # Custom evaluators may omit the traveled roads.
+    # Refine the reported metric only if the physical legs account for it.
+    return exact if _reported_distance(exact) == reported else reported
 
 
 @dataclass
@@ -50,32 +82,6 @@ def _number(value):
         return type(value) in (int, float) and isfinite(value)
     except OverflowError:
         return False
-
-
-def _traveled_km(frames):
-    """Sum the declared decimal length of each completed road before rounding for JSON."""
-    lengths = (
-        event["km"]
-        for frame in frames
-        for event in frame["events"]
-        if event["kind"] == "arrive"
-    )
-    with localcontext() as context:
-        context.prec = MAX_PREC
-        return sum((Decimal(str(km)) for km in lengths), Decimal(0))
-
-
-def _ranking_distance(result):
-    km = result["distance_km"]
-    if isinstance(km, float) and isfinite(km):
-        # Distinct totals can round to the same JSON number.
-        try:
-            exact = _traveled_km(result["frames"])
-        except KeyError:
-            return km  # A supplied evaluator can report km without individual road lengths.
-        if float(exact) == km:
-            return exact
-    return km
 
 
 def _routes(plan, vans, zones):
@@ -374,16 +380,13 @@ def simulate(scenario, plan, find_path, events=()):
         status, reason = "completed", None if minute <= deadline else "Completed after the deadline."
     else:
         status, reason = "partial", " ".join(unreachable) or f"Target stocks are short by {final_deficit} scooters."
-    exact_km = _traveled_km(frames)
-    distance = float(exact_km)
-    if isfinite(distance) and exact_km == exact_km.to_integral_value():
-        distance = int(exact_km)
+    total_distance = fleet_distance(roads, frames[-1]["vans"])
 
     return {
         "status": status,
         "deadline_met": completed and minute <= deadline,
         "deficit_at_deadline": final_deficit if deficit_at_deadline is None else deficit_at_deadline,
-        "distance_km": distance,
+        "distance_km": _reported_distance(total_distance),
         "makespan_min": minute if completed else None,
         "reason": reason,
         "frames": frames,

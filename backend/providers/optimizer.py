@@ -13,16 +13,19 @@ def _score(scenario, result):
     if result["status"] == "invalid":
         return None
 
-    distance = _ranking_distance(result)
+    distance = _ranking_distance(result, scenario)
     makespan = result["makespan_min"]
     if result["deadline_met"]:
         return (0, distance, makespan)
 
-    stocks = result["frames"][-1]["stocks"]
-    final_deficit = sum(
-        max(0, zone["target"] - stocks[zone_id])
-        for zone_id, zone in scenario["zones"].items()
-    )
+    frames = result.get("frames")
+    stocks = frames[-1].get("stocks") if frames else None
+    final_deficit = 0 if result["status"] == "completed" else inf
+    if stocks is not None:
+        final_deficit = sum(
+            max(0, zone["target"] - stocks[zone_id])
+            for zone_id, zone in scenario["zones"].items()
+        )
     return (1, result["deficit_at_deadline"], final_deficit, distance,
             inf if makespan is None else makespan)
 

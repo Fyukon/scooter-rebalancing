@@ -4,7 +4,11 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Integrate the latest hill-climbing fixes with plan comparison**. Combined the updated #9 regressions and data contract with the replay branch. The simulator, optimizer and reference comparison now share the same exact fleet-distance calculation. The optimizer still creates neighbor streams on demand. All 88 Python tests, 10 Chromium tests and the hosted build passed. Both transports ran all five presets with both methods, including closure, stock, cargo and playback checks.
+
 - **Rank trips by declared distance and explain replay outcomes**. Hill climbing and plan comparison distinguish genuine distance gains from decimal ties; the optimizer produces neighbors one at a time. The comparison names the method, separates forecast from replay, explains incomplete runs, and keeps Play and Pause in sync. An explicitly null trip order is rejected. All 84 Python tests and 10 Chromium tests passed. Both methods were checked on all five presets over local HTTP and in the built Pyodide site, including manual closures and restoring the original plan after comparison.
+
+- **Fix hill climbing review findings and sync main**. Integrated the Innopolis JSON demo from main and preserved both changelog histories. The optimizer generates one candidate at a time in the existing round-robin order and skips pair enumeration for all-identical routes. The simulator preserves exact integer totals, and the optimizer compares exact decimal road sums before using makespan. Added regressions for candidate copies, identical trips, fractional ties, genuine fractional improvements, and large integers. Morning and Evening both reject an identity optimizer through dispatch. All 81 Python tests, the hosted build, and the diff whitespace check passed.
 
 - **Connect plan comparison to the integration replay**. Combined the dispatch comparison, map and route sheets from #13 with the hill-climbing planner. The reference keeps each van's trip count fixed and replays the same closures. Retained both changelog histories. All 79 Python tests, eight Chromium replay tests and the hosted build passed.
 
