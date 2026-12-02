@@ -1,7 +1,9 @@
 """Shared dispatch entry point for the local server and hosted browser runtime."""
 
 import math
+from time import perf_counter
 
+from backend.comparison import compare
 from backend.providers.optimizer import improve_plan
 from backend.providers.planner import build_plan
 from backend.providers.routing import find_path
@@ -46,8 +48,11 @@ def run_demo(request):
         closures.append(event)
         known[event_id] = event
 
+    start = perf_counter()
     plan = build_plan(scenario, find_path)
     if method == "improved":
         plan = improve_plan(scenario, plan, find_path, evaluate_plan)
+    if request.get("compare") is True:
+        return compare(scenario, plan, closures, find_path, (perf_counter() - start) * 1000, request.get("order"))
     result = simulate(scenario, plan, find_path, closures)
     return dict(scenario=scenario, method=method, plan=plan, events=closures, result=result)

@@ -180,3 +180,25 @@ class ReplayTests(unittest.TestCase):
         expect(self.el("#clock")).to_have_text("01:00")
         expect(self.el("#road-select option[value=BC]")).to_be_disabled()
         self.assertFalse(self.map_has_color(incident_ring), "BC was already closed at 00:00")
+
+    def test_fullscreen_comparison_and_import(self):
+        self.select("morning")
+        self.el("#full-map").click()
+        expect(self.el("#bars")).to_be_visible()
+        self.el("#compare").click()
+        expect(self.el("#compare-status")).to_contain_text("24 orders")
+        self.el("#comparison summary").last.click()
+        self.el("#order").fill("[1,1,1,1]")
+        self.el("#import").click()
+        expect(self.el("#import-status")).to_contain_text("exactly once")
+        self.el("#order").fill("[2,1,3,4]")
+        self.el("#import").click()
+        self.page.get_by_text("Replay imported", exact=True).click()
+        expect(self.el("#road-select")).to_be_disabled()
+        self.el("#restore").click()
+        expect(self.el("#road-select")).to_be_enabled()
+        self.assertAlmostEqual(self.page.evaluate("""() => {
+            const { A, C } = layout.points;
+            const { A: a, C: c } = view.data.scenario.graph.nodes;
+            return (A.x - C.x) / (a.x - c.x) / ((A.y - C.y) / (a.y - c.y));
+        }"""), 1)

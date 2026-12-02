@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Compare fixed trips and preserve map proportions**. Added an optional comparison request to dispatch and a dashboard replay selector. Adapted the “Exact check for small instances” proposal to enumerate up to six paired trips with fixed slot counts per van. Score on open roads and replay the same incidents. Validate imported trip orders without calling a model. Use uniform projection, a pixel budget and live stock bars in desktop fullscreen. Checked 48 Python tests, eight Chrome regressions, the hosted build and phone and widescreen screenshots. No model timing or global optimum is claimed.
+
 - **Showed station balances and van cargo in full-screen replay**. Replaced zoom with full-screen controls, persistent scooter counts, transfer feedback and stranded-van markers. Reset collapsed captions and covered expansion during playback. Checked 46 Python tests, seven Chrome regressions, the hosted build and desktop and phone screenshots.
 
 - **Synced map replay with the upstream A* router**. Retained both sets of changelog entries. Rebuilt and checked the standard suite and Chrome replay regressions with the merged router.

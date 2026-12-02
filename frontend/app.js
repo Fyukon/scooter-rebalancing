@@ -94,7 +94,7 @@ function currentFrame() {
 }
 
 function mayCloseRoad() {
-  return view.data !== null && !view.loading && !finished();
+  return view.data !== null && !view.loading && !finished() && !view.alternate;
 }
 
 async function loadRun({ preset = view.preset, method = view.method, events = view.customEvents, minute = 0, road = "" } = {}) {
@@ -108,6 +108,11 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
   try {
     const data = await requestRun({ preset, method, events });
     if (!data.result?.frames?.length) throw new Error("The simulator returned no snapshots.");
+    view.comparison = null;
+    view.alternate = false;
+    get("restore").hidden = true;
+    get("order").value = "";
+    get("import-status").textContent = "";
     Object.assign(view, { data, preset, method, customEvents: events, selectedRoad: road });
     const vans = Object.keys(data.scenario.vans);
     if (!vans.includes(view.selectedVan)) view.selectedVan = vans[0] ?? null;
@@ -141,10 +146,12 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
 function renderControls() {
   const ready = view.data !== null;
   scenarioSelect.disabled = view.loading;
+  get("compare").disabled = !ready || view.loading;
+  get("restore").disabled = view.loading;
   if (!view.loading) scenarioSelect.value = view.preset;
   for (const button of methods) {
     button.disabled = view.loading;
-    button.setAttribute("aria-pressed", button.dataset.method === view.method);
+    button.setAttribute("aria-pressed", !view.alternate && button.dataset.method === view.method);
   }
   get("reset").disabled = view.loading;
   const playButton = get("play");
@@ -429,15 +436,23 @@ function renderFleet(failed) {
     panel.replaceChildren(heading, load, stop);
   }
 
+  const bars = [];
+  const maxStock = Math.max(1, ...Object.values(scenario.zones).flatMap(z => [z.stock, z.target]));
   const stockRows = Object.entries(scenario.zones).map(([id, zone]) => {
     const current = frame.stocks[id];
     const row = node("div", "stock-row");
     const status = current < zone.target ? "deficit" : current > zone.target ? "surplus" : "on target";
+    const bar = node("div", "balance-bar " + status);
+    bar.append(node("strong", "", zoneName(id)), node("span", "", current + " / " + zone.target));
+    bar.style.setProperty("--stock", current / maxStock * 100 + "%");
+    bar.style.setProperty("--target", zone.target / maxStock * 100 + "%");
+    bars.push(bar);
     const dot = node("i", status);
     dot.title = status;
     row.append(dot, node("span", "", zoneName(id) + (current < zone.target ? ` · needs ${zone.target - current}` : current === zone.target ? " · on target" : ` · surplus ${current - zone.target}`)), node("strong", "stock-value", `${current} / ${zone.target}`));
     return row;
   });
+  get("bars").replaceChildren(...bars);
   get("stock-values").replaceChildren(...stockRows);
 }
 
@@ -567,13 +582,13 @@ function mapLayout(width, height) {
   const outerLabels = nodes.filter(([, p]) => p.x === xMin || p.x === xMax);
   const labelInset = Math.max(...outerLabels.map(([id]) => pen.measureText(nodeName(id)).width / 2)) + 12;
   const inset = Math.min(width * .12, labelInset);
-  const top = 154;
+  const top = get("balance-chart").offsetWidth ? 70 : 154;
   const bottom = height - 60;
   const sx = (width - 2 * inset) / (xMax - xMin || 1);
   const sy = (bottom - top) / (yMax - yMin || 1);
   const project = (x, y) => ({
-    x: width / 2 + (x - (xMin + xMax) / 2) * Math.min(sx, sy * 2.25),
-    y: (top + bottom) / 2 + (y - (yMin + yMax) / 2) * Math.min(sy, sx * 1.6),
+    x: width / 2 + (x - (xMin + xMax) / 2) * Math.min(sx, sy),
+    y: (top + bottom) / 2 + (y - (yMin + yMax) / 2) * Math.min(sx, sy),
   });
   const points = Object.fromEntries(nodes.map(([id, point]) => [id, project(point.x, point.y)]));
   const edges = Object.entries(graph.edges);
@@ -607,16 +622,17 @@ function mapLayout(width, height) {
       }
     }
   }
-  return { width, height, points, segments, background, scenario: view.data.scenario };
+  return { width, height, top, points, segments, background, scenario: view.data.scenario };
 }
 
 function drawMap() {
   if (!view.data) return;
   const { width, height } = canvas.getBoundingClientRect();
-  const scale = Math.min(window.devicePixelRatio || 1, 3000 / Math.max(width, height));
+  const scale = Math.min(window.devicePixelRatio || 1, Math.sqrt(12000000 / (width * height)));
   const pxWidth = Math.round(width * scale);
   const pxHeight = Math.round(height * scale);
   if (canvas.width !== pxWidth || canvas.height !== pxHeight) {
+    layout = null;
     canvas.width = pxWidth;
     canvas.height = pxHeight;
   }
@@ -642,7 +658,7 @@ function drawMap() {
   for (const [id, zone] of Object.entries(view.data.scenario.zones)) {
     balances.set(zone.node_id, frame.stocks[id] - zone.target);
   }
-  const occupied = [];
+  const occupied = Object.values(layout.points).map(p => ({ x: p.x - 8, y: p.y - 8, w: 16, h: 16 }));
   for (const [id, point] of Object.entries(layout.points)) {
     occupied.push(drawNode(point, id, balances.get(id), id === targetNode));
   }
@@ -751,7 +767,9 @@ function drawNode(point, id, balance, target) {
   const size = layout.width < 450 ? 11 : 13;
   pen.font = `${station ? 700 : 550} ${size}px system-ui`;
   const w = Math.max(pen.measureText(label).width, station ? pen.measureText(status).width : 0) + 14;
-  const x = Math.max(w / 2 + 4, Math.min(point.x, layout.width - w / 2 - 4));
+  const offset = station && Math.abs(point.x - layout.width / 2) > 48
+    ? Math.sign(point.x - layout.width / 2) * (w / 2 - 11) : 0;
+  const x = Math.max(w / 2 + 4, Math.min(point.x + offset, layout.width - w / 2 - 4));
   const h = station ? 2 * size + 12 : size + 8;
   const y = point.y + 14;
   const change = stockChanges[id];
@@ -782,7 +800,7 @@ function vanBox(point, w, occupied) {
     for (const dx of [0, -w * .68, w * .68, -w - 5, w + 5]) {
       const x = Math.max(4, Math.min(point.x + dx - w / 2, layout.width - w - 4));
       const y = point.y + dy;
-      if (y < 96 || y + h > layout.height - 4) continue;
+      if (y < layout.top - 58 || y + h > layout.height - 4) continue;
       let overlap = 0;
       for (const box of occupied) {
         const sharedX = Math.min(x + w, box.x + box.w + 4) - Math.max(x, box.x - 4);
@@ -925,7 +943,7 @@ fullMap.addEventListener("click", async () => {
   syncFullscreen();
 });
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && network.classList.contains("expanded-map")) fullMap.click();
+  if (event.key === "Escape" && !get("comparison").open && network.classList.contains("expanded-map")) fullMap.click();
 });
 canvas.addEventListener("click", (event) => {
   const road = mayCloseRoad() ? roadAt(event) : null;
@@ -947,3 +965,113 @@ narrowLayout.addEventListener("change", placePlayback);
 placePlayback();
 new ResizeObserver(drawMap).observe(canvas);
 loadRun();
+
+const dialog = get("comparison");
+const planNames = {ours: "Ours", reference: "Reference", imported: "Imported"};
+
+function replayPlan(key, close = true) {
+  const { plan, result } = view.comparison[key];
+  pause();
+  view.alternate = key === "ours" ? false : key;
+  get("restore").hidden = !view.alternate;
+  get("restore").textContent = planNames[key] + " · Back to ours";
+  Object.assign(view.data, {plan, result});
+  get("replay-end").textContent = time(lastMinute());
+  seek(0);
+  if (close) dialog.close();
+}
+
+function showComparison() {
+  const plans = Object.values(view.comparison);
+  const keys = Object.keys(view.comparison);
+  const { ours, reference } = view.comparison;
+  get("compare-results").hidden = false;
+  get("compare-status").textContent = reference.trials === 1
+    ? "One transfer, one possible order. Try Morning rush or Evening for more choices."
+    : "Best of " + reference.trials + " orders of the same trips on open roads · Same closures in replay.";
+  const same = ours.order.join() === reference.order.join();
+  get("compare-summary").textContent = same
+    ? "Our plan matches the reference."
+    : "The reference changes who carries which trip or when. Replay either plan to see the difference.";
+  const assignments = keys.map(key => {
+    const group = node("section");
+    group.append(node("h3", "", planNames[key]));
+    const {order, plan} = view.comparison[key];
+    let index = 0;
+    for (const route of plan.routes) {
+      for (let i = 0; i < route.stops.length; i += 2) {
+        const from = route.stops[i];
+        const to = route.stops[i + 1];
+        group.append(node("p", "", `${vanName(route.van_id)} · #${order[index++]} · ${from.quantity} scooters · ${zoneName(from.zone_id)} → ${zoneName(to.zone_id)}`));
+      }
+    }
+    return group;
+  });
+  get("assignments").replaceChildren(...assignments);
+  const rows = [];
+  const add = (label, value) => rows.push({values: [label, ...plans.map(value)]});
+  add("Planning · ms", p => p.planning_ms == null ? "Unknown" : p.planning_ms < .1 ? "<0.1" : p.planning_ms.toFixed(1));
+  add("Trip order", p => p.order.join("·"));
+  add("Extra trials", p => p.trials ?? "Unknown");
+  for (const [phase, label] of [["forecast", "Open roads"], ["result", "Replay"]]) {
+    add(label + " · deadline", p => p[phase].status === "invalid" ? "Invalid" : p[phase].deadline_met ? "Met" : "Missed");
+    add("Missing at deadline", p => p[phase].deficit_at_deadline);
+    add("Distance · km", p => p[phase].distance_km);
+    add("Finish · min", p => p[phase].makespan_min ?? "Incomplete");
+  }
+  get("compare-table").replaceChildren(table(["Metric", ...keys.map(key => planNames[key])], rows));
+  get("compare-play").replaceChildren(...keys.map(key => {
+    const button = node("button", "button secondary", "Replay " + planNames[key].toLowerCase());
+    button.onclick = () => replayPlan(key);
+    return button;
+  }));
+  const { graph, zones, vans, deadline_min, service_minutes_per_scooter } = view.data.scenario;
+  get("prompt").value = "Reassign trips to vans. Each consecutive pickup/dropoff pair is a trip, numbered from 1 across routes in listed order. Keep each van's number of trips. Return only a JSON array of trip numbers in the new order, filling the first van's slots, then the next. Vans start simultaneously at minute zero. Use fastest directed paths (shortest km breaks ties), respecting loads and capacities. Both pickup and dropoff take service_minutes_per_scooter times quantity. No return trip. Meet the deadline first, then minimize shortage at deadline, prefer completion, minimize total km, then finish time.\n" +
+    JSON.stringify({edges: graph.edges, zones, vans, deadline_min, service_minutes_per_scooter, routes: ours.plan.routes});
+}
+
+async function comparePlans(importing = false) {
+  if (view.loading) return;
+  pause();
+  if (!importing) {
+    dialog.showModal();
+    if (view.comparison) return showComparison();
+    get("compare-results").hidden = true;
+  }
+  const status = get(importing ? "import-status" : "compare-status");
+  status.textContent = importing ? "Checking trip order…" : "Testing trip orders on open roads…";
+  view.loading = true;
+  get("import").disabled = true;
+  get("compare-play").inert = true;
+  renderControls();
+  try {
+    const order = importing ? JSON.parse(get("order").value) : undefined;
+    if (importing && !Array.isArray(order)) throw new Error("Paste a JSON array of trip numbers.");
+    const response = await requestRun({preset: view.preset, method: view.method, events: view.customEvents, compare: true, order});
+    view.comparison = {...view.comparison, ...response};
+    if (importing && view.alternate === "imported") replayPlan("ours", false);
+    if (importing) status.textContent = "Evaluated " + order.join(" → ") + ". Source unverified.";
+    showComparison();
+    dialog.scrollTop = 0;
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    view.loading = false;
+    get("import").disabled = false;
+    get("compare-play").inert = false;
+    renderControls();
+  }
+}
+
+get("restore").onclick = () => replayPlan("ours");
+get("compare").onclick = () => comparePlans();
+get("import").onclick = () => comparePlans(true);
+get("copy-prompt").onclick = async () => {
+  get("prompt").select();
+  try {
+    await navigator.clipboard.writeText(get("prompt").value);
+    get("import-status").textContent = "Task copied.";
+  } catch {
+    get("import-status").textContent = "Copy the selected text.";
+  }
+};
