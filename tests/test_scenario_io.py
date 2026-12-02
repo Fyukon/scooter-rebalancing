@@ -45,7 +45,11 @@ class ScenarioFileTests(unittest.TestCase):
         self.write_scenario(scenario)
         loaded = load_scenario_file(self.path)
 
+        first_surplus, first_deficit = compute_balances(loaded)
         surplus, deficit = compute_balances(loaded)
+        first_surplus["campus"] = 0
+        first_deficit["tech-park"] = 0
+
         self.assertEqual(surplus, {"campus": 14})
         self.assertEqual(deficit, {"tech-park": 8})
         self.assertEqual(loaded, scenario)
