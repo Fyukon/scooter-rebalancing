@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Interleave relocations by recipient van**. The optimizer rotates through relocation candidates for each source and recipient within the existing evaluation budget. A three-van regression now finds a 93 km plan that completes at minute 45 with no unmet demand. All 38 Python tests passed.
+
 - **Merge main replay updates into hill climbing**. Integrated the updated dispatch replay from PR #6 and resolved the changelog conflict by retaining both histories. All 37 Python tests passed. Browser playback was not exercised.
 
 - **Integrated the course audit with Innopolis replay**. Kept both sets of changelog entries and updated the UI guide for the reachable evening endpoint. Rebuilt and checked Python and Chrome replay tests.

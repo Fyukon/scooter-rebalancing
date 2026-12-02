@@ -45,31 +45,28 @@ def _swaps(plan, route_index):
         yield candidate
 
 
-def _relocations(plan, route_index, receivers):
+def _relocations(plan, route_index, receiver_id, receiver_index):
     routes = plan["routes"]
     original_stops = routes[route_index]["stops"]
-    for receiver_id, receiver_index in receivers.items():
-        if receiver_index == route_index:
+    receiving_stops = [] if receiver_index is None else routes[receiver_index]["stops"]
+    for pickup in range(0, len(original_stops), 2):
+        trip = original_stops[pickup:pickup + 2]
+        # Neighboring identical trips are interchangeable when removed or inserted.
+        if pickup and trip == original_stops[pickup - 2:pickup]:
             continue
-        receiving_stops = [] if receiver_index is None else routes[receiver_index]["stops"]
-        for pickup in range(0, len(original_stops), 2):
-            trip = original_stops[pickup:pickup + 2]
-            # Neighboring identical trips are interchangeable when removed or inserted.
-            if pickup and trip == original_stops[pickup - 2:pickup]:
+        for position in range(0, len(receiving_stops) + 1, 2):
+            if position and trip == receiving_stops[position - 2:position]:
                 continue
-            for position in range(0, len(receiving_stops) + 1, 2):
-                if position and trip == receiving_stops[position - 2:position]:
-                    continue
-                candidate = deepcopy(plan)
-                source = candidate["routes"][route_index]["stops"]
-                moved = source[pickup:pickup + 2]
-                del source[pickup:pickup + 2]
-                if receiver_index is None:
-                    candidate["routes"].append({"van_id": receiver_id, "stops": moved})
-                else:
-                    target = candidate["routes"][receiver_index]["stops"]
-                    target[position:position] = moved
-                yield candidate
+            candidate = deepcopy(plan)
+            source = candidate["routes"][route_index]["stops"]
+            moved = source[pickup:pickup + 2]
+            del source[pickup:pickup + 2]
+            if receiver_index is None:
+                candidate["routes"].append({"van_id": receiver_id, "stops": moved})
+            else:
+                target = candidate["routes"][receiver_index]["stops"]
+                target[position:position] = moved
+            yield candidate
 
 
 def _neighbors(plan, vans):
@@ -83,7 +80,12 @@ def _neighbors(plan, vans):
 
     streams = []
     for index in paired.values():
-        streams.extend((_swaps(plan, index), _relocations(plan, index, receivers)))
+        streams.append(_swaps(plan, index))
+        streams.extend(
+            _relocations(plan, index, van_id, receiver_index)
+            for van_id, receiver_index in receivers.items()
+            if receiver_index != index
+        )
     for round_candidates in zip_longest(*streams):
         for candidate in round_candidates:
             if candidate is not None:

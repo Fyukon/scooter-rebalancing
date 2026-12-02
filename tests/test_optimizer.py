@@ -300,3 +300,32 @@ class OptimizerTests(unittest.TestCase):
         improve_plan(self.scenario, self.baseline, find_path, evaluate)
 
         self.assertEqual(evaluate.call_count, 3)  # Baseline and one move in each direction.
+
+    def test_idle_recipient_gets_a_turn_before_budget_runs_out(self):
+        for edge in ("BC", "CB"):
+            del self.scenario["graph"]["edges"][edge]
+        for edge in ("CD", "DC"):
+            self.scenario["graph"]["edges"][edge]["minutes"] = 0.5
+        for van_id, node in (("v2", "C"), ("v3", "A")):
+            self.scenario["vans"][van_id] = {"node_id": node, "load": 0, "capacity": 10}
+        for source, target in ("AB", "CD"):
+            self.scenario["zones"][source]["stock"] = 84
+            self.scenario["zones"][target]["target"] = 84
+        self.scenario["deadline_min"] = 45
+        self.baseline["routes"] = [
+            {"van_id": van_id, "stops": [
+                {"zone_id": zone, "action": action, "quantity": quantity}
+                for quantity in (3, 4) * 12
+                for zone, action in ((source, "pickup"), (target, "dropoff"))
+            ]}
+            for van_id, source, target in (("v1", "A", "B"), ("v2", "C", "D"))
+        ]
+        evaluate = Mock(wraps=evaluate_plan)
+
+        improved = improve_plan(self.scenario, self.baseline, find_path, evaluate)
+
+        result = evaluate_plan(self.scenario, improved, find_path)
+        self.assertTrue(result["deadline_met"])
+        self.assertEqual(result["deficit_at_deadline"], 0)
+        self.assertEqual((result["distance_km"], result["makespan_min"]), (93, 45))
+        self.assertLessEqual(evaluate.call_count, 256)
