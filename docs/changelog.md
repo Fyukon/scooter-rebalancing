@@ -2,6 +2,10 @@
 
 Add one entry per commit, in that same commit, under its date (newest first). Start with **the exact commit subject**, then state what this commit changed, in which module, and what changed for its consumers. List the checks actually run and any limits. If one task spans several commits, describe each increment separately. Add corrections as new entries; do not rewrite earlier ones. Record proposals and hypotheses in [solutions_potential.md](solutions_potential.md).
 
+## 2026-12-02
+
+- **Add first hill climbing regression test**. Added a four-zone fixture that verifies the shared evaluator measures 7 km for the baseline and 3 km for the reordered trips, both within the deadline. The test checks that the optimizer preserves the input plan. All 24 existing tests passed. The new test reaches its expected 7 km versus 3 km failure with the current optimizer stub.
+
 ## 2026-12-01
 
 - **Use course A* for demo routing**: The route provider estimates remaining travel time from open-road hop counts. Dispatch and simulation keep the same route contract and prefer fewer kilometers when travel times tie. Updated the routing guides and added regression coverage for search behavior, rounding and city routes. All 24 tests passed and the hosted site built successfully.
