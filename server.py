@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -26,10 +27,6 @@ ASSETS = {
 }
 
 
-for shard in (STATIC / "benchmarks").glob("*.bin"):
-    ASSETS["/benchmarks/" + shard.name] = ("benchmarks/" + shard.name, "application/octet-stream")
-
-
 class Handler(BaseHTTPRequestHandler):
     def respond(self, status, content_type, payload):
         self.send_response(status)
@@ -39,7 +36,11 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def do_GET(self):
-        asset = ASSETS.get(urlsplit(self.path).path)
+        path = urlsplit(self.path).path
+        asset = ASSETS.get(path)
+        # A running server must also see shards published after startup.
+        if re.fullmatch(r"/benchmarks/[a-z0-9-]+[.]bin", path) and (STATIC / path[1:]).is_file():
+            asset = path[1:], "application/octet-stream"
         if asset is None:
             self.send_error(404)
             return

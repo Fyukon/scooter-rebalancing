@@ -55,9 +55,6 @@
       </div>
     </div>
 
-    <button id="retry" class="button secondary" hidden data-ru="Повторить">Retry run</button>
-    <p id="notice" class="notice" role="alert" hidden></p>
-
     <div class="grid deck">
       <section class="panel network" aria-labelledby="network-title">
         <header class="panel-head">
@@ -68,6 +65,10 @@
           <button id="compare" class="button" disabled data-ru="Сравнить планы">Compare plans</button>
           <button id="full-map" class="button" aria-pressed="false" data-ru="На весь экран">Full screen</button>
           <span class="status-pill" id="run-state"><i></i><span data-ru="Загрузка">Loading</span></span>
+          <div id="run-error" class="notice" hidden>
+            <span id="notice" role="alert"></span>
+            <button id="retry" class="button secondary" data-ru="Повторить">Retry run</button>
+          </div>
         </header>
         <dialog id="comparison" aria-labelledby="compare-title">
           <header><h2 id="compare-title" data-ru="Сравнение планов">Plan comparison</h2><form method="dialog"><button class="button secondary" data-ru="Закрыть">Close</button></form></header>

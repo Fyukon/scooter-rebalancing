@@ -38,14 +38,19 @@ def run_demo(request):
         edges = event.get("edges")
         if not isinstance(event_id, str) or not event_id:
             raise ValueError("A closure needs an event ID.")
-        if type(minute) not in (int, float) or not math.isfinite(minute) or minute < 0:
+        try:
+            valid_minute = (type(minute) is int or type(minute) is float) and minute >= 0 and math.isfinite(minute)
+        except OverflowError:
+            valid_minute = False
+        if not valid_minute:
             raise ValueError("A closure needs a valid simulation minute.")
         if not isinstance(edges, list) or not edges or any(
             not isinstance(edge, str) or edge not in scenario["graph"]["edges"] for edge in edges
         ):
             raise ValueError("Select an existing directed road.")
         if event_id in known:
-            if known[event_id] != event:
+            first = known[event_id]
+            if first["minute"] != minute or set(first["edges"]) != set(edges):
                 raise ValueError("This closure ID is already in use.")
             continue
         closures.append(event)

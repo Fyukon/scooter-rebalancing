@@ -4,17 +4,16 @@ from itertools import combinations, islice
 from math import inf
 
 from backend.simulator import _ranking_distance
-from backend.simulator import evaluate_plan as physical_evaluator
 
 
 _MAX_EVALUATIONS = 256  # Includes the baseline evaluation.
 
 
-def _score(scenario, result, use_physical_distance):
+def _score(scenario, result):
     if result["status"] == "invalid":
         return None
 
-    distance = _ranking_distance(result, scenario) if use_physical_distance else result["distance_km"]
+    distance = _ranking_distance(result)
     makespan = result["makespan_min"]
     if result["deadline_met"]:
         return (0, distance, makespan)
@@ -39,6 +38,15 @@ def _has_paired_stops(stops):
     )
 
 
+def _swap_candidate(plan, route_index, left, right):
+    candidate = deepcopy(plan)
+    stops = candidate["routes"][route_index]["stops"]
+    stops[left:left + 2], stops[right:right + 2] = (
+        stops[right:right + 2], stops[left:left + 2],
+    )
+    return candidate
+
+
 def _swaps(plan, route_index):
     original_stops = plan["routes"][route_index]["stops"]
     first_trip = original_stops[:2]
@@ -47,12 +55,20 @@ def _swaps(plan, route_index):
     for left, right in combinations(range(0, len(original_stops), 2), 2):
         if original_stops[left:left + 2] == original_stops[right:right + 2]:
             continue
-        candidate = deepcopy(plan)
-        stops = candidate["routes"][route_index]["stops"]
-        stops[left:left + 2], stops[right:right + 2] = (
-            stops[right:right + 2], stops[left:left + 2],
-        )
-        yield candidate
+        yield _swap_candidate(plan, route_index, left, right)
+
+
+def _relocation_candidate(plan, route_index, pickup, receiver_id, receiver_index, position):
+    candidate = deepcopy(plan)
+    routes = candidate["routes"]
+    source = routes[route_index]["stops"]
+    moved = source[pickup:pickup + 2]
+    del source[pickup:pickup + 2]
+    if receiver_index is None:
+        routes.append({"van_id": receiver_id, "stops": moved})
+    else:
+        routes[receiver_index]["stops"][position:position] = moved
+    return candidate
 
 
 def _relocations(plan, route_index, receiver_id, receiver_index):
@@ -67,19 +83,12 @@ def _relocations(plan, route_index, receiver_id, receiver_index):
         for position in range(0, len(receiving_stops) + 1, 2):
             if position and trip == receiving_stops[position - 2:position]:
                 continue
-            candidate = deepcopy(plan)
-            source = candidate["routes"][route_index]["stops"]
-            moved = source[pickup:pickup + 2]
-            del source[pickup:pickup + 2]
-            if receiver_index is None:
-                candidate["routes"].append({"van_id": receiver_id, "stops": moved})
-            else:
-                target = candidate["routes"][receiver_index]["stops"]
-                target[position:position] = moved
-            yield candidate
+            yield _relocation_candidate(
+                plan, route_index, pickup, receiver_id, receiver_index, position,
+            )
 
 
-def _neighbors(plan, vans):
+def _neighbor_streams(plan, vans):
     routes = plan["routes"]
     route_indices = {route["van_id"]: index for index, route in enumerate(routes)}
     paired = {
@@ -88,30 +97,30 @@ def _neighbors(plan, vans):
     }
     receivers = paired | dict.fromkeys(sorted(vans.keys() - route_indices.keys()))
 
+    for index in paired.values():
+        yield _swaps(plan, index)
+        for van_id, receiver_index in receivers.items():
+            if receiver_index != index:
+                yield _relocations(plan, index, van_id, receiver_index)
+
+
+def _neighbors(plan, vans):
     active = deque()
-
-    def streams_in_turn():
-        # Start each source/recipient stream on demand, then rotate the live ones.
-        for index in paired.values():
-            yield _swaps(plan, index)
-            for van_id, receiver_index in receivers.items():
-                if receiver_index != index:
-                    yield _relocations(plan, index, van_id, receiver_index)
-        while active:
-            yield active.popleft()
-
-    for stream in streams_in_turn():
-        candidate = next(stream, None)
-        if candidate is not None:
+    for stream in _neighbor_streams(plan, vans):
+        if (candidate := next(stream, None)) is not None:
+            active.append(stream)
+            yield candidate
+    while active:
+        stream = active.popleft()
+        if (candidate := next(stream, None)) is not None:
             active.append(stream)
             yield candidate
 
 
 def improve_plan(scenario, base_plan, find_path, evaluate_plan):
     """Repeat the best improving move within a fixed simulation budget."""
-    use_physical_distance = evaluate_plan is physical_evaluator
     best_plan = deepcopy(base_plan)
-    best_score = _score(scenario, evaluate_plan(scenario, best_plan, find_path), use_physical_distance)
+    best_score = _score(scenario, evaluate_plan(scenario, best_plan, find_path))
     if best_score is None:
         return best_plan
 
@@ -120,7 +129,7 @@ def improve_plan(scenario, base_plan, find_path, evaluate_plan):
         starting_score = best_score
         for candidate in islice(_neighbors(best_plan, scenario["vans"]), remaining):
             remaining -= 1
-            score = _score(scenario, evaluate_plan(scenario, candidate, find_path), use_physical_distance)
+            score = _score(scenario, evaluate_plan(scenario, candidate, find_path))
             if score is not None and score < best_score:
                 best_plan, best_score = candidate, score
 

@@ -94,7 +94,11 @@ function nodeName(id) {
 }
 
 function zoneName(id) {
-  return nodeName(view.data.scenario.zones[id]?.node_id) || id;
+  const zones = view.data.scenario.zones;
+  const zone = zones[id];
+  if (!zone) return id;
+  const shared = Object.values(zones).some(other => other !== zone && other.node_id === zone.node_id);
+  return nodeName(zone.node_id) + (shared ? " · " + id : "");
 }
 
 function localReason(reason) {
@@ -137,8 +141,7 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
   if (view.loading) return;
   pause();
   view.loading = true;
-  get("notice").hidden = true;
-  get("retry").hidden = true;
+  get("run-error").hidden = true;
   scenarioSelect.value = preset;
   renderControls();
   try {
@@ -156,9 +159,8 @@ async function loadRun({ preset = view.preset, method = view.method, events = vi
     seek(minute);
   } catch (error) {
     get("notice").textContent = tr("Could not load the run. ", "Не удалось загрузить сценарий. ") + localReason(error.message);
-    get("notice").hidden = false;
+    get("run-error").hidden = false;
     get("retry").onclick = () => loadRun({preset, method, events, minute, road});
-    get("retry").hidden = false;
     if (!view.data) get("network-summary").textContent = tr("Scenario unavailable.", "Сценарий недоступен.");
   } finally {
     view.loading = false;
@@ -276,6 +278,7 @@ function step(direction) {
 }
 
 function renderSnapshot() {
+  const frameChanged = view.renderedFrame !== currentFrame();
   view.renderedFrame = currentFrame();
   view.renderedFinish = finished();
   const history = view.data.result.frames.slice(0, view.index + 1).flatMap(
@@ -307,7 +310,7 @@ function renderSnapshot() {
   get("fleet-shortage").textContent = Object.entries(view.data.scenario.zones).reduce(
     (sum, [id, zone]) => sum + Math.max(0, zone.target - frame.stocks[id]), 0,
   );
-  renderMapEvents(frame);
+  if (frameChanged) renderMapEvents(frame);
   renderUpdate(history);
   renderFleet(failed);
   renderEvents(history);
@@ -708,7 +711,8 @@ function drawMap() {
   const targetNode = nextStop && view.data.scenario.zones[nextStop.zone_id]?.node_id;
   const balances = new Map();
   for (const [id, zone] of Object.entries(view.data.scenario.zones)) {
-    balances.set(zone.node_id, frame.stocks[id] - zone.target);
+    if (!balances.has(zone.node_id)) balances.set(zone.node_id, []);
+    balances.get(zone.node_id).push({id, delta: frame.stocks[id] - zone.target});
   }
   const occupied = Object.values(layout.points).map(p => ({ x: p.x - 8, y: p.y - 8, w: 16, h: 16 }));
   for (const [id, point] of Object.entries(layout.points)) {
@@ -821,9 +825,15 @@ function drawClosure(segment, displayedMinute) {
   pen.restore();
 }
 
-function drawNode(point, id, balance, target, occupied) {
-  const station = balance !== undefined;
-  const color = !station ? "#c2dade" : balance < 0 ? "#ff9d9d" : balance > 0 ? "#87e7ca" : "#ceeca0";
+function balanceColor(delta) {
+  return delta < 0 ? "#ff9d9d" : delta > 0 ? "#87e7ca" : "#ceeca0";
+}
+
+function drawNode(point, id, zones = [], target, occupied) {
+  const station = zones.length > 0;
+  // Show each station separately. A surplus cannot cancel a neighbor's shortage.
+  zones.sort((a, b) => a.id.localeCompare(b.id, "en"));
+  const color = !station ? "#c2dade" : balanceColor(zones.some(z => z.delta < 0) ? -1 : Math.max(...zones.map(z => z.delta)));
   pen.beginPath();
   pen.fillStyle = color;
   pen.strokeStyle = target ? "#ffe4a8" : "#132b38";
@@ -839,17 +849,20 @@ function drawNode(point, id, balance, target, occupied) {
       .replace("Технопарк Попова", "Попова").replace("Городской парк", "Парк")
       .replace("ул. Центральная", "Центральная");
   }
-  const balanced = tr("✓ Balanced", "✓ Норма");
-  const status = balance < 0 ? tr("Needs ", "Нужно ") + -balance
-    : balance > 0 ? tr("Extra ", "Лишних ") + balance : balanced;
+  const lines = zones.map(({id, delta}) => {
+    const status = delta < 0 ? tr("Needs ", "Нужно ") + -delta
+      : delta > 0 ? tr("Extra ", "Лишних ") + delta : tr("✓ Balanced", "✓ Норма");
+    return {text: (zones.length > 1 ? id + " · " : "") + status, color: balanceColor(delta)};
+  });
   const size = layout.width < 450 ? 12 : 14;
   pen.font = `${station ? 700 : 550} ${size}px system-ui`;
-  const w = Math.max(pen.measureText(label).width, station ? 6 * size : 0) + 14;
+  const widths = zones.map(z => 6 * size + (zones.length > 1 ? pen.measureText(z.id + " · ").width : 0));
+  const w = Math.max(pen.measureText(label).width, ...widths) + 14;
   const offset = station && Math.abs(point.x - layout.width / 2) > 48
     ? Math.sign(point.x - layout.width / 2) * (w / 2 - 11) : 0;
   let x = Math.max(w / 2 + 4, Math.min(point.x + offset, layout.width - w / 2 - 4));
-  const h = station ? 2 * size + 12 : size + 8;
-  const y = point.y + 14;
+  const h = size + 8 + lines.length * (size + 4);
+  const y = zones.length > 1 && point.y + 14 + h > layout.height ? point.y - h - 14 : point.y + 14;
   if (!station) {
     for (const other of occupied) {
       if (!overlap({x: x - w / 2, y, w, h}, other)) continue;
@@ -870,10 +883,10 @@ function drawNode(point, id, balance, target, occupied) {
   pen.textBaseline = "middle";
   pen.fillStyle = flash ? "#142c31" : "#f1f6f3";
   pen.fillText(label, x, y + 4 + size / 2);
-  if (station) {
-    pen.fillStyle = flash ? "#142c31" : color;
-    pen.fillText(status, x, y + h - 4 - size / 2);
-  }
+  lines.forEach((line, index) => {
+    pen.fillStyle = flash ? "#142c31" : line.color;
+    pen.fillText(line.text, x, y + 4 + size / 2 + (index + 1) * (size + 4), w - 10);
+  });
   return { x: x - w / 2, y, w, h };
 }
 
@@ -1063,6 +1076,10 @@ function syncFullscreen() {
   for (const item of document.querySelectorAll(".topbar, .dispatch > :not(.deck), .fleet")) {
     item.inert = fallback;
   }
+  if (fullMap.getAttribute("aria-pressed") !== String(active)) {
+    layout = null;
+    drawMap();
+  }
   fullMap.setAttribute("aria-pressed", String(active));
   fullMap.textContent = active ? tr("Exit full screen", "Свернуть") : tr("Full screen", "На весь экран");
 }
@@ -1170,6 +1187,7 @@ function showComparison() {
   add(tr("Extra trials", "Доп. проверки"), p => p.trials ?? tr("Unknown", "Нет данных"));
   for (const [phase, label] of [["forecast", tr("Open roads", "Без перекрытий")], ["result", tr("Replay", "Прогон")]]) {
     add(label + tr(" · status", " · итог"), p => tr(p[phase].status, {completed: "Выполнен", partial: "Частично", invalid: "Ошибка"}[p[phase].status]));
+    rows.at(-1).style = "phase";
     if (plans.some(p => p[phase].reason)) add(label + tr(" · reason", " · причина"), p => localReason(p[phase].reason) || "—");
     add(label + tr(" · deadline", " · срок"), p => p[phase].deadline_met ? tr("Met", "Соблюдён") : tr("Missed", "Пропущен"));
     add(tr("Missing at deadline", "Дефицит к сроку"), p => p[phase].deficit_at_deadline);

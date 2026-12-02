@@ -25,14 +25,16 @@ The evaluator rejects disconnected or closed submitted paths, late arrivals and 
 
 ## Results
 
-**Full route check.** All 1,000 Relay submissions with explicit roads were accepted and complete, with zero shortage. Total distance was 78,688.86 km. Mean makespan was 55.54 min. The team simulator recorded 41 reroutes in 41 cases. The evaluator's reroute counter is zero for explicit routes because it only validates those roads. The separate decision log supplies the original and replacement paths for playback. The archive has no live callback to independently certify when a team learned of a closure.
+These records use the shared planner and replay clock from #18. Re-scoring changed 11 explicit submissions and 10 cases’ metrics relative to the earlier export.
+
+**Full route check.** All 1,000 Relay submissions with explicit roads were accepted and complete, with zero shortage. Total distance was 78,701.43 km. Mean makespan was 55.53 min. The team simulator recorded 41 reroutes in 41 cases. The evaluator's reroute counter is zero for explicit routes because it only validates those roads. The separate decision log supplies the original and replacement paths for playback. The archive has no live callback to independently certify when a team learned of a closure.
 
 **Stop plans only.** Both methods omit all road IDs, so the same evaluator routes them. Both completed all 1,000 cases. The differences below compare means across those paired cases. Ties use an absolute tolerance of 1e-9 before display rounding.
 
 | Metric | Relay mean | Archive greedy mean | Relative change | Lower / tied / higher |
 |---|---:|---:|---:|---:|
-| Distance | 78.69 km | 101.24 km | −22.3% | 820 / 26 / 154 |
-| Makespan | 55.54 min | 65.71 min | −15.5% | 764 / 20 / 216 |
+| Distance | 78.70 km | 101.24 km | −22.3% | 820 / 26 / 154 |
+| Makespan | 55.53 min | 65.71 min | −15.5% | 765 / 20 / 215 |
 
 These figures measure simulated travel, not algorithm runtime. The archived greedy solutions contain no explicit paths. They cannot serve as full-route competitors. The dashboard keeps the two modes separate.
 
@@ -48,6 +50,6 @@ python3 server.py
 
 The original ZIP's SHA-256 is `7dd6c9f8ff074483a3a477e8caa593c422783af6204f1bae64c200c528e63d7d`. The evaluator SHA-256 is `20aafab6e95d3930856facebdc01c571ba0c60bfcc03573743e2cca2ec432e09`. The shipped records were generated with Python 3.9.6. Floating-point sums can differ in the last digits between Python versions.
 
-The catalogue in `frontend/benchmarks/index.json` contains per-case scores and the name of a gzipped JSON shard. Each shard contains the selected-period graph, the three evaluator outputs, Relay's decisions and the downloadable explicit solution. The browser loads only the selected shard. Regenerate these assets after changes to planning, routing or simulation. The exporter publishes changed shards under names derived from their contents and replaces the catalogue once all its shards are available. Earlier shards stay available to readers holding the previous catalogue. Restart a running local demo after regeneration so it registers the new shard names. The web build copies existing assets and does not rescore them.
+The catalogue in `frontend/benchmarks/index.json` contains per-case scores and the name of a gzipped JSON shard. Each shard contains the selected-period graph, the three evaluator outputs, Relay's decisions and the downloadable explicit solution. The browser loads only the selected shard. Regenerate these assets after changes to planning, routing or simulation. The exporter publishes changed shards under names derived from their contents and replaces the catalogue once all its shards are available. Earlier shards stay available to readers holding the previous catalogue. The web build copies existing assets and does not rescore them.
 
 Open `/?case=edge_closure_detour&run=team`. At minute 1 the X–D road closes. At minute 2 v0 reaches X and takes X–C–D. Both vans finish in 8 min with 4.9 km total and no deficit. Switch to `stops` to see the evaluator's own reroute. In `edge_closure_during_traversal` an entered road can be completed. In `edge_balanced` no trip is necessary. Use `hard_morning_s11` to inspect five vans, station histories and individual road entry times.

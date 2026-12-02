@@ -3,7 +3,8 @@
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from fractions import Fraction
-from math import inf, isfinite
+from math import isfinite
+from sys import float_info
 from typing import Optional
 
 
@@ -17,19 +18,16 @@ def fleet_distance(roads, van_snapshots):
     return total
 
 
-def _reported_distance(total):
-    if total.denominator == 1:
-        return int(total)
-    try:
-        return float(total)
-    except OverflowError:
-        return inf
+class _FleetDistance(float):
+    """Keep the exact sum with the price that serializes as a JSON number."""
+
+    def __init__(self, total):
+        self.exact = total
 
 
-def _ranking_distance(result, scenario):
-    if scenario is None:
-        return result["distance_km"]
-    return fleet_distance(scenario["graph"]["edges"], result["frames"][-1]["vans"])
+def _ranking_distance(result):
+    price = result["distance_km"]
+    return price.exact if isinstance(price, _FleetDistance) else price
 
 
 @dataclass
@@ -75,6 +73,19 @@ def _number(value):
         return type(value) in (int, float) and isfinite(value)
     except OverflowError:
         return False
+
+
+def _end_minute(start, duration, count=1):
+    # Add decimal input minutes before rounding once to a JSON timestamp.
+    try:
+        elapsed = Fraction(str(duration)) * count
+        end = Fraction(str(start)) + elapsed
+        minute = end.numerator if end.denominator == 1 else float(end)
+        if elapsed > 0 and minute <= start:
+            return None
+        return minute if isfinite(minute) else None
+    except (OverflowError, ValueError):
+        return None
 
 
 def _routes(plan, vans, zones):
@@ -124,10 +135,9 @@ def _closures(events, roads):
         for edge_id in edges:
             if not isinstance(edge_id, str) or edge_id not in roads:
                 raise ValueError(f"Closure {command_id} has an unknown edge {edge_id!r}.")
-        command = (minute, sorted(set(edges)))
-        if command_id in by_id and by_id[command_id] != command:
+        command = (minute, dict.fromkeys(edges))
+        if by_id.setdefault(command_id, command) != command:
             raise ValueError(f"Closure ID {command_id} is used for different commands.")
-        by_id[command_id] = command
     by_minute = defaultdict(list)
     for command_id, (minute, edges) in sorted(by_id.items()):
         by_minute[minute].append((command_id, edges))
@@ -240,8 +250,11 @@ def simulate(scenario, plan, find_path, events=()):
 
     while True:
         for command_id, edges in closures.pop(minute, []):
-            blocked.update(edges)
-            log("closure", f"Closed roads {', '.join(edges)}.", command_id=command_id, edge_ids=edges)
+            newly_closed = [edge for edge in edges if edge not in blocked]
+            if newly_closed:
+                blocked.update(newly_closed)
+                log("closure", f"Closed roads {', '.join(newly_closed)}.",
+                    command_id=command_id, edge_ids=newly_closed)
 
         for van_id, van in vans.items():
             if van.exit_min == minute:
@@ -283,14 +296,11 @@ def simulate(scenario, plan, find_path, events=()):
             elif quantity > van.load:
                 fail(van_id, van, "invalid", f"Van {van_id} has insufficient load at {zone_id}.", zone_id=zone_id)
                 continue
-            try:
-                service_end = minute + service_rate * quantity
-            except OverflowError:
-                service_end = None
-            if not _number(service_end):
+            service_end = _end_minute(minute, service_rate, quantity)
+            if service_end is None:
                 fail(
                     van_id, van, "invalid",
-                    f"Van {van_id} has a non-finite service completion time at {zone_id}.",
+                    f"The clock cannot represent a later service completion time for {van_id} at {zone_id}.",
                     zone_id=zone_id,
                 )
                 continue
@@ -335,15 +345,22 @@ def simulate(scenario, plan, find_path, events=()):
                 van.path = path
 
             edge_id, duration = van.path.popleft()
+            van.exit_min = _end_minute(minute, duration)
+            if van.exit_min is None:
+                fail(
+                    van_id, van, "invalid",
+                    f"The clock cannot represent a later exit time for {van_id} on {edge_id}.",
+                    edge_id=edge_id,
+                )
+                continue
             log(
                 "depart", f"{van_id} entered {edge_id} from {van.node_id}.",
                 van_id=van_id, edge_id=edge_id, node_id=van.node_id,
-                entry_min=minute, exit_min=minute + duration,
+                entry_min=minute, exit_min=van.exit_min,
             )
             van.edge_id = edge_id
             van.node_id = None
             van.entry_min = minute
-            van.exit_min = minute + duration
 
         final_deficit = deficit()
         completed = not errors and final_deficit == 0 and all(
@@ -374,12 +391,15 @@ def simulate(scenario, plan, find_path, events=()):
     else:
         status, reason = "partial", " ".join(unreachable) or f"Target stocks are short by {final_deficit} scooters."
     total_distance = fleet_distance(roads, frames[-1]["vans"])
+    if total_distance > float_info.max:
+        raise ValueError("Fleet distance exceeds the supported range for browser replay.")
+    distance = int(total_distance) if total_distance.denominator == 1 else _FleetDistance(total_distance)
 
     return {
         "status": status,
         "deadline_met": completed and minute <= deadline,
         "deficit_at_deadline": final_deficit if deficit_at_deadline is None else deficit_at_deadline,
-        "distance_km": _reported_distance(total_distance),
+        "distance_km": distance,
         "makespan_min": minute if completed else None,
         "reason": reason,
         "frames": frames,
