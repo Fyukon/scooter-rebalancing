@@ -345,3 +345,34 @@ body :is(.top,.board) select {
 body .select-frame select { -webkit-appearance:none; appearance:none; background-image:none !important; padding-inline:10px 31px !important; }
 
 .stock-column-heading { display:block; text-align:end; font-size:12px; color:var(--dim); margin-top:4px; }
+
+#run-table { border-spacing:0 3px; font-variant-numeric:tabular-nums; }
+#run-table tbody th { padding:8px 5px 3px; text-align:left; color:#235b52; }
+#run-table td { padding:4px 6px; }
+#run-table button, #run-table td:first-child span { font-size:13px; white-space:nowrap; }
+#run-table td:first-child span { padding-left:8px; }
+#run-table small { display:block; font-size:12px; font-weight:700; }
+.lower { color:#08694f; }
+.higher { color:#a03526; }
+#run-table tr:has([aria-pressed=true]) .lower { color:#c2ffdc; }
+#run-table tr:has([aria-pressed=true]) .higher { color:#ffd2bc; }
+#compare-runs #download { font-size:12px; margin-top:8px; }
+#report .results-controls { display:flex; flex-wrap:wrap; gap:15px; margin:18px 0 10px; }
+#report label { display:grid; gap:5px; font-size:13px; font-weight:650; }
+#report select { padding:8px 12px; font-size:15px; }
+#means { display:flex; gap:16px; margin:16px 0; }
+#means section { display:grid; flex:1; gap:5px; padding:16px 22px; background:white; border-radius:14px; }
+#means strong { font-size:26px; }
+.runs-scroll { max-height:55vh; overflow:auto; background:white; border-radius:14px; }
+#diffs { table-layout:fixed; margin:0; width:100%; font-variant-numeric:tabular-nums; }
+#diffs th { position:sticky; top:0; z-index:1; background:#174c45; color:white; text-align:center; padding:12px; }
+#diffs th:first-child { width:26%; text-align:left; }
+#diffs td { padding:4px 12px; }
+#diffs td:first-child { text-align:left; }
+#diffs tr:hover { background:#edf4ef; }
+#diffs .delta { position:relative; text-align:center; padding:4px; }
+.delta::before { content:""; position:absolute; top:0; bottom:0; width:var(--extent); border-radius:4px; }
+.delta.lower::before { right:50%; background:#a9e3cc; border-right:1px solid #60877c; }
+.delta.higher::before { left:50%; background:#ffcab5; border-left:1px solid #a67a6c; }
+#diffs .delta { display:inline-block; vertical-align:middle; height:15px; width:calc(100% - 72px); background:linear-gradient(90deg, #eff5f1 49.8%, #adc2b6 50%, #eff5f1 50.2%); border-radius:4px; }
+#diffs td b { display:inline-block; width:72px; text-align:right; }

@@ -2,6 +2,10 @@
 
 Add one entry per commit, in that same commit, under its date (newest first). Start with **the exact commit subject**, then state what this commit changed, in which module, and what changed for its consumers. List the checks actually run and any limits. If one task spans several commits, describe each increment separately. Add corrections as new entries; do not rewrite earlier ones. Record proposals and hypotheses in [solutions_potential.md](solutions_potential.md).
 
+## 2026-12-03
+
+- **Compare matched algorithms across individual benchmark runs**. Replaced validation details and mixed rankings with a replay table and signed distance and finish-time charts for each case. Added matched comparisons, filters and sorting in both languages. Updated the replay tests and README. All 127 unit tests and 23 browser tests passed. Verified the desktop layout and left all stored benchmark records unchanged.
+
 ## 2026-12-02
 
 - **Sync the reviewed dashboard with main**. Integrated the current base and scoped the deployment to the six reviewed frontend files. Confirmed no frontend differences from the reviewed snapshot.
