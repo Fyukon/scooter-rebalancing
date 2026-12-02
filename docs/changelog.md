@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Document independent benchmark period playback**. Replaced the working-day autoplay proposal with manual period navigation and a requirement to stop playback at the selected case boundary. Checked the documentation diff.
+
 - **Record benchmark navigation and defense review**. Captured the requested navigation removals and distinguished open route-sheet, day playback, final metrics and JSON decisions. Checked the documentation diff.
 
 

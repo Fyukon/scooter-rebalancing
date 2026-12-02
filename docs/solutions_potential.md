@@ -142,7 +142,7 @@ The dashboard replays saved Benchmark V2 evaluations. This proposal is an implem
 
 ### Requested changes
 
-- Add a **Show the working day** control. For a case family with matching snapshots, present morning (07:00), daytime (10:00), evening (17:00), and night (22:00), in that order. Keep the case family and active planning mode. Show current stock, target, and shortage or surplus on the map or in the selected station panel for each snapshot. Label the sequence as separate benchmark snapshots. Keep the existing elapsed-time playback controls for each run. Some case families and controls lack matching periods. Disable or clearly identify missing periods without switching to an unrelated case.
+- Keep manual **Morning / Daytime / Evening / Night** navigation. Open only a matching recorded case and clearly identify unavailable periods. Each replay represents one independent benchmark period.
 - Show exactly three primary modes: **Baseline** (Relay greedy + A*), **Improved** (same greedy and A* plus current hill climbing), and **Archive Greedy** (archived assignments and evaluator routing). Keep incident policy identical for Baseline and Improved to isolate hill climbing. Label archive routing explicitly. Replace the old four-row primary selector.
 - Regenerate and independently score both Relay modes on the pinned 1,000-case suite. Run Python and browser regressions. Report completion and errors separately, plus lower/tied/higher counts for each metric. Verify any claim of universal improvement from paired results.
 - Replace the scenario dialog Close text with an accessible close icon. Align difficulty and period select chevrons with identical sizes, right insets and vertical centers. Keep downward indicators in the closed state and verify keyboard behavior and disabled styling.
@@ -153,7 +153,7 @@ The dashboard replays saved Benchmark V2 evaluations. This proposal is an implem
 
 ### Acceptance checks
 
-- From `medium_night_s36`, the day sequence opens the four matching `medium_*_s36` snapshots in chronological order, updates station values from each case, and keeps time-of-day distinct from replay elapsed time.
+- From `medium_night_s36`, selecting another available period opens the matching case and refreshes the map and station values. Playback stops at the end of the selected case.
 - The three playback labels identify the planning method and router. Switching between them selects the corresponding stored run and shows its actual metrics. The chooser close icon works by keyboard, and both filter chevrons align.
 - At desktop and mobile widths, the icon controls, speed selector, and legend align without clipping or overlap. Play/pause, event stepping, fullscreen and keyboard operation remain usable. Verify both locales.
 
@@ -224,7 +224,7 @@ Additional reference screenshots:
 - Show exactly Baseline, Improved and Archive in the primary comparison. Drop the repeated Relay prefix and place an information button beside each individual mode. The buttons open the corresponding real flowchart with connectors and labeled yes/no branches.
 - Match the actual Benchmark header styling on Innopolis, including the brand mark, tab underline, alignment and language selector. Use a single working fullscreen toggle with distinct expand and collapse icons; do not show a dead close button.
 - Use the Innopolis inventory layout with a status dot and aligned stock/target values. Remove the Follow Next Stop dropdown. Show fleet details inside the selected row of the fleet list, with the original segmented capacity meter; omit the duplicate standalone van heading and card.
-- For a family with all four saved cases, play morning, daytime, evening and night sequentially with distinct snapshot boundaries. Disable the action for incomplete families. No state carryover is present in Benchmark V2.
+- Omit the full-working-day autoplay button and automatic transitions. Matching cases remain separate Benchmark V2 evaluations.
 
 Review references:
 - [review-innopolis-header](benchmark-ui-references/review-innopolis-header.png)
@@ -285,7 +285,7 @@ Existing references: [inventory layout](benchmark-ui-references/innopolis-statio
 - Browser comments 2, 3 and 6: remove the map-side This case / All 1000 switcher, the header results link and the duplicate Choose case action. Keep the three plan rows scoped to the displayed case. Keep suite statistics in the lower Results section. Existing difficulty, period and case-number selectors provide case navigation.
 - Browser comment 1, discussion: separate assigned pickup/drop trips from road-by-road playback, with collapsible road details per leg. Keep allocation by van distinct from chronological route sheets. See slide 24 for both deliverables.
 - Browser comment 4, discussion: the selected run summary shows final completion, total fleet distance, finish time, remaining shortage, deadline and detours. It is not the live simulation counter.
-- Browser comment 5, discussion: keep the current day-sequence control pending a decision. The attached Week 14 brief requires rebalancing before the next period. Benchmark V2 evaluates independent cases with their own initial state and deadline; concatenating saved replays does not carry over fleet state.
+- Browser comment 5, approved: remove **Show the working day**. Keep manual period navigation. The Week 14 brief requires rebalancing before the next period, while Benchmark V2 cases each have their own initial state and deadline.
 - Browser comment 7, discussion: the JSON button exports the selected case's explicit Relay solution for evaluator validation. The reviewed slides require the allocation plan, route sheets and two final metrics. They do not prescribe an on-page export button.
 
 Related screenshot references: [route and van details](benchmark-ui-references/van-details.png), [case controls](benchmark-ui-references/review-period-spacing.png), [JSON export](benchmark-ui-references/json-export.png).
