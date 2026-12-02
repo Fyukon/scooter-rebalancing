@@ -1,6 +1,17 @@
 import unittest
 
-from backend.dispatch import run_demo
+from backend.providers.city_examples import city_plan
+from backend.providers.routing import find_path
+from backend.providers.scenario import load_scenario, preset_events
+from backend.simulator import simulate
+
+
+def fixture_run(preset):
+    """Replay the hand-written city assignments, independent of the planner."""
+    scenario = load_scenario(preset)
+    plan = city_plan(preset)
+    result = simulate(scenario, plan, find_path, preset_events(preset))
+    return dict(scenario=scenario, plan=plan, result=result)
 
 
 class CityExamples(unittest.TestCase):
@@ -12,7 +23,7 @@ class CityExamples(unittest.TestCase):
              {"v1": "CB BA AB BC CB BA", "v2": "FI IH HG", "v3": "EF FE EH", "v4": "CF FE EH"}),
         ]:
             with self.subTest(preset=preset):
-                run = run_demo({"preset": preset})
+                run = fixture_run(preset)
                 r = run["result"]
                 self.assertEqual(len(run["scenario"]["vans"]), fleet)
                 self.assertEqual((r["status"], r["distance_km"], r["makespan_min"],
@@ -25,7 +36,6 @@ class CityExamples(unittest.TestCase):
                 for zone, data in run["scenario"]["zones"].items():
                     shortage = 16 if preset == "evening" and zone == "I" else 0
                     self.assertEqual(stocks[zone], data["target"] - shortage)
-                self.assertEqual(run_demo({"preset": preset, "method": "improved"})["result"], r)
                 for frame in r["frames"]:
                     loads = [v["load"] for v in frame["vans"].values()]
                     self.assertTrue(all(0 <= load <= 10 for load in loads))

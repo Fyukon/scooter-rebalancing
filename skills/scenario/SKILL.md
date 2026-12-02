@@ -17,7 +17,7 @@ Use the [worked fixture](../references/integration.md) for a known answer and th
 
 ## Run a custom file
 
-[Load the UTF-8 JSON file](../../backend/scenario_io.py) and pass an explicit plan whose van and zone IDs appear in the file to [simulate](../../backend/simulator.py). The preset dispatch example uses the fixture's own stop IDs.
+[Load the UTF-8 JSON file](../../backend/scenario_io.py) and pass an explicit plan whose van and zone IDs appear in the file to [simulate](../../backend/simulator.py). The demo dispatch API accepts preset names. The example below supplies the plan directly.
 
 For example, save the reference scenario as `scenario.json`, rename zone IDs `A` and `C` to `campus` and `tech-park`, and keep the graph node and road IDs. This plan delivers eight scooters with the usual detour.
 

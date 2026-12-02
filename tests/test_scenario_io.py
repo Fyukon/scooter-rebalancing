@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from backend.dispatch import run_demo
 from backend.providers.routing import find_path
-from backend.providers.scenario import load_scenario
+from backend.providers.scenario import load_scenario, preset_events
 from backend.scenario_io import load_scenario_file
 from backend.simulator import simulate
 
@@ -120,16 +120,23 @@ class ScenarioFileTests(unittest.TestCase):
             load_scenario_file(self.path)
         self.assertIn("scenario.json: service_minutes_per_scooter:", str(error.exception))
 
-    def test_dispatch_preserves_finite_frames_when_service_time_overflows(self):
+    def test_simulator_preserves_finite_frames_when_service_time_overflows(self):
         scenario = load_scenario("detour")
         scenario["service_minutes_per_scooter"] = 1.2e307
         self.write_scenario(scenario)
         loaded = load_scenario_file(self.path)
-        with patch("backend.dispatch.load_scenario", return_value=loaded):
-            run = run_demo({"preset": "detour"})
+        plan = {
+            "routes": [{
+                "van_id": "v1",
+                "stops": [
+                    {"zone_id": "A", "action": "pickup", "quantity": 8},
+                    {"zone_id": "C", "action": "dropoff", "quantity": 8},
+                ],
+            }],
+        }
+        result = simulate(loaded, plan, find_path, preset_events("detour"))
 
-        json.dumps(run, allow_nan=False)
-        result = run["result"]
+        json.dumps(result, allow_nan=False)
         self.assertEqual(result["status"], "invalid")
         self.assertIn("service completion time", result["reason"])
         self.assertIsNone(result["makespan_min"])
