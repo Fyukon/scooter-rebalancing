@@ -273,7 +273,7 @@ h3 { font-size: 14px; font-weight: 750; letter-spacing: -.013em; }
 .telemetry > div:first-child dd { color: #d0f29a; }
 
 .topbar .reset { margin: 0 0 0 auto; background: transparent; border-color: transparent; }
-.map.city-map { height: clamp(360px, 30vw, 430px); }
+.map.city-map { height: clamp(480px, 37vw, 540px); }
 .van-tabs button { min-height: 44px; padding-inline: 12px; }
 @media (max-width: 760px) {
   .network .playback { border-top: 1px solid var(--line); }
@@ -302,3 +302,6 @@ h3 { font-size: 14px; font-weight: 750; letter-spacing: -.013em; }
 @media (max-width: 520px) {
   .legend { gap: 4px 8px; padding-inline: 5px; font-size: 11px; }
 }
+
+.map-source { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 5px 12px; gap: 2px 10px; background: #132d30; color: #d6e7df; font-size: 12px; }
+.map-source a { color: inherit; }

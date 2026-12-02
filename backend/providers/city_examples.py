@@ -1,16 +1,27 @@
 """Hand-authored city-scale cases for dispatch integration and demonstrations."""
 
 
+# Local map coordinates shared with frontend/innopolis.js.
+LANDMARKS = {
+    "A": ("Campus 5", -30, 102),
+    "B": ("University", 325, 158),
+    "C": ("Robotics Center", 1038, -186),
+    "D": ("Sports Complex", 156, 385),
+    "E": ("Kindergarten 2", 529, 577),
+    "F": ("Popov Technopark", 806, 340),
+    "G": ("City Park", 119, 911),
+    "H": ("Art Space", 540, 1196),
+    "I": ("Tsentralnaya St", 832, 796),
+}
+
+
+def landmark(key):
+    label, x, y = LANDMARKS[key]
+    return dict(label=label, x=x, y=y)
+
+
 def city_graph(evening):
-    labels = [
-        ("A", "West Metro"), ("B", "Market St"), ("C", "University"),
-        ("D", "Oak St"), ("E", "City Hall"), ("F", "East Plaza"),
-        ("G", "Rail Terminal"), ("H", "South Bridge"), ("I", "River Park"),
-    ]
-    nodes = {
-        key: {"x": i % 3, "y": i // 3, "label": label}
-        for i, (key, label) in enumerate(labels)
-    }
+    nodes = {key: landmark(key) for key in LANDMARKS}
     edges = {}
     for pair, km, minutes in [
         ("AB", 1, 2), ("BC", 1, 2), ("DE", 1.5, 3), ("EF", 1, 2),
@@ -20,7 +31,7 @@ def city_graph(evening):
         for start, end in (pair, reversed(pair)):
             traffic = 2 if evening and end in ("E", "H") else 1
             edges[start + end] = dict(start=start, end=end, km=km, minutes=minutes * traffic)
-    return dict(nodes=nodes, edges=edges)
+    return dict(nodes=nodes, edges=edges, basemap="innopolis")
 
 
 # (source, destination, scooters) in service order for each van.

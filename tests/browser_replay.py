@@ -70,12 +70,12 @@ class ReplayTests(unittest.TestCase):
         title, detail = self.el("#update-title"), self.el("#update-detail")
         with self.subTest(outcome="detour"):
             self.assertIn("Detour", title.inner_text())
-            self.assertIn("Central Junction → Canal Junction → Riverside Park", detail.inner_text())
-            self.assertIn("Central Junction → Riverside Park", detail.inner_text())
+            self.assertIn("University → Sports Complex → Popov Technopark", detail.inner_text())
+            self.assertIn("University → Popov Technopark", detail.inner_text())
         self.close_road("BD")
         with self.subTest(outcome="unreachable"):
             self.assertIn("No route", title.inner_text())
-            for text in ("8 scooters onboard", "Central Junction → Riverside Park", "Central Junction → Canal Junction"):
+            for text in ("8 scooters onboard", "University → Popov Technopark", "University → Sports Complex"):
                 self.assertIn(text, detail.inner_text())
 
     def test_unknown_first_destination_preserves_the_simulator_diagnosis(self):

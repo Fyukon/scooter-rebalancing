@@ -15,6 +15,10 @@ PLAYWRIGHT_SKIP_BROWSER_GC=1 uv run --no-project --with playwright playwright in
 uv run --no-project --with playwright python -m unittest -v tests.browser_replay
 ```
 
+## Innopolis map
+
+The offline backdrop and approximate landmark positions come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The [map extract](frontend/innopolis.js) retains building, street, green-space and water geometry from the [city center](https://www.openstreetmap.org/#map=16/55.751/48.748). Local coordinates are rounded from `x = (longitude − 48.74) × 62500`, `y = (55.755 − latitude) × 111300`. North is up. The view adjusts the aspect ratio for readability. The directed connections, traffic times, distances and scooter stocks are simulation inputs. Each preset has its own node IDs.
+
 ## City-scale examples
 
 Use the Scenario selector to switch between city operations and the three guided examples. Select a van to follow its assigned stops and highlighted roads. The larger cases use fixed dispatch assignments, nonzero service times and A* routing on a nine-node, 24-edge city map.
@@ -22,7 +26,7 @@ Use the Scenario selector to switch between city operations and the three guided
 | Scenario | What to watch | Expected outcome |
 |---|---|---|
 | Morning rush | Three vans serve six zones with 180 scooters. Van 1 reroutes at minute 4.5, then returns for a second load. | 36 delivered, 14 km across the fleet, finished in 31 minutes. |
-| Evening closures | Four vans share a fleet of 192 scooters. East Plaza → River Park (FI) closes at minute 3 and South Bridge → River Park (HI) at minute 9. Two vans reach the bridge with 16 scooters while the others continue serving their stops. | 22 delivered, 16 still onboard, 16.5 km, partial at the 45-minute deadline. |
+| Evening closures | Four vans share a fleet of 192 scooters. Popov Technopark → Tsentralnaya St (FI) closes at minute 3 and Art Space → Tsentralnaya St (HI) at minute 9. Two vans reach Art Space with 16 scooters while the others continue serving their stops. | 22 delivered, 16 still onboard, 16.5 km, partial at the 45-minute deadline. |
 
 The fixture assignments and city travel times are in `backend/providers/city_examples.py`. The improved planner remains an identity stub.
 

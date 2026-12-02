@@ -393,6 +393,14 @@ function renderEvents(history) {
     } else if (event.kind === "pickup" || event.kind === "dropoff") {
       const scooters = event.quantity === 1 ? "scooter" : "scooters";
       detail.append(node("p", "", `${event.quantity} ${scooters} at ${zoneName(event.zone_id)} · onboard ${event.load_before} → ${event.load_after}`));
+    } else if (event.kind === "closure" || event.edge_id) {
+      const names = (event.edge_ids || [event.edge_id]).map(id => {
+        const road = view.data.scenario.graph.edges[id];
+        return `${nodeName(road.start)} → ${nodeName(road.end)} · ${id}`;
+      });
+      detail.append(node("p", "", names.join(", ")));
+    } else if (event.kind === "service_start") {
+      detail.append(node("p", "", `${actionName(event.action)} ${event.quantity} · ${zoneName(event.zone_id)}`));
     } else if (event.message) {
       detail.append(node("p", "", event.message));
     }
@@ -451,7 +459,7 @@ function renderRoute(actual, failed) {
   const legRows = roadsUsed.map((leg) => {
     const road = view.data.scenario.graph.edges[leg.id];
     return {
-      values: [`${road.start} → ${road.end} · ${leg.id}`, time(leg.entry), leg.exit === null ? "In transit" : time(leg.exit)],
+      values: [`${nodeName(road.start)} → ${nodeName(road.end)} · ${leg.id}`, time(leg.entry), leg.exit === null ? "In transit" : time(leg.exit)],
       style: leg.exit === null ? "active" : "done",
     };
   });
@@ -497,10 +505,13 @@ function mapLayout(width, height) {
   const inset = Math.min(width * .24, Math.max(labelInset, width * .105));
   const top = 66;
   const bottom = height - 93;
-  const points = Object.fromEntries(nodes.map(([id, point]) => [id, {
-    x: xMax === xMin ? width / 2 : inset + (point.x - xMin) / (xMax - xMin) * (width - inset * 2),
-    y: yMax === yMin ? (top + bottom) / 2 : top + (point.y - yMin) / (yMax - yMin) * (bottom - top),
-  }]));
+  const sx = (width - 2 * inset) / (xMax - xMin || 1);
+  const sy = (bottom - top) / (yMax - yMin || 1);
+  const project = (x, y) => ({
+    x: width / 2 + (x - (xMin + xMax) / 2) * Math.min(sx, sy * 1.6),
+    y: (top + bottom) / 2 + (y - (yMin + yMax) / 2) * Math.min(sy, sx * 1.6),
+  });
+  const points = Object.fromEntries(nodes.map(([id, point]) => [id, project(point.x, point.y)]));
   const edges = Object.entries(graph.edges);
   const segments = edges.map(([id, edge]) => {
     const start = points[edge.start];
@@ -512,34 +523,27 @@ function mapLayout(width, height) {
     const dy = Math.cos(angle) * offset;
     return { id, edge, angle, start: { x: start.x + dx, y: start.y + dy }, end: { x: end.x + dx, y: end.y + dy } };
   });
-  // Architectural footprints fill the four blocks of the city preset.
-  const buildings = new Path2D();
-  if (nodes.length === 9 && new Set(x).size === 3 && new Set(y).size === 3) {
-    const cols = [...new Set(Object.values(points).map(p => p.x))].sort((a, b) => a - b);
-    const rows = [...new Set(Object.values(points).map(p => p.y))].sort((a, b) => a - b);
-    for (let col = 0; col < 2; col++) {
-      for (let row = 0; row < 2; row++) {
-        const left = cols[col] + 21, top = rows[row] + 20;
-        const w = (cols[col + 1] - left - 21) / 3;
-        const h = (rows[row + 1] - top - 20) / 2;
-        if (w < 10 || h < 10) continue;
-        for (let n = 0; n < 6; n++) {
-          const bx = left + n % 3 * w, by = top + Math.floor(n / 3) * h;
-          const kind = (n + row * 2 + col) % 3;
-          if (kind === 0) {
-            buildings.rect(bx, by, w * .78, h * .22);
-            buildings.rect(bx, by + h * .22, w * .28, h * .45);
-          } else if (kind === 1) {
-            for (let house = 0; house < 3; house++) buildings.rect(bx + house * w * .28, by + h * .1, w * .18, h * .54);
-          } else {
-            buildings.roundRect(bx, by, w * .82, h * .68, 3);
-            buildings.roundRect(bx + w * .22, by + h * .17, w * .38, h * .31, 1);
-          }
+  const background = document.createElement("canvas");
+  background.width = canvas.width;
+  background.height = canvas.height;
+  const ctx = background.getContext("2d");
+  ctx.scale(canvas.width / width, canvas.height / height);
+  if (graph.basemap === "innopolis") {
+    const colors = { parks: "#27584a", water: "#236079", buildings: "#476561", streets: "#617b78" };
+    for (const [layer, paths] of Object.entries(innopolis)) {
+      ctx.strokeStyle = ctx.fillStyle = colors[layer];
+      for (const path of paths) {
+        ctx.beginPath();
+        for (const [x, y] of path) {
+          const point = project(x, y);
+          ctx.lineTo(point.x, point.y);
         }
+        if (layer === "streets") ctx.stroke();
+        else ctx.fill();
       }
     }
   }
-  return { width, height, points, segments, buildings, scenario: view.data.scenario };
+  return { width, height, points, segments, background, scenario: view.data.scenario };
 }
 
 function drawMap() {
@@ -555,11 +559,7 @@ function drawMap() {
   if (!layout || layout.width !== width || layout.height !== height || layout.scenario !== view.data.scenario) layout = mapLayout(width, height);
   pen.setTransform(scale, 0, 0, scale, 0, 0);
   pen.clearRect(0, 0, width, height);
-  pen.fillStyle = "#50796742";
-  pen.strokeStyle = "#83a58b30";
-  pen.lineWidth = 1;
-  pen.fill(layout.buildings, "evenodd");
-  pen.stroke(layout.buildings);
+  pen.drawImage(layout.background, 0, 0, width, height);
 
   const frame = currentFrame();
   const displayedMinute = reducedMotion.matches && view.playing ? frame.minute : view.minute;
@@ -707,7 +707,7 @@ function drawNode(point, label, station) {
   pen.fill();
   pen.stroke();
 
-  if (layout.width < 450) label = label.replace(/ Junction$/, " Jct.");
+  if (layout.width < 520) label = label.replace(/ (Center|Complex|Technopark|St)$/, "");
   const size = layout.width < 450 ? 11 : 13;
   pen.font = `${station ? 700 : 550} ${size}px system-ui, "Segoe UI", Arial, sans-serif`;
   const maxWidth = Math.min(layout.width / 2 - 8, 2 * Math.min(point.x, layout.width - point.x) - 12);

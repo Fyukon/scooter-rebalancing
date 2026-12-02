@@ -7,6 +7,7 @@
   <title>Relay | Scooter rebalancing dispatch</title>
   <link rel="stylesheet" href="/style.css">
   <script defer src="/transport.js"></script>
+  <script defer src="/innopolis.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body>
@@ -22,7 +23,7 @@
   <main class="shell dispatch">
     <div class="intro">
       <div>
-        <h1>Fleet dispatch</h1>
+        <h1>Innopolis dispatch</h1>
         <p><span id="mission">Loading the delivery assignment…</span></p>
       </div>
 
@@ -59,7 +60,7 @@
       <section class="panel network" aria-labelledby="network-title">
         <header class="panel-head">
           <div>
-            <h2 id="network-title">Network map</h2>
+            <h2 id="network-title">Innopolis · Route map</h2>
             <p id="network-summary">Loading scenario…</p>
           </div>
           <span class="status-pill" id="run-state"><i></i><span>Loading</span></span>
@@ -73,6 +74,7 @@
             <span><i class="legend-road closed">×</i>Closed</span>
           </div>
         </div>
+        <div class="map-source"><span>Simulated routes · Not to scale</span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
         <dl class="telemetry" aria-label="Fleet at the selected time">
           <div><dt>Delivered</dt><dd id="fleet-delivered">—</dd></div>
           <div><dt>On board</dt><dd id="fleet-onboard">—</dd></div>
