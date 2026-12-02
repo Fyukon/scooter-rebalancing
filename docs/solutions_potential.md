@@ -262,3 +262,10 @@ References:
 - [review-allocation-brief](benchmark-ui-references/review-allocation-brief.png)
 - [review-closure-rows](benchmark-ui-references/review-closure-rows.png)
 - [review-select-chevrons](benchmark-ui-references/review-select-chevrons.png)
+
+### Approved event timeline and results views
+
+- Rename the incident panel **Route events**. Group rows by elapsed simulation minute, with one timestamp such as “2.00 min from start” per group. Use concise localized titles and one detail line. A bidirectional closure, a pending-trip reassignment, a trip reorder and a road detour are different events. Keep case IDs visible and keep click-to-seek; a detour action selects the van and takes the replay to the decision. Verify both Russian and English.
+- Replace the default results view with a **Current case / Suite summary** switcher. Current case must use the same three stored runs as the map. Show completed/errors, fleet distance and time of the last van. Use separate zero-based bars and label their units. Suite summary filters saved results by difficulty and compares averages on the same completed cases while reporting completion counts separately. Put the historical release and evaluator-only comparisons inside **Validation details**.
+- This replaces the earlier report-layout discussion. Fresh suite execution remains discussion-only. Station categories are input metadata and are outside the scoring changes.
+- Screenshot references: [event rows](benchmark-ui-references/review-closure-rows.png), [current comparison](benchmark-ui-references/comparison.png), [legacy report](benchmark-ui-references/json-export.png).

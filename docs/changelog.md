@@ -4,6 +4,9 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Record approved route events and results views**. Added requirements and linked screenshot references for localized timed event groups and synchronized case and suite results. Checked the documentation diff.
+
+
 - **Record method guide and case picker feedback**. Added requirements for the report export, wide comparison, individual diagrams and shared select styling with screenshot references. Kept results and bulk scoring discussion open. Checked the documentation diff.
 
 
