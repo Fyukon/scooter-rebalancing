@@ -4,6 +4,10 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Integrate the final hill climbing review into the benchmark release**. Included the two optimizer regressions from #9 and clarified the range rule. Kept the shared exception and price implementation used by both the optimizer and plan comparison. Ran all 123 Python and 21 Chromium tests and the hosted build.
+
+- **Preserve feasible hill climbing results and evaluator prices**. The optimizer skips only candidate evaluations whose fleet distance exceeds the replay range, while errors from the baseline still reach the caller. Simulator results retain exact distances for ranking, and a custom evaluator can supply its own price. Both reported regressions failed before the fix. All 85 Python tests, the hosted build, and the diff whitespace check passed.
+
 - **Keep benchmark cargo and incident markers in sync with the dashboard**. The benchmark map now uses the evaluator's 1e-9 minute tolerance. A Chromium regression checks the panel and painted cargo before and at the detour drop-off. Confirmed the regression failed before the fix. All 121 Python tests, 21 Chromium tests, JavaScript syntax checks and the site build passed. No scoring inputs or results changed.
 
 - **Apply exact event-frame playback to the benchmark release**. On the interactive Innopolis page, seeking to the last instant before minute four shows eight scooters aboard and eight still needed. At minute four the van unloads all eight, the shortage falls to zero and playback completes. The scored Benchmark v2 data stays intact. The coordinator ran 121 Python tests, the JSON scenario CLI and `npm run build` on this combined version.
