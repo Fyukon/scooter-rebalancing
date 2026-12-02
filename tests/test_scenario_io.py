@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,6 +11,10 @@ from backend.providers.routing import find_path
 from backend.providers.scenario import compute_balances, load_scenario, preset_events
 from backend.scenario_io import load_scenario_file
 from backend.simulator import simulate
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE_PATH = REPO_ROOT / "examples" / "innopolis-detour.json"
 
 
 class ScenarioFileTests(unittest.TestCase):
@@ -36,9 +42,8 @@ class ScenarioFileTests(unittest.TestCase):
         self.assertEqual(result["frames"][-1]["vans"]["v1"]["traveled_edges"], ["AB", "BD", "DC"])
 
     def test_balances_for_a_loaded_scenario_use_zone_ids(self):
-        example = Path(__file__).resolve().parents[1] / "examples" / "innopolis-detour.json"
-        scenario = json.loads(example.read_text(encoding="utf-8"))
-        loaded = load_scenario_file(example)
+        scenario = json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
+        loaded = load_scenario_file(EXAMPLE_PATH)
 
         first_surplus, first_deficit = compute_balances(loaded)
         surplus, deficit = compute_balances(loaded)
@@ -48,6 +53,34 @@ class ScenarioFileTests(unittest.TestCase):
         self.assertEqual(surplus, {"campus": 14})
         self.assertEqual(deficit, {"tech-park": 8})
         self.assertEqual(loaded, scenario)
+
+    def test_demo_command_replays_the_checked_in_detour(self):
+        completed = subprocess.run(
+            [sys.executable, "-m", "examples.scenario_demo"],
+            cwd=REPO_ROOT, capture_output=True, text=True, check=True,
+        )
+        summary = json.loads(completed.stdout)
+        self.assertEqual(summary["roads_traveled"], {"v1": ["AB", "BD", "DC"]})
+        self.assertEqual(
+            (summary["status"], summary["distance_km"], summary["makespan_min"],
+             summary["deficit_at_deadline"]),
+            ("completed", 4, 7, 0),
+        )
+
+    def test_demo_command_reports_an_invalid_replay_as_an_error(self):
+        scenario = load_scenario_file(EXAMPLE_PATH)
+        edges = scenario["graph"]["edges"]
+        edges["direct"] = edges.pop("BC")
+        self.write_scenario(scenario)
+
+        completed = subprocess.run(
+            [sys.executable, "-m", "examples.scenario_demo", str(self.path)],
+            cwd=REPO_ROOT, capture_output=True, text=True,
+        )
+        self.assertEqual(completed.returncode, 2)
+        self.assertEqual(completed.stdout, "")
+        self.assertIn(str(self.path), completed.stderr)
+        self.assertIn("unknown edge 'BC'", completed.stderr)
 
     def test_round_trip_preserves_city_map_and_returns_fresh_data(self):
         scenario = load_scenario("evening")

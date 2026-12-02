@@ -25,6 +25,8 @@ def main():
     surplus, deficit = compute_balances(scenario)
     plan = build_plan(scenario, find_path)
     result = simulate(scenario, plan, find_path, preset_events("detour"))
+    if result["status"] == "invalid":
+        parser.error(f"{args.path}: {result['reason']}")
     final_vans = result["frames"][-1]["vans"]
     summary = {
         "initial_surplus": surplus,
