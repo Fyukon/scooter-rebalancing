@@ -4,7 +4,21 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Synced map replay with the upstream A* router**. Retained both sets of changelog entries. Rebuilt and checked the standard suite and Chrome replay regressions with the merged router.
+
 - **Expanded the Innopolis map and captioned replay events**. Spaced out nodes and directed lanes, added zoom and pan, and placed timestamped frame events inside the map. Incident descriptions appear first. Opening a crowded frame pauses playback. Checked 44 Python tests, six Chrome replay tests, the hosted build and visual captures at 390 and 1320 px.
+
+- **Sync A* with the baseline planner**. Resolved the changelog conflict and kept the routing and planner entries. The combined branch passed all 46 Python unit tests and the diff whitespace check.
+
+- **Prune roads that cannot reach the routing goal**. Mark the junctions that can reach the goal via open directed roads before running A*. Dispatch receives the same route results. The regression covers a route with an isolated branch and a fully blocked destination. All 30 Python unit tests passed. A 14-node unreachable case now returns before A* removes any queue entries.
+
+- **Sync A* with the merged routing contract tests**. Kept the changelog entries from both branches and ran all 29 Python unit tests together. The junction detour integration test passed separately with the new router.
+
+- **Sync the A* branch with the Innopolis replay**. Kept both changelog histories and combined the updated Innopolis road example with the open-exit routing estimate. All 25 Python unit tests and the diff whitespace check passed.
+
+- **Focus the routing documentation on behavior**. Updated the README and routing skill to describe path selection and the remaining-time estimate. Restored the course-materials guide to its version before the branch. Verified documentation scope with Git diffs and checked whitespace.
+
+- **Route with A* using the cheapest open exit**. Estimate remaining minutes from the fastest open exit at each junction. Preserve shorter alternatives when rounding on a shared road can create a time tie. Updated the routing notes and provider tests. All 25 branch tests passed, plus the four routing contract tests from PR #10.
 
 - **Try smaller loads when the loaded leg is unreachable**: Addresses the PR 8 review of `_price_transfer` in `backend/providers/planner.py`. With service time, a smaller load departs earlier, so a loaded leg that is unreachable at the full load's departure may still be open for it. The planner now rejects a transfer at once only when the empty leg to the source is unreachable or there is no service time, and otherwise tries smaller loads until one is reachable and on time. The `Plan` contract and the morning and evening results are unchanged; with the fixed-period router an unreachable loaded leg stays unreachable for every load. Added `test_smaller_load_is_tried_when_the_loaded_leg_closes_later`: a two-minute road open only to departures before minute 4 now yields three scooters delivered at minute 8, which the previous code left unplanned. Updated the planning guide. All 44 tests passed; with the PR 9 optimizer applied, all 57 passed. Planning stayed valid on 300 random brief-scale cities with fractional times, and planned deliveries matched those counted by the evaluator in every case. Chromium and the hosted build were not run.
 
