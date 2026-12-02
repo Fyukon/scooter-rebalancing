@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Keep replay distances within the browser's numeric range**. Adopted #9's range guard and integer and fractional regressions in the simulator. Totals outside the finite browser range raise ValueError before JSON serialization. All 68 Python tests and the hosted build passed.
+
 - **Fix comparison ranking and fullscreen replay feedback**. Brought the shared exact fleet distance, explicit null validation, phase outcomes and cached playback controls from #16 into the map branch. The optimizer remains a stub here. Moved retry controls into the fullscreen panel, refreshed the projection on fullscreen changes, retained expanded captions for the same frame and reserved space for closed-road markers. Verified 66 Python tests, 12 Chrome replay tests, JavaScript syntax, the hosted build and the staged diff. The phone marker and unchanged-size fullscreen regressions failed before the fixes.
 
 - **Merge the JSON scenario loader and balances into map replay**. Retained both changelog histories while integrating main through #15. The shared planner now uses scenario-provider balances and the JSON demo runs alongside the map. All 64 Python tests passed.

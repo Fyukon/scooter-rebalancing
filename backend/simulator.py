@@ -3,7 +3,8 @@
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from fractions import Fraction
-from math import inf, isfinite
+from math import isfinite
+from sys import float_info
 from typing import Optional
 
 
@@ -15,15 +16,6 @@ def fleet_distance(roads, van_snapshots):
             km = roads[edge_id]["km"]
             total += km if isinstance(km, int) else Fraction(str(km))
     return total
-
-
-def _reported_distance(total):
-    if total.denominator == 1:
-        return int(total)
-    try:
-        return float(total)
-    except OverflowError:
-        return inf
 
 
 def _ranking_distance(result, scenario):
@@ -374,12 +366,15 @@ def simulate(scenario, plan, find_path, events=()):
     else:
         status, reason = "partial", " ".join(unreachable) or f"Target stocks are short by {final_deficit} scooters."
     total_distance = fleet_distance(roads, frames[-1]["vans"])
+    if total_distance > float_info.max:
+        raise ValueError("Fleet distance exceeds the supported range for browser replay.")
+    distance = int(total_distance) if total_distance.denominator == 1 else float(total_distance)
 
     return {
         "status": status,
         "deadline_met": completed and minute <= deadline,
         "deficit_at_deadline": final_deficit if deficit_at_deadline is None else deficit_at_deadline,
-        "distance_km": _reported_distance(total_distance),
+        "distance_km": distance,
         "makespan_min": minute if completed else None,
         "reason": reason,
         "frames": frames,
