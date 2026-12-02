@@ -63,25 +63,35 @@ function syncInlinePicker(row) {
   group.disabled = false;
   const choose = () => {
     const item = catalogue.find(candidate => candidate.id === caseSelect.value);
-    if (item && item.id !== scenario.id) void loadCase(item);
+    if (item && item.id !== scenario?.id) void loadCase(item);
   };
   group.onchange = period.onchange = () => { update(row.id); choose(); };
   caseSelect.onchange = choose;
 }
 
+async function loadShard(filename) {
+  const response = await asset(filename);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  // Some static hosts decompress gzip before serving the response.
+  const stream = new Blob([bytes]).stream();
+  return await new Response(bytes[0] === 31 ? stream.pipeThrough(new DecompressionStream("gzip")) : stream).json();
+}
+
+let caseRequest = 0;
 async function loadCase(row) {
+  const request = ++caseRequest;
   pause();
   desk.hidden = true;
   showCaseResults(false);
+  stopRace();
+  el("duel").hidden = true;
   el("method").disabled = true;
   message(tr("Loading ", "Загружаем ") + row.id + "…");
   try {
     if (!shard?.[row.id]) {
-      const response = await asset(row.shard);
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      // Some static hosts decompress gzip before serving the response.
-      const stream = new Blob([bytes]).stream();
-      shard = await new Response(bytes[0] === 31 ? stream.pipeThrough(new DecompressionStream("gzip")) : stream).json();
+      const loaded = await loadShard(row.shard);
+      if (request !== caseRequest) return;
+      shard = loaded;
     }
     record = shard[row.id];
     scenario = record.case;
@@ -104,7 +114,9 @@ async function loadCase(row) {
     reportCase();
     startRun();
     el("method").disabled = false;
+    updateDuel();
   } catch (error) {
+    if (request !== caseRequest) return;
     message(tr("Could not open ", "Не удалось открыть ") + row.id + ". " + error.message, () => loadCase(row));
   }
 }
@@ -687,7 +699,7 @@ el("method").onchange = startRun;
 for (const btn of document.querySelectorAll("[data-close]")) btn.onclick = () => btn.closest("dialog").close();
 
 window.refreshLanguage = () => {
-  if (catalogue) reportSuite();
+  if (catalogue) { reportSuite(); updateDuel(true); }
   if (!record || el("method").disabled) {
     if (catalogue && !el("inline-case").disabled && !el("message").querySelector("button")) {
       message(tr("Scenario unavailable. Choose a case from the catalogue.", "Сценарий не найден. Выберите другой из списка."));
@@ -714,6 +726,7 @@ async function init() {
       asset("cde789e.json").then(r => r.json()).catch(() => ({})),
     ]);
     reportSuite();
+    initDuel();
     const query = new URLSearchParams(location.search);
     el("method").value = modes.includes(query.get("run")) ? query.get("run") : "team";
     const id = query.get("case") || "easy_morning_s11";

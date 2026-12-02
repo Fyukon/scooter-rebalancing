@@ -1,0 +1,48 @@
+#views { display:flex; gap:3px; padding:3px; background:#ffffff12; border-radius:12px; }
+#views button { color:#e5f2ec; padding:5px 14px; background:transparent; border:0; font-size:14px; min-height:34px; }
+#views [aria-pressed="true"] { background:#d2f49e; color:#132e30; }
+body:is([data-screen="race"],[data-screen="compare"]) :is(#desk,#report,#algorithm-guide,.intro>div:first-child),
+body[data-screen="compare"]:not(.specific) .intro { display:none!important; }
+body:is([data-screen="race"],[data-screen="compare"]) .intro { padding:16px 0 14px; }
+body:is([data-screen="race"],[data-screen="compare"]) .case-filters { justify-content:center; }
+#duel { --a:#a6edbe; --b:#afc9ff; max-width:1000px; margin:24px auto; padding:30px 48px 36px; background:linear-gradient(110deg,#103b37,#122e32 50%,#1b3245); color:white; border-radius:26px; font-variant-numeric:tabular-nums; box-shadow:0 14px 44px #14393421; }
+#duel select, #duel button { color:inherit; background:#ffffff0e; border:1px solid #ffffff35; color-scheme:dark; cursor:pointer; }
+#duel option,#duel optgroup { background:#163537; color:white; }
+#scope-wrap { text-align:center; margin-bottom:25px; }
+#scope { font-size:15px; }
+#pair-head { display:grid; grid-template-columns:1fr 46px 1fr; gap:16px; align-items:center; }
+#pair-head label { display:flex; justify-self:center; gap:10px; align-items:center; color:var(--a); }
+#pair-head label:last-child { color:var(--b); }
+#pair-head b { font-weight:800; padding:8px 12px; background:var(--a); border-radius:12px; color:#122e32; }
+#pair-head label:last-child b { background:var(--b); }
+#pair-head select { font-size:clamp(16px,1.4vw,22px); font-weight:700; padding:8px 12px; max-width:100%; }
+#swap { border-radius:50%; height:46px; font-size:24px; padding:0; }
+#pair-caption { text-align:center; color:#bdd3d2; font-size:14px; margin:17px auto 10px; }
+#stats section { border-top:1px solid #ffffff24; margin-top:24px; padding-top:22px; display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; text-align:center; }
+#stats h2 { grid-column:1/-1; font-size:17px; font-weight:550; color:#d8e6e7; }
+#stats section>div { --tone:var(--a); min-height:112px; }
+#stats section>div:last-child { --tone:var(--b); }
+#stats strong { font-size:clamp(36px,3.8vw,54px); letter-spacing:-.04em; line-height:1.2; }
+#stats small { font-size:18px; letter-spacing:0; font-weight:500; }
+#stats .ahead strong { color:var(--tone); }
+#stats b { display:inline-block; margin-top:11px; color:var(--tone); background:#ffffff0f; border-radius:24px; padding:3px 12px; font-size:16px; }
+#stats section>div>div { margin-top:12px; height:8px; background:#ffffff18; border-radius:10px; }
+#stats span { display:block; height:100%; background:var(--tone); border-radius:10px; margin-left:auto; }
+#stats section>div:last-child span { margin-left:0; }
+body[data-screen=race] #duel { max-width:none; margin:0 auto; padding:14px 18px; }
+body[data-screen=race] #pair-caption { margin:6px 0; }
+#tracks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+#tracks section { --tone:var(--a); text-align:center; min-width:0; }
+#tracks section:last-child { --tone:var(--b); }
+#tracks canvas { display:block; width:100%; height:clamp(220px,calc(100dvh - 402px),680px); border-radius:15px; outline:1px solid #ffffff30; }
+#tracks strong { display:block; margin:8px auto; font-size:17px; }
+#tracks strong.first { color:var(--tone); }
+#tracks progress { width:100%; height:7px; accent-color:var(--tone); display:block; }
+#tracks progress::-webkit-progress-bar { background:#ffffff1c; }
+#tracks progress::-webkit-progress-value { background:var(--tone); }
+#race-controls { display:flex; align-items:center; gap:16px; padding-top:15px; }
+#race-time { flex:1; accent-color:white; }
+#race-clock { min-width:90px; text-align:center; font-weight:700; }
+#duel #race-play { background:#d2f49e; color:#132e30; min-width:120px; }
+#duel select { appearance:auto; padding-right:8px; }
+#tracks section:has(.first) canvas { outline:2px solid var(--tone); }

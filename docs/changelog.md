@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-03
 
+- **Add separate comparison and dual-map views to the original dashboard**. Added two opt-in screens and navigation. Preserved the default map, results, validation details, download and algorithm guide. Confirmed original dashboard markup and stylesheet preservation. All 127 unit and 25 browser tests passed, including returning to a paused map. Verified desktop layouts and previous-release replay.
+
 - **Restore the complete original benchmark dashboard**. Reverted 673276b. Verified the tracked tree matches 128c462 except for this change log.
 
 - **Compare two algorithms and replay their maps on a shared clock**. Replaced the mixed ranking and validation panels with two matched selectors, mean fleet distance and last-van finish time. Added synchronized replays and a lookup for existing cde789e recordings. Updated local asset serving and documentation. All 127 unit tests and 24 browser tests passed. Verified identical inputs and delivery totals for all 1,000 archived case pairs and inspected the desktop layouts.

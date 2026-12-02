@@ -8,7 +8,9 @@
   <link rel="stylesheet" href="/benchmark/style.css?v=local-review8">
   <script defer src="/language.js?v=adaptive1"></script>
   <script defer src="/benchmark/map.js"></script>
-  <script defer src="/benchmark/app.js?v=local-review8"></script>
+  <link rel="stylesheet" href="/benchmark/duel.css?v=screens1">
+  <script defer src="/benchmark/duel.js?v=screens1"></script>
+  <script defer src="/benchmark/app.js?v=screens1"></script>
 </head>
 <body>
 <header class="top">
@@ -16,6 +18,11 @@
     <a class="brand" href="/"><i aria-hidden="true"></i>Relay</a>
     <a aria-current="page" data-ru="Бенчмарк v2" href="/">Benchmark v2</a>
     <a href="/innopolis.html" data-ru="Иннополис">Innopolis demo</a>
+  <div id="views">
+    <button data-view="map" data-ru="Карта">Map</button>
+    <button data-view="compare" data-ru="Сравнение">Compare</button>
+    <button data-view="race" data-ru="Две карты">Two maps</button>
+  </div>
     <span class="select-frame select-frame-language"><select id="language" aria-label="Language" data-ru-aria-label="Язык"><option value="en">EN</option><option value="ru">RU</option></select></span>
   </nav>
 </header>
@@ -105,6 +112,36 @@
     <dialog id="details"><header class="split"><h2 id="detail-title"></h2><button data-close aria-label="Close" data-ru-aria-label="Закрыть">×</button></header><div id="detail-body"></div></dialog>
   </section>
 
+  <section id="duel" hidden>
+    <div id="scope-wrap">
+      <select id="scope" aria-label="Scope" data-ru-aria-label="Выбор сценариев">
+        <option value="" data-ru="Среднее · все сценарии">Mean · All scenarios</option>
+        <option value="easy" data-ru="Среднее · лёгкие">Mean · Easy</option>
+        <option value="medium" data-ru="Среднее · средние">Mean · Medium</option>
+        <option value="hard" data-ru="Среднее · сложные">Mean · Hard</option>
+        <option value="edge" data-ru="Среднее · контрольные">Mean · Controls</option>
+        <option value="case" data-ru="Сценарий на карте">Current scenario</option>
+      </select>
+    </div>
+    <div id="pair-head">
+      <label><b>A</b><select id="side-a" aria-label="Algorithm A" data-ru-aria-label="Алгоритм A"></select></label>
+      <button id="swap" title="Swap sides" data-ru-title="Поменять местами" aria-label="Swap sides" data-ru-aria-label="Поменять местами">⇄</button>
+      <label><b>B</b><select id="side-b" aria-label="Algorithm B" data-ru-aria-label="Алгоритм B"></select></label>
+    </div>
+    <p id="pair-caption" role="status"></p>
+    <div id="stats" aria-live="polite"></div>
+    <div id="race" hidden>
+      <div id="tracks"></div>
+      <div id="race-controls">
+        <button id="race-play"></button>
+        <output id="race-clock"></output>
+        <input id="race-time" type="range" min="0" step="any" aria-label="Elapsed minutes" data-ru-aria-label="Прошло минут">
+        <select id="race-speed" aria-label="Speed" data-ru-aria-label="Скорость">
+          <option value="1">1×</option><option value="3" selected>3×</option><option value="8">8×</option>
+        </select>
+      </div>
+    </div>
+  </section>
   <section id="report" hidden>
     <header class="split"><h2 data-ru="Результаты проверки">Benchmark results</h2><a href="#" data-ru="К карте ↑">Back to replay ↑</a></header>
     <div class="results-controls" aria-label="Results scope" data-ru-aria-label="Область результатов">
