@@ -79,8 +79,11 @@ class OptimizerTests(unittest.TestCase):
 
         baseline = metrics(12, 30)
         partial = metrics(12, None, "partial", False, 2, 1)
+        fractional = metrics(12.5, 35)
+        fractional["frames"][0]["events"] = [{"kind": "arrive", "minute": 1, "edge_id": "AB"}]
         cases = (
             ("distance first", baseline, metrics(10, 35), True),
+            ("evaluator supplies fractional km", metrics(13, 30), fractional, True),
             ("late", baseline, metrics(9, 41, on_time=False, deficit=1), False),
             ("invalid", baseline, metrics(9, None, "invalid", False), False),
             ("time breaks ties", baseline, metrics(12, 29), True),
@@ -238,10 +241,12 @@ class OptimizerTests(unittest.TestCase):
         for budget, distance in ((2, 3), (3, 2)):
             with self.subTest(budget=budget):
                 evaluate = Mock(wraps=evaluate_plan)
-                with patch("backend.providers.optimizer._MAX_EVALUATIONS", budget):
+                with patch("backend.providers.optimizer._MAX_EVALUATIONS", budget), \
+                        patch("backend.providers.optimizer.deepcopy", wraps=deepcopy) as copies:
                     improved = improve_plan(self.scenario, self.baseline, find_path, evaluate)
 
                 self.assertEqual(evaluate.call_count, budget)
+                self.assertEqual(copies.call_count, budget)
                 result = evaluate_plan(self.scenario, improved, find_path)
                 self.assertTrue(result["deadline_met"])
                 self.assertEqual(result["distance_km"], distance)
@@ -264,6 +269,49 @@ class OptimizerTests(unittest.TestCase):
             result = evaluate_plan(scenario, plan, find_path)
             self.assertTrue(result["deadline_met"])
             self.assertEqual((result["distance_km"], result["makespan_min"]), (0.8, 3))
+
+    def test_distance_across_different_roads_breaks_only_real_ties_by_time(self):
+        scenario = self.scenario
+        scenario["graph"] = {
+            "nodes": {node: {} for node in "ABXSD"},
+            "edges": {
+                road: dict(start=road[0], end=road[1], km=km, minutes=minutes)
+                for road, km, minutes in [("AX", 0.1, 1), ("XS", 0.2, 1),
+                                          ("BS", 0.3, 4), ("SD", 0.4, 1)]
+            },
+        }
+        scenario["zones"] = {"S": dict(node_id="S", stock=10, target=0),
+                             "D": dict(node_id="D", stock=0, target=10)}
+        scenario["vans"]["v2"] = dict(node_id="B", load=0, capacity=10)
+        # Both totals serialize as 0.7. Only the second approach saves distance.
+        for approach_km, winner, minutes in [(0.3, "v1", 3), (0.29999999999999993, "v2", 5)]:
+            with self.subTest(approach_km=approach_km):
+                scenario["graph"]["edges"]["BS"]["km"] = approach_km
+                baseline = build_plan(scenario, find_path)
+                improved = improve_plan(scenario, baseline, find_path, evaluate_plan)
+                result = evaluate_plan(scenario, improved, find_path)
+                self.assertEqual([r["van_id"] for r in improved["routes"] if r["stops"]], [winner])
+                self.assertEqual((result["distance_km"], result["makespan_min"]), (0.7, minutes))
+
+    def test_identical_trips_are_recognized_in_one_pass(self):
+        comparisons = 0
+
+        class CountedStop(dict):
+            def __eq__(self, other):
+                nonlocal comparisons
+                comparisons += 1
+                return super().__eq__(other)
+
+        trips = 6
+        route = self.baseline["routes"][0]
+        trip = route["stops"][2:]
+        route["stops"] = [CountedStop(stop) for _ in range(trips) for stop in trip]
+        self.scenario["zones"]["A"]["stock"] = trips
+        self.scenario["zones"]["B"]["target"] = trips
+        self.scenario["deadline_min"] = 20
+        result = improve_plan(self.scenario, self.baseline, find_path, evaluate_plan)
+        self.assertLessEqual(comparisons, 2 * trips)
+        self.assertEqual(result, self.baseline)
 
     def test_identical_trip_swaps_leave_budget_for_relocation(self):
         self.scenario["vans"]["v2"] = {"node_id": "A", "load": 0, "capacity": 10}

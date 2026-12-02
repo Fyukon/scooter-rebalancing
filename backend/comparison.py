@@ -3,7 +3,7 @@
 from itertools import permutations
 from time import perf_counter
 
-from backend.simulator import evaluate_plan, simulate
+from backend.simulator import _ranking_distance, evaluate_plan, simulate
 
 
 def rank(result):
@@ -11,7 +11,7 @@ def rank(result):
         not result["deadline_met"],
         result["deficit_at_deadline"],
         result["status"] != "completed",
-        result["distance_km"],
+        _ranking_distance(result),
         result["makespan_min"] or 0,
     )
 

@@ -4,6 +4,8 @@ Add one entry per commit, in that same commit, under its date (newest first). St
 
 ## 2026-12-02
 
+- **Rank trips by declared distance and explain replay outcomes**. Hill climbing and plan comparison distinguish genuine distance gains from decimal ties; the optimizer produces neighbors one at a time. The comparison names the method, separates forecast from replay, explains incomplete runs, and keeps Play and Pause in sync. An explicitly null trip order is rejected. All 84 Python tests and 10 Chromium tests passed. Both methods were checked on all five presets over local HTTP and in the built Pyodide site, including manual closures and restoring the original plan after comparison.
+
 - **Connect plan comparison to the integration replay**. Combined the dispatch comparison, map and route sheets from #13 with the hill-climbing planner. The reference keeps each van's trip count fixed and replays the same closures. Retained both changelog histories. All 79 Python tests, eight Chromium replay tests and the hosted build passed.
 
 - **Bring hill climbing into the dispatch integration branch**. Combined the current scenario loader and CLI with the optimizer from #9. Dispatch can now improve the greedy plan before simulating closures. Preserved the changelog entries from both parents. All 77 Python tests and the hosted build passed.

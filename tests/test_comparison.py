@@ -1,11 +1,21 @@
 import unittest
 
+from backend.comparison import compare
 from backend.dispatch import run_demo
+from backend.providers.planner import build_plan
+from backend.providers.routing import find_path
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_explicit_null_is_an_invalid_import(self):
+        request = dict(preset="normal", compare=True)
+        self.assertEqual(set(run_demo(request)), {"ours", "reference"})
+        with self.assertRaisesRegex(ValueError, "trip"):
+            run_demo(dict(request, order=None))
+        self.assertEqual(set(run_demo(dict(request, order=[1]))), {"imported"})
+
     def test_search_is_blind_to_incidents(self):
-        request = dict(preset="morning", compare=True)
+        request = dict(preset="morning", method="improved", compare=True)
         base = run_demo(request)
         request["events"] = [dict(id="extra", minute=0, edges=["AB"])]
         changed = run_demo(request)
@@ -13,7 +23,12 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(base["reference"]["order"], changed["reference"]["order"])
         self.assertEqual(base["reference"]["forecast"], changed["reference"]["forecast"])
         self.assertNotEqual(base["reference"]["result"], changed["reference"]["result"])
-        self.assertEqual(changed["ours"]["result"], run_demo(dict(request, compare=False))["result"])
+        self.assertEqual(base["ours"]["forecast"], changed["ours"]["forecast"])
+        forecast = base["ours"]["forecast"]
+        self.assertEqual((forecast["distance_km"], forecast["makespan_min"]), (9, 21))
+        ordinary = run_demo(dict(request, compare=False))
+        self.assertEqual(changed["ours"]["plan"], ordinary["plan"])
+        self.assertEqual(changed["ours"]["result"], ordinary["result"])
 
     def test_reference_and_import_use_same_evaluator(self):
         request = dict(preset="evening", compare=True)
@@ -26,3 +41,24 @@ class ComparisonTests(unittest.TestCase):
         for order in [[True, 2, 3, 4, 5, 6], [1] * 6, []]:
             with self.assertRaises(ValueError):
                 run_demo(dict(request, order=order))
+
+    def test_reference_prefers_a_shorter_order_even_when_json_km_match(self):
+        # A and B each send one scooter to D. Only the drive from H differs by order.
+        edges = [("HA", 0.3, 1), ("HB", 0.29999999999999993, 2),
+                 ("AD", 0.2, 1), ("BD", 0.2, 1), ("DA", 0, 1), ("DB", 0, 1)]
+        scenario = {
+            "graph": {"nodes": {n: {} for n in "HABD"}, "edges": {
+                road: dict(start=road[0], end=road[1], km=km, minutes=minutes)
+                for road, km, minutes in edges
+            }},
+            "zones": {n: dict(node_id=n, stock=stock, target=target)
+                      for n, stock, target in [("A", 1, 0), ("B", 1, 0), ("D", 0, 2)]},
+            "vans": {"v1": dict(node_id="H", capacity=1)},
+            "deadline_min": 10,
+        }
+        plan = build_plan(scenario, find_path)
+        rows = compare(scenario, plan, [], find_path, 0)
+        for name, order, finish in [("ours", [1, 2], 4), ("reference", [2, 1], 5)]:
+            row = rows[name]
+            self.assertEqual(row["order"], order)
+            self.assertEqual((row["forecast"]["distance_km"], row["forecast"]["makespan_min"]), (0.7, finish))

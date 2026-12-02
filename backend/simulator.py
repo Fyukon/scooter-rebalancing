@@ -2,7 +2,8 @@
 
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
-from math import fsum, inf, isfinite
+from decimal import MAX_PREC, Decimal, localcontext
+from math import isfinite
 from typing import Optional
 
 
@@ -49,6 +50,32 @@ def _number(value):
         return type(value) in (int, float) and isfinite(value)
     except OverflowError:
         return False
+
+
+def _traveled_km(frames):
+    """Sum the declared decimal length of each completed road before rounding for JSON."""
+    lengths = (
+        event["km"]
+        for frame in frames
+        for event in frame["events"]
+        if event["kind"] == "arrive"
+    )
+    with localcontext() as context:
+        context.prec = MAX_PREC
+        return sum((Decimal(str(km)) for km in lengths), Decimal(0))
+
+
+def _ranking_distance(result):
+    km = result["distance_km"]
+    if isinstance(km, float) and isfinite(km):
+        # Distinct totals can round to the same JSON number.
+        try:
+            exact = _traveled_km(result["frames"])
+        except KeyError:
+            return km  # A supplied evaluator can report km without individual road lengths.
+        if float(exact) == km:
+            return exact
+    return km
 
 
 def _routes(plan, vans, zones):
@@ -347,12 +374,10 @@ def simulate(scenario, plan, find_path, events=()):
         status, reason = "completed", None if minute <= deadline else "Completed after the deadline."
     else:
         status, reason = "partial", " ".join(unreachable) or f"Target stocks are short by {final_deficit} scooters."
-    try:
-        distance = fsum(
-            roads[edge_id]["km"] for van in vans.values() for edge_id in van.traveled_edges
-        )
-    except OverflowError:
-        distance = inf
+    exact_km = _traveled_km(frames)
+    distance = float(exact_km)
+    if isfinite(distance) and exact_km == exact_km.to_integral_value():
+        distance = int(exact_km)
 
     return {
         "status": status,

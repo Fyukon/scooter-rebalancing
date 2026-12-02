@@ -48,6 +48,31 @@ class ReplayTests(unittest.TestCase):
         self.el("#close-road").click()
         expect(self.el(f"#road-select option[value={road}]")).to_be_disabled()
 
+    def test_morning_methods_replay_van_one_assignments_and_roads(self):
+        self.select("morning")
+        expect(self.el("#route-van")).to_have_text("Van 1")
+        for method, quantities, times, roads, km, finish in [
+            ("Baseline", [10], ["02:30", "14:00"], "AB BE EF FC", 15, 25),
+            ("Improved", [8, 10], ["02:00", "13:00", "19:30", "31:00"],
+             "AB BE EF FC CB BA AB BE EF FC", 14, 31),
+        ]:
+            with self.subTest(method=method):
+                button = self.el(f'[data-method="{method.lower()}"]')
+                expect(button).to_have_text(method)
+                button.click()
+                expect(self.el("#play")).to_be_enabled()
+                expect(button).to_have_attribute("aria-pressed", "true")
+                self.seek(finish)
+                stops, legs = self.el("#route-content table").first, self.el("#route-content table").last
+                actions = [action for n in quantities for action in (f"Pick up {n}", f"Drop off {n}")]
+                expect(stops.locator("tbody td:first-child")).to_have_text(["Campus 5", "Robotics Center"] * len(quantities))
+                expect(stops.locator("tbody td:nth-child(2)")).to_have_text(actions)
+                expect(stops.locator("tbody td:last-child")).to_have_text(times)
+                traveled = legs.locator("tbody td:first-child").all_text_contents()
+                self.assertEqual([road.rsplit(" · ", 1)[-1] for road in traveled], roads.split())
+                expect(self.el("#distance")).to_have_text(f"{km} km")
+                expect(self.el("#makespan")).to_have_text(f"{finish} min")
+
     def test_fullscreen_and_captions_follow_the_replay(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.select("morning")
@@ -130,6 +155,17 @@ class ReplayTests(unittest.TestCase):
             self.assertIn("No route", title.inner_text())
             for text in ("8 scooters onboard", "University → Popov Technopark", "University → Sports Complex"):
                 self.assertIn(text, detail.inner_text())
+        self.el("[data-method=improved]").click()
+        expect(self.el("[data-method=improved]")).to_have_attribute("aria-pressed", "true")
+        expect(self.el("#fleet-onboard")).to_have_text("8")
+        self.el("#compare").click()
+        comparison = self.el("#compare-table")
+        expect(comparison.get_by_role("columnheader", name="Ours (Improved)")).to_be_visible()
+        for label, value in [("Open roads · status", "completed"), ("Replay · status", "partial"),
+                             ("Replay · reason", "Van v1 cannot reach zone C from B.")]:
+            row = comparison.get_by_role("row").filter(has=self.page.get_by_text(label, exact=True))
+            expect(row.get_by_role("cell")).to_have_text([label, value, value])
+        expect(comparison.get_by_text("Incomplete", exact=True)).to_have_count(2)
 
     def test_unknown_first_destination_preserves_the_simulator_diagnosis(self):
         destination_label = [255, 228, 168]
@@ -181,12 +217,29 @@ class ReplayTests(unittest.TestCase):
         expect(self.el("#road-select option[value=BC]")).to_be_disabled()
         self.assertFalse(self.map_has_color(incident_ring), "BC was already closed at 00:00")
 
+    def test_cached_comparison_pauses_playback_controls(self):
+        self.select("normal")
+        self.el("#compare").click()
+        expect(self.el("#compare-status")).to_contain_text("One transfer")
+        close = self.el("#comparison").get_by_role("button", name="Close", exact=True)
+        close.click()
+        self.el("#play").click()
+        expect(self.el("#run-state")).to_have_text("Playing")
+        self.el("#compare").click()
+        close.click()
+        expect(self.el("#play")).to_have_text("Play")
+        expect(self.el("#run-state")).to_have_text("Paused")
+        stopped = self.el("#clock").inner_text()
+        self.page.clock.fast_forward(1400)
+        expect(self.el("#clock")).to_have_text(stopped)
+
     def test_fullscreen_comparison_and_import(self):
         self.select("morning")
         self.el("#full-map").click()
         expect(self.el("#bars")).to_be_visible()
         self.el("#compare").click()
         expect(self.el("#compare-status")).to_contain_text("24 orders")
+        expect(self.el("#compare-table").get_by_role("columnheader", name="Ours (Baseline)")).to_be_visible()
         self.el("#comparison summary").last.click()
         self.el("#order").fill("[1,1,1,1]")
         self.el("#import").click()

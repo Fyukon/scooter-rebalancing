@@ -1,3 +1,4 @@
+import json
 import unittest
 from copy import deepcopy
 
@@ -53,6 +54,12 @@ class ReferenceSimulationTests(unittest.TestCase):
         self.assertEqual(last_frame["stocks"], {"A": 0, "C": 8})
         self.assertEqual(last_frame["vans"]["v1"]["traveled_edges"], ["AB", "BC"])
         self.assert_conserved(result)
+
+    def test_integer_kilometers_survive_the_json_round_trip(self):
+        self.scenario["graph"]["edges"]["AB"]["km"] = 2**53
+        result = self.run_preset("normal")
+        payload = json.loads(json.dumps(result, allow_nan=False))
+        self.assertEqual(payload["distance_km"], 2**53 + 1)
 
     def test_closure_reroutes_only_the_remaining_path(self):
         result = self.run_preset("detour")

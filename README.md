@@ -23,7 +23,7 @@ The offline backdrop and approximate landmark positions come from [OpenStreetMap
 
 Use the Scenario selector to switch between city operations and the three guided examples. Select a van to follow its assigned stops and highlighted roads. The larger cases use the greedy baseline planner, nonzero service times and A* routing on a nine-node, 24-edge city map.
 
-| Scenario | What to watch | Expected outcome |
+| Scenario | What to watch with Baseline | Baseline replay outcome |
 |---|---|---|
 | Morning rush | Three vans serve six zones with 180 scooters. Van 1 reroutes at minute 4.5 after University → Robotics Center (BC) closes. Van 3 finishes Kindergarten 2 → Popov Technopark first, then returns for the remaining eight at Campus 5. | 36 delivered, 15 km across the fleet, finished in 25 minutes. |
 | Evening closures | Four vans share a fleet of 192 scooters. Popov Technopark → Tsentralnaya St (FI) closes at minute 3 and Art Space → Tsentralnaya St (HI) at minute 9. Van 3 reaches Art Space with eight scooters while the others finish their stops. | 30 delivered, 8 still onboard, 22 km, partial at the 45-minute deadline. |

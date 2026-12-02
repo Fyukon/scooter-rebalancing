@@ -967,14 +967,21 @@ new ResizeObserver(drawMap).observe(canvas);
 loadRun();
 
 const dialog = get("comparison");
-const planNames = {ours: "Ours", reference: "Reference", imported: "Imported"};
+
+function planName(key) {
+  if (key === "ours") {
+    const method = methods.find(button => button.dataset.method === view.method);
+    return `Ours (${method.textContent})`;
+  }
+  return key === "reference" ? "Reference" : "Imported";
+}
 
 function replayPlan(key, close = true) {
   const { plan, result } = view.comparison[key];
   pause();
   view.alternate = key === "ours" ? false : key;
   get("restore").hidden = !view.alternate;
-  get("restore").textContent = planNames[key] + " · Back to ours";
+  get("restore").textContent = `${planName(key)} · Back to ${planName("ours")}`;
   Object.assign(view.data, {plan, result});
   get("replay-end").textContent = time(lastMinute());
   seek(0);
@@ -995,7 +1002,7 @@ function showComparison() {
     : "The reference changes who carries which trip or when. Replay either plan to see the difference.";
   const assignments = keys.map(key => {
     const group = node("section");
-    group.append(node("h3", "", planNames[key]));
+    group.append(node("h3", "", planName(key)));
     const {order, plan} = view.comparison[key];
     let index = 0;
     for (const route of plan.routes) {
@@ -1014,14 +1021,16 @@ function showComparison() {
   add("Trip order", p => p.order.join("·"));
   add("Extra trials", p => p.trials ?? "Unknown");
   for (const [phase, label] of [["forecast", "Open roads"], ["result", "Replay"]]) {
-    add(label + " · deadline", p => p[phase].status === "invalid" ? "Invalid" : p[phase].deadline_met ? "Met" : "Missed");
+    add(label + " · status", p => p[phase].status);
+    if (plans.some(p => p[phase].reason)) add(label + " · reason", p => p[phase].reason || "—");
+    add(label + " · deadline", p => p[phase].deadline_met ? "Met" : "Missed");
     add("Missing at deadline", p => p[phase].deficit_at_deadline);
     add("Distance · km", p => p[phase].distance_km);
     add("Finish · min", p => p[phase].makespan_min ?? "Incomplete");
   }
-  get("compare-table").replaceChildren(table(["Metric", ...keys.map(key => planNames[key])], rows));
+  get("compare-table").replaceChildren(table(["Metric", ...keys.map(planName)], rows));
   get("compare-play").replaceChildren(...keys.map(key => {
-    const button = node("button", "button secondary", "Replay " + planNames[key].toLowerCase());
+    const button = node("button", "button secondary", "Replay " + planName(key).toLowerCase());
     button.onclick = () => replayPlan(key);
     return button;
   }));
@@ -1033,9 +1042,13 @@ function showComparison() {
 async function comparePlans(importing = false) {
   if (view.loading) return;
   pause();
+  drawMap();
   if (!importing) {
     dialog.showModal();
-    if (view.comparison) return showComparison();
+    if (view.comparison) {
+      renderControls();
+      return showComparison();
+    }
     get("compare-results").hidden = true;
   }
   const status = get(importing ? "import-status" : "compare-status");
