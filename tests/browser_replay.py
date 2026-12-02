@@ -91,6 +91,7 @@ class ReplayTests(unittest.TestCase):
         expect(self.el("#map-task")).to_contain_text("10 scooters aboard")
         self.el("[data-van=v2]").click()
         expect(self.el("#map-task")).to_contain_text("Van 2")
+        expect(self.el("#map-count")).to_have_attribute("aria-expanded", "true")
         self.seek(4)
         expect(rows.first).to_contain_text("Closed")
         expect(self.el("#map-count")).to_have_attribute("aria-expanded", "false")
@@ -124,6 +125,40 @@ class ReplayTests(unittest.TestCase):
         self.seek(2)
         self.assertIn("Van 1 · Blocked", self.canvas.evaluate("canvas => canvas.labels"))
         expect(self.el("#map-task")).to_contain_text("8 scooters aboard")
+
+    def test_mobile_closure_marker_is_unobstructed(self):
+        self.page.set_viewport_size({"width": 360, "height": 850})
+        self.select("morning")
+        self.seek(4.5)
+        color = self.canvas.evaluate("""c => {
+            const bc = layout.segments.find(s => s.id === "BC");
+            const p = bc.marker ?? pointOn(bc, .55);
+            const pixel = c.getContext("2d").getImageData(
+                p.x * c.width / layout.width, p.y * c.height / layout.height, 1, 1);
+            return Array.from(pixel.data);
+        }""")
+        self.assertEqual(color, [255, 145, 126, 255])
+
+    def test_fullscreen_uses_chart_inset_even_at_constant_canvas_size(self):
+        self.canvas.evaluate("c => { c.style.width = '500px'; c.style.height = '500px'; drawMap(); }")
+        self.page.evaluate("document.querySelector('.network').requestFullscreen = undefined")
+        normal = self.page.evaluate("layout.top")
+        self.el("#full-map").click()
+        self.assertLess(self.page.evaluate("layout.top"), normal)
+        self.el("#full-map").click()
+        self.assertEqual(self.page.evaluate("layout.top"), normal)
+
+    def test_road_closure_error_can_be_retried_in_fullscreen(self):
+        self.select("normal")
+        self.el("#full-map").click()
+        self.page.route("**/api/run", lambda r: r.fulfill(status=503, json={"error": "Unavailable"}), times=1)
+        self.el("#road-select").select_option("BC")
+        self.el("#close-road").click()
+        expect(self.el(".network #notice")).to_contain_text("Unavailable")
+        self.el(".network #retry").click()
+        expect(self.el("#road-select option[value=BC]")).to_be_disabled()
+        expect(self.el("#notice")).to_be_hidden()
+        expect(self.el("#full-map")).to_have_attribute("aria-pressed", "true")
 
     def test_pause_between_frames_matches_scrubbing_to_the_stopped_clock(self):
         for preset in ("normal", "morning"):  # Mid-edge and mid-service, respectively.
@@ -255,3 +290,24 @@ class ReplayTests(unittest.TestCase):
             const { A: a, C: c } = view.data.scenario.graph.nodes;
             return (A.x - C.x) / (a.x - c.x) / ((A.y - C.y) / (a.y - c.y));
         }"""), 1)
+
+    def test_shared_station_balances_do_not_cancel(self):
+        self.select("normal")
+        results = self.canvas.evaluate("""canvas => {
+            const ctx = canvas.getContext('2d');
+            const draw = ctx.fillText.bind(ctx);
+            let labels;
+            ctx.fillText = (text, ...args) => { labels.push(text); draw(text, ...args); };
+            const scenario = view.data.scenario;
+            scenario.zones.other = {node_id: 'C', target: 10, stock: 18};
+            currentFrame().stocks.other = 18;
+            const inspect = () => {
+                labels = [];
+                drawMap();
+                return labels.filter(s => s.startsWith('C ·') || s.startsWith('other ·'));
+            };
+            const first = inspect();
+            scenario.zones = Object.fromEntries(Object.entries(scenario.zones).reverse());
+            return [first, inspect()];
+        }""")
+        self.assertEqual(results, [["C · Needs 8", "other · Extra 8"]] * 2)

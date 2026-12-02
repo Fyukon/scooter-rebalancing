@@ -64,7 +64,7 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 .segment button { border: 1px solid transparent; background: transparent; padding: 5px 13px; border-radius: 5px; color: var(--quiet); font-size: 13px; font-weight: 650; }
 .segment button:not(:disabled):hover { color: var(--ink); background: #f3f2ea; }
 .segment button[aria-pressed="true"] { background: var(--card); border-color: #ddded4; color: var(--ink); box-shadow: 0 1px 2px #162a3d13; }
-.notice { background: #fae6da; color: #802d20; border: 1px solid #e8c3b4; padding: 11px 15px; border-radius: 8px; margin-bottom: 14px; }
+.notice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex-basis: 100%; grid-column: 1 / -1; background: #fae6da; color: #802d20; border: 1px solid #e8c3b4; padding: 11px 15px; border-radius: 8px; margin-bottom: 14px; }
 
 .grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 15px; align-items: start; }
 .deck { align-items: stretch; }
@@ -399,7 +399,7 @@ body:has(.expanded-map) { overflow: hidden; }
 #comparison :is(input,textarea) { display: block; width: 100%; padding: 10px; margin-bottom: 8px; font-size: 16px; }
 @media (max-width:899px) { .map-info { display: contents; } }
 .network .playback { background: #fcfdfb; }
-#comparison tr:is(:nth-child(4),:nth-child(8)) td { font-weight: 700; border-top: 2px solid #839e93; }
+#comparison tr:has(.phase) td { font-weight: 700; border-top: 2px solid #839e93; }
 @media (max-width: 640px) {
   .network .panel-head { display: grid; grid-template-columns: 1fr auto; }
   #run-state { grid-row: 1; grid-column: 2; justify-self: end; }
